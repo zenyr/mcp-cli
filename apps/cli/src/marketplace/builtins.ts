@@ -43,3 +43,9 @@ export const builtins = async (): Promise<Source | undefined> => {
     ),
   };
 };
+
+/** Replaces the stored builtin catalog with the running app's copy, since the app ships it. */
+export const withCurrentBuiltin = (
+  sources: readonly Source[],
+  current: Source | undefined,
+): Source[] => sources.map((source) => (current && source.url === "builtin" ? current : source));

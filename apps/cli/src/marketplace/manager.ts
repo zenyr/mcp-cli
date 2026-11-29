@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { Schema } from "effect";
 import { decodeManifest, UsageError, type MarketplaceAction } from "@mcp-cli/core";
 import { revoked } from "./catalog";
-import { builtins } from "./builtins";
+import { builtins, withCurrentBuiltin } from "./builtins";
 import { installPath, launcher, syncCommands, userBin } from "./commands";
 import { installPackage, packageManifest, prepareRuntime } from "./packages";
 import { safePath } from "./archive";
@@ -164,7 +164,8 @@ export const manage = (context: ManagerContext, input: unknown) =>
         next = { ...state, sources: state.sources.filter((item) => item.id !== action.id) };
         break;
       case "plugin.install": {
-        const source = sources.find((item) => item.id === action.sourceId);
+        const current = withCurrentBuiltin(sources, await builtins());
+        const source = current.find((item) => item.id === action.sourceId);
         const plugin = source?.catalog.plugins.find((item) => item.id === action.pluginId);
         if (!source || !plugin) throw new UsageError("Catalog plugin not found.");
         if (action.enable && plugin.permissions.localCode && !action.allowLocalCode)
@@ -196,6 +197,7 @@ export const manage = (context: ManagerContext, input: unknown) =>
         };
         next = {
           ...state,
+          sources: current,
           installed: [...state.installed.filter((item) => item.key !== key), record],
         };
         message = action.enable

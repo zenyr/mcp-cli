@@ -56,7 +56,7 @@ const usage = `Usage: mcp-cli plugins [list [--json]]
        mcp-cli plugins pack <directory> <output.tar.gz>
        mcp-cli plugins commands [directory]`;
 
-const stateLabel = (plugin: MarketplaceView["plugins"][number]): string =>
+const baseLabel = (plugin: MarketplaceView["plugins"][number]): string =>
   plugin.revoked
     ? "revoked"
     : plugin.enabled
@@ -64,6 +64,8 @@ const stateLabel = (plugin: MarketplaceView["plugins"][number]): string =>
       : plugin.installed
         ? "disabled"
         : "available";
+export const stateLabel = (plugin: MarketplaceView["plugins"][number]): string =>
+  plugin.updateAvailable ? `${baseLabel(plugin)}+update` : baseLabel(plugin);
 
 export const pluginsCommand = (args: string[]): Effect.Effect<void, unknown, CliHost> =>
   Effect.gen(function* () {
@@ -87,6 +89,10 @@ export const pluginsCommand = (args: string[]): Effect.Effect<void, unknown, Cli
             plugin.sourceId,
             plugin.id,
           ].join("\t"),
+        );
+      if (view.plugins.some((plugin) => plugin.updateAvailable))
+        yield* printLine(
+          "Update with: mcp-cli plugins install <catalog> <plugin-id> [--allow-local-code]",
         );
       const registry = yield* attempt(async () => discover(await defaultContext(host.env)));
       const development = {

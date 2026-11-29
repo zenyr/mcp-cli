@@ -1,5 +1,5 @@
 import type { MarketplaceView } from "@mcp-cli/core";
-import { builtins } from "./builtins";
+import { builtins, withCurrentBuiltin } from "./builtins";
 import { pathStatus, userBin } from "./commands";
 import { attempt, pluginKey, readState, type MarketContext } from "./storage";
 import { selectArtifact, type CatalogPlugin, type Installed, type Source } from "./schema";
@@ -24,8 +24,8 @@ export const revoked = (sources: readonly Source[], plugin: Installed): string |
 export const marketView = (context: MarketContext) =>
   attempt("list plugins", async (): Promise<MarketplaceView> => {
     const state = await readState(context);
-    const sources = state.sources;
     const builtin = await builtins();
+    const sources = withCurrentBuiltin(state.sources, builtin);
     const plugins = new Map<string, PluginView>();
     for (const source of sources)
       for (const metadata of source.catalog.plugins) {
