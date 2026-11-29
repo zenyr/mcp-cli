@@ -10,4 +10,7 @@ const authorize = oauthAuthorize({
   store,
   now: () => Date.now() + 3600 * 1000,
 });
+// Waits until the parent releases every child so each reads the same stored token.
+console.log("ready");
+await Bun.stdin.text();
 console.log(JSON.stringify(await authorize({ refresh: refresh === "true" })));

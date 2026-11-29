@@ -191,11 +191,30 @@ test("separate processes refresh a rotating token without double use", async () 
         fake.resource,
         String(refresh),
       ],
-      { stdout: "pipe", stderr: "inherit" },
+      { stdin: "pipe", stdout: "pipe", stderr: "inherit" },
     );
+  // Splits a child's stdout into its ready line and its result.
+  const readChild = (stream: ReadableStream<Uint8Array>) => {
+    let signal = () => {};
+    const ready = new Promise<void>((resolve) => (signal = resolve));
+    const output = (async () => {
+      const decoder = new TextDecoder();
+      let text = "";
+      for await (const chunk of stream) {
+        text += decoder.decode(chunk, { stream: true });
+        if (text.includes("\n")) signal();
+      }
+      signal();
+      return text.slice(text.indexOf("\n") + 1);
+    })();
+    return { ready, output };
+  };
   const run = async (flags: boolean[]) => {
     const children = flags.map(spawnChild);
-    const outputs = await Promise.all(children.map((child) => new Response(child.stdout).text()));
+    const streams = children.map((child) => readChild(child.stdout));
+    await Promise.all(streams.map((stream) => stream.ready));
+    for (const child of children) child.stdin.end();
+    const outputs = await Promise.all(streams.map((stream) => stream.output));
     expect(await Promise.all(children.map((child) => child.exited))).toEqual(flags.map(() => 0));
     return outputs.map((text) => JSON.parse(text).Authorization);
   };
