@@ -55,7 +55,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Retrieve audio analysis\n\nReturns what the clip sounds like and its musical timing map. `terms` and\n`labels` describe the audio itself, as heard by a tagging model rather than\ntaken from the prompt: the voice, instruments, genre, mood and how polished\nthe mix is. Use them to check a take against what was asked for, or to\ncompare takes and pick one, e.g. for a video.\n\nThe timing map has every beat with its position in the bar, the tempo, the\nmeter, structural sections and the key. This is what syncing video to music\nneeds, e.g. cutting on every downbeat (`bar_position: 1`) or changing scene\nwhere a section starts. Sections that share a `label` repeat the same\nmaterial, so a recurring label is usually the chorus. For word timings use\n`GET /v0/audio/{id}/lyrics-alignment`.\n\nAnalysis is a separate model run, so it is not ready the moment the clip\nis. The first request starts the run; it is not charged, and repeating it\ndoes not start a second one. The beats (with `bpm`, `time_signature` and\n`key`), the sections (with `duration_s`) and the description (`terms` and\n`labels`) are separate runs, and each part is served as soon as its run\ncompletes, even while `status` is still `processing`. A run that fails is\ntried again, up to three times in all, so a part can arrive minutes later.\n\n`status` is `processing` while a run is expected, in flight or due to be\ntried again; poll until it leaves `processing`, typically within a minute.\nIt is then `complete` when at least one part succeeded, or `unavailable`\nwhen none did. Either way no further run starts, so stop polling; a part\nleft empty or null failed every try. `key` can also be null when the key\ncould not be determined.\n\nA song in the caller's own suno.com library is analysed too, for a token\nwith `library:read`, five at a time: the rest read `processing` until one\nof those finishes.",
+      "description": "Retrieve audio analysis\n\nReturns what the clip sounds like and its musical timing map. `terms` and\n`labels` describe the audio itself, as heard by a tagging model rather than\ntaken from the prompt: the voice, instruments, genre, mood and how polished\nthe mix is. Use them to check a take against what was asked for, or to\ncompare takes and pick one, e.g. for a video.\n\nThe timing map has every beat with its position in the bar, the tempo, the\nmeter, structural sections and the key. This is what syncing video to music\nneeds, e.g. cutting on every downbeat (`bar_position: 1`) or changing scene\nwhere a section starts. Sections that share a `label` repeat the same\nmaterial, so a recurring label is usually the chorus. For word timings use\n`GET /v0/audio/{id}/lyrics-alignment`.\n\nAnalysis is a separate model run, so it is not ready the moment the clip\nis. Reading never changes the song or the library and is never charged: the\nfirst request only computes the analysis, once, in the background. The\nbeats (with `bpm`, `time_signature` and `key`), the sections (with `duration_s`) and the description (`terms` and\n`labels`) are separate runs, and each part is served as soon as its run\ncompletes, even while `status` is still `processing`. A run that fails is\ntried again, up to three times in all, so a part can arrive minutes later.\n\n`status` is `processing` while a run is expected, in flight or due to be\ntried again; poll until it leaves `processing`, typically within a minute.\nIt is then `complete` when at least one part succeeded, or `unavailable`\nwhen none did. Either way no further run starts, so stop polling; a part\nleft empty or null failed every try. `key` can also be null when the key\ncould not be determined.\n\nA song in the caller's own suno.com library is analysed too, for a token\nwith `library:read`, five at a time: the rest read `processing` until one\nof those finishes.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -111,6 +111,10 @@ export const manifest = {
               }
             },
             "type": "object"
+          },
+          "custom_model_id": {
+            "description": "Signed in with Suno only: the `id` of one of your suno.com custom models, from GET /v0/custom-models, to generate on instead of `model`. Sending both is a 400; a model that isn't yours or shared with you is a 404. An API-key account gets a 400. A 403 means the user's suno.com plan doesn't include custom models or the model's base; a 400 that the model isn't ready, has too few training songs, or was built on a retired model version.",
+            "type": "string"
           },
           "duration": {
             "description": "Target length of the generated audio in seconds, 15–360. Omit to let the model choose. A value outside the range returns 400; the result is a target, not a guarantee.",
@@ -213,6 +217,10 @@ export const manifest = {
               }
             },
             "type": "object"
+          },
+          "custom_model_id": {
+            "description": "Signed in with Suno only: the `id` of one of your suno.com custom models, from GET /v0/custom-models, to generate on instead of `model`. Sending both is a 400; a model that isn't yours or shared with you is a 404. An API-key account gets a 400. A 403 means the user's suno.com plan doesn't include custom models or the model's base; a 400 that the model isn't ready, has too few training songs, or was built on a retired model version. It can't be sent with `midi_upload_id`.",
+            "type": "string"
           },
           "description": {
             "description": "Natural language description; the AI generates lyrics and style. Simple mode: send it without `lyrics` or `style`.",
@@ -346,7 +354,7 @@ export const manifest = {
       "annotations": {
         "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "readOnlyHint": false
       },
       "description": "Edit a song\n\nChanges the title, lyrics, caption or any combination of them on a song in the\nsigned-in suno.com user's library. The caption is the song's description on its\nsuno.com page; an empty string clears it. It never changes who can see the song.\nOnly for a suno.com user whose token grants `library:write`; an API key gets 403.\n\nTitles, lyrics and captions pass the same content check suno.com runs:\ndisallowed text returns 400, and so does a caption over 500 characters.\n\nNew lyrics are aligned again, as on suno.com: `GET /v0/audio/{id}/lyrics-alignment`\ntimes the new words once that run lands.",
@@ -421,6 +429,10 @@ export const manifest = {
               }
             },
             "type": "object"
+          },
+          "custom_model_id": {
+            "description": "Signed in with Suno only: the `id` of one of your suno.com custom models, from GET /v0/custom-models, to generate on instead of `model`. Sending both is a 400; a model that isn't yours or shared with you is a 404. An API-key account gets a 400. A 403 means the user's suno.com plan doesn't include custom models or the model's base; a 400 that the model isn't ready, has too few training songs, or was built on a retired model version.",
+            "type": "string"
           },
           "duration": {
             "description": "Target length of the generated audio in seconds, 15–360. Omit to let the model choose. A value outside the range returns 400; the result is a target, not a guarantee.",
@@ -605,7 +617,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Retrieve lyric alignment\n\nReturns the clip's lyrics with the span of audio each word is sung over —\nwhat a karaoke or caption display needs.\n\nAlignment is produced by a separate model run, so it is not ready the\nmoment the clip is. Poll until `status` leaves `processing`, or subscribe\nto the `audio.alignment.ready` webhook. The first request for a clip that\nhas no alignment yet starts the run; it is not charged, and repeating it\ndoes not start a second one.\n\n`status` is `complete` once the words are in hand (`words` is legitimately\nempty for an instrumental), `processing` while a run is expected or in\nflight, and `unavailable` when no alignment could be produced — a final\nanswer, so stop polling on it. Word timings are best-effort: a word the\naligner could not place carries `success: false` and a span inferred from\nits neighbour.\n\nA song in the caller's own suno.com library, for a token with\n`library:read`, gets the alignment suno.com stored for it. One made in the\nlast ten minutes reads `processing` while suno.com aligns it. An older song\nwith lyrics that suno.com never aligned starts a run, at most once a day,\nand reads `processing` for ten minutes while it runs, then `unavailable` if\nnothing landed. An upload suno.com never aligned is `unavailable`.",
+      "description": "Retrieve lyric alignment\n\nReturns the clip's lyrics with the span of audio each word is sung over —\nwhat a karaoke or caption display needs.\n\nAlignment is produced by a separate model run, so it is not ready the\nmoment the clip is. Poll until `status` leaves `processing`, or subscribe\nto the `audio.alignment.ready` webhook. Reading never changes the song or\nthe library and is never charged: the first request for a clip with no\nalignment yet only computes it, once, in the background.\n\n`status` is `complete` once the words are in hand (`words` is legitimately\nempty for an instrumental), `processing` while a run is expected or in\nflight, and `unavailable` when no alignment could be produced — a final\nanswer, so stop polling on it. Word timings are best-effort: a word the\naligner could not place carries `success: false` and a span inferred from\nits neighbour.\n\nA song in the caller's own suno.com library, for a token with\n`library:read`, gets the alignment suno.com stored for it. One made in the\nlast ten minutes reads `processing` while suno.com aligns it. An older song\nwith lyrics that suno.com never aligned is aligned on that first read, as\nopening its lyrics on suno.com would, at most once a day, and reads\n`processing` for ten minutes while it runs, then `unavailable` if\nnothing landed. An upload suno.com never aligned is `unavailable`.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -665,6 +677,10 @@ export const manifest = {
               }
             },
             "type": "object"
+          },
+          "custom_model_id": {
+            "description": "Signed in with Suno only: the `id` of one of your suno.com custom models, from GET /v0/custom-models, to generate on instead of `model`. Sending both is a 400; a model that isn't yours or shared with you is a 404. An API-key account gets a 400. A 403 means the user's suno.com plan doesn't include custom models or the model's base; a 400 that the model isn't ready, has too few training songs, or was built on a retired model version.",
+            "type": "string"
           },
           "duration": {
             "description": "Target length of the generated audio in seconds, 15–360. Omit to let the model choose. A value outside the range returns 400; the result is a target, not a guarantee.",
@@ -752,7 +768,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Retrieve audio\n\nRetrieves the current state of an audio clip. Poll after any creation call.\nA generated clip is playable once `status` reaches `streaming`: play it\nthrough `GET /v0/audio/{id}/stream`, or share `song_url` when it is present.\nKeep polling until `complete` or `error` only when you need the finished\nfile or its duration. It reads one clip per call, by `id`; through MCP,\naudio-wait takes several clips' `ids` at once. A suno.com song's `metadata`\nalso carries the settings its Song Details shows: `model`, `negative_style`,\n`max_mode` and `controls`.",
+      "description": "Retrieve audio\n\nRetrieves the current state of an audio clip. Poll after any creation call.\nA generated clip is playable once `status` reaches `streaming`: play it\nthrough `GET /v0/audio/{id}/stream`, or share `song_url` when it is present.\nKeep polling until `complete` or `error` only when you need the finished\nfile or its duration. It reads one clip per call, by `id`; through MCP,\naudio-wait takes several clips' `ids` at once. A suno.com song's `metadata`\nalso carries the settings its Song Details shows: `model`, `negative_style`,\n`max_mode` and `controls`. A suno.com song also carries its `play_count`,\n`like_count` and `comment_count`, and the user's own song names what it was\nmade from in `cover_audio_id`, `extend_audio_id`, `mashup_clip_ids` or\n`reference_audio_ids`.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1177,11 +1193,51 @@ export const manifest = {
     {
       "annotations": {
         "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List suno.com custom models\n\nFor a user signed in with Suno: lists the custom models they can generate with.\nPass a model's `id` as `custom_model_id` to audio-create, audio-covers-create,\naudio-mashups-create or audio-extensions-create to generate on it. `collection`\npicks the user's own models (the default, newest first) or the ones shared with\nthem, each page sorted by name. Page with `next_cursor`. Pass `query` to find a\nmodel by name instead of paging. A name is searched only within `collection`, so\nwhen a model isn't in `own`, check `shared` before saying it isn't there. A `shared`\nsearch can return a short or empty page with a `next_cursor`, so follow it to the\nend. A model with `can_use` false needs a suno.com plan that includes it. An\nAPI-key account gets a 403.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "collection": {
+            "default": "own",
+            "enum": [
+              "own",
+              "shared"
+            ],
+            "type": "string"
+          },
+          "cursor": {
+            "description": "The `next_cursor` of the previous page.",
+            "type": "string"
+          },
+          "limit": {
+            "default": 20,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "description": "Text the model's name contains, searched within `collection`.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "custom-models-list"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Create an image\n\nStarts making images from a prompt and answers at once with the generation's\n`id`; call visuals-wait with it to get the images. Each take is one image\n(2 by default). The default model, `image-4` (Max), is Suno's best\nfor a video's keyframes: pass an image's `asset_id` to video-create as\n`first_frame_asset_id`. For a\nSequence shot citing characters or a set it edits from their reference images\ninstead, and the prompt gains a line per entry (\"Image 1, Image 2: Mara — red\ncoat\"), so name them in the prompt as they're named there. For several shots'\nkeyframes, use sequence-generate, one call for up to 8.\nSpends the user's Visuals credits, a balance separate from their music credits,\nso plan a storyboard before making many; `dry_run: true` prices the call\nwithout starting it. A prompt moderation refuses is a 400 with `reason`\n`prompt_refused` and the section it names as `moderation_reason`; its `error` says\nwhat to do. Revise at most once, and only for a named artist, character or person;\nnever reword to get past moderation, and otherwise tell the user what was refused. A\n429 `moderation_limited` means moderation blocked too many recent videos: stop and\ntell the user, don't retry. Send an `idempotency_key` and reuse it when retrying after an error, so a retry never pays twice. Only for a suno.com user whose token grants\n`visuals`; anyone else gets 404.",
+      "description": "Create an image\n\nStarts making images from a prompt and answers at once with the generation's\n`id`; call visuals-wait with it to get the images. Each take is one image\n(2 by default). The default model, `image-4` (Max), is Suno's best\nfor a video's keyframes: pass an image's `asset_id` to video-create as\n`first_frame_asset_id`. For a\nSequence shot citing characters or a set it edits from their reference images\ninstead, and the prompt gains a line per entry (\"Image 1, Image 2: Mara — red\ncoat\"), so name them in the prompt as they're named there. For several shots'\nkeyframes, use sequence-generate, one call for up to 8. Every image is a new item in\nthe user's library; nothing existing is deleted or overwritten.\nSpends the user's Visuals credits, a balance separate from their music credits,\nso plan a storyboard before making many; `dry_run: true` prices the call\nwithout starting it. A prompt moderation refuses is a 400 with `reason`\n`prompt_refused` and the section it names as `moderation_reason`; its `error` says\nwhat to do. Revise at most once, and only for a named artist, character or person;\nnever reword to get past moderation, and otherwise tell the user what was refused. A\n429 `moderation_limited` means moderation blocked too many recent videos: stop and\ntell the user, don't retry. Send an `idempotency_key` and reuse it when retrying after an error, so a retry never pays twice. Only for a suno.com user whose token grants\n`visuals`; anyone else gets 404.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1218,7 +1274,7 @@ export const manifest = {
             "type": "string"
           },
           "shot_id": {
-            "description": "A Sequence shot to make the image for. The first image to finish lands in the shot and holds for its length, as a keyframe of the animatic. Needs `sequence_id`.",
+            "description": "A Sequence shot to make the image for. The first image to finish lands in the shot and holds for its length, as a keyframe of the animatic. Whatever the shot showed before stays in the user's library, and sequence-update can put it back. Needs `sequence_id`.",
             "type": "string"
           }
         },
@@ -1494,7 +1550,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "List suno.com songs\n\nFor a user signed in with Suno whose token grants `library:read`: lists the\nfinished songs in their suno.com library, newest first, as My Songs does. Each\nitem is the audio-retrieve object; play it at its `song_url`. Page with\n`next_cursor`. Pass `workspace_id` to list what is in a workspace, and `liked`,\n`visibility`, `downloaded` or `origin` to filter as My Songs does. For songs the\nuser liked by anyone, use library-liked. Through MCP, items leave out\n`metadata.lyrics`; audio-retrieve returns them for the user's own songs. An\nAPI-key account, or a token without the scope, gets a 403.",
+      "description": "List suno.com songs\n\nFor a user signed in with Suno whose token grants `library:read`: lists the\nfinished songs in their suno.com library, newest first, as My Songs does. Each\nitem is the audio-retrieve object, with its `play_count`, `like_count` and\n`comment_count` and, for a cover, extension or mashup, the song it was made\nfrom; play it at its `song_url`. Page with\n`next_cursor`. Pass `workspace_id` to list what is in a workspace, and `liked`,\n`visibility`, `downloaded` or `origin` to filter as My Songs does. For songs the\nuser liked by anyone, use library-liked. Through MCP, items leave out\n`metadata.lyrics`; audio-retrieve returns them for the user's own songs. An\nAPI-key account, or a token without the scope, gets a 403.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2489,7 +2545,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Make keyframes or clips for several shots at once\n\nStarts one generation for each of up to 8 shots of a Sequence in one call,\neach landing in its shot as image-create and video-create do with a\n`shot_id`. `step: keyframes` makes each shot's opening image from its `prompt`;\n`step: clips` makes each shot's video from its `prompt`, opening on the shot's\nkeyframe (or `first_frame_asset_id`; with neither, from the prompt alone), covering\nthe shot, made for the Sequence's song. For one continuous take across shots,\n`continues_shot_id` extends a neighbour's clip from where it's cut and\n`leads_into_shot_id` ends on a neighbour's first frame, or on its keyframe before\nit holds a clip; both bridge the two.\n`aspect` defaults to the\nSequence's. Answers at once with each shot's `status`: `started` with its\n`generation_id` and its takes' `labels` (call visuals-wait with all of them), `rate_limited` (wait\n`retry_after_seconds`, then send those shots again), `moderation_limited` (moderation\nblocked too many recent videos: stop and tell the user, don't retry), `refused` with\nthe reason, and for a moderation refusal its `moderation_reason` and what to do in\n`error` (revise at most once, only for a named artist, character or person; never\nreword past moderation), or `unknown` (it may have started: retry only with the same `idempotency_key`).\nA started shot with an `error` started but isn't in its shot yet. Creates are\nlimited to about 10 a minute. Spends the user's Visuals credits like the\nsingle tools: before a large batch, send it first with `dry_run: true`, which\nstarts nothing and answers with its exact cost, and tell the user.\nSend an `idempotency_key` and reuse it when retrying, so a retry\nreplays the shots that started instead of paying twice. Only for a suno.com\nuser whose token grants `visuals`; anyone else gets 404.",
+      "description": "Make keyframes or clips for several shots at once\n\nStarts one generation for each of up to 8 shots of a Sequence in one call,\neach landing in its shot as image-create and video-create do with a\n`shot_id`. Whatever a shot showed before stays in the user's library, and\nsequence-update can put it back; nothing is deleted. `step: keyframes` makes each shot's opening image from its `prompt`;\n`step: clips` makes each shot's video from its `prompt`, opening on the shot's\nkeyframe (or `first_frame_asset_id`; with neither, from the prompt alone), covering\nthe shot, made for the Sequence's song. For one continuous take across shots,\n`continues_shot_id` extends a neighbour's clip from where it's cut and\n`leads_into_shot_id` ends on a neighbour's first frame, or on its keyframe before\nit holds a clip; both bridge the two.\n`aspect` defaults to the\nSequence's. Answers at once with each shot's `status`: `started` with its\n`generation_id` and its takes' `labels` (call visuals-wait with all of them), `rate_limited` (wait\n`retry_after_seconds`, then send those shots again), `moderation_limited` (moderation\nblocked too many recent videos: stop and tell the user, don't retry), `refused` with\nthe reason, and for a moderation refusal its `moderation_reason` and what to do in\n`error` (revise at most once, only for a named artist, character or person; never\nreword past moderation), or `unknown` (it may have started: retry only with the same `idempotency_key`).\nA started shot with an `error` started but isn't in its shot yet. Creates are\nlimited to about 10 a minute. Spends the user's Visuals credits like the\nsingle tools: before a large batch, send it first with `dry_run: true`, which\nstarts nothing and answers with its exact cost, and tell the user.\nSend an `idempotency_key` and reuse it when retrying, so a retry\nreplays the shots that started instead of paying twice. Only for a suno.com\nuser whose token grants `visuals`; anyone else gets 404.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3289,7 +3345,7 @@ export const manifest = {
     },
     {
       "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
         "readOnlyHint": false
@@ -4122,7 +4178,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Create a video clip\n\nStarts making a 5 to 15 second video clip from a prompt and answers at once with\nthe generation's `id`; call visuals-wait with it. With `first_frame_asset_id` the clip\nopens on that image and, with `last_frame_asset_id`, ends on another; keyframes\nmade in one style keep a video's shots consistent. With `song_id`, the clip is made for the part of that\nsong from `song_start_s` for `duration_s`: the video model hears that part and it\nbecomes the clip's soundtrack. People on screen often mouth along, but lip sync\nisn't guaranteed; send `lip_sync: false` for a shot where no one should sing.\nRead the song's sections and timings with audio-analysis and\naudio-lyrics-alignment to pick each shot's window. Spends the user's Visuals\ncredits by the second; `dry_run: true` prices the call without starting it. A prompt moderation refuses is a 400 with\n`reason` `prompt_refused` and `moderation_reason`, handled as image-create's; a 429 `moderation_limited` means stop\nand tell the user, don't retry. A song the user can't use is a 404 with `reason`\n`song_unavailable`, one still being made a 409 `song_not_ready`. Send an `idempotency_key` and reuse it when retrying after an error, so a retry never pays twice. Only for a\nsuno.com user whose token grants `visuals`; anyone else gets 404.",
+      "description": "Create a video clip\n\nStarts making a 5 to 15 second video clip from a prompt and answers at once with\nthe generation's `id`; call visuals-wait with it. With `first_frame_asset_id` the clip\nopens on that image and, with `last_frame_asset_id`, ends on another; keyframes\nmade in one style keep a video's shots consistent. With `song_id`, the clip is made for the part of that\nsong from `song_start_s` for `duration_s`: the video model hears that part and it\nbecomes the clip's soundtrack. People on screen often mouth along, but lip sync\nisn't guaranteed; send `lip_sync: false` for a shot where no one should sing.\nRead the song's sections and timings with audio-analysis and\naudio-lyrics-alignment to pick each shot's window. Every clip is a new item in the\nuser's library; nothing existing is deleted or overwritten. Spends the user's Visuals\ncredits by the second; `dry_run: true` prices the call without starting it. A prompt moderation refuses is a 400 with\n`reason` `prompt_refused` and `moderation_reason`, handled as image-create's; a 429 `moderation_limited` means stop\nand tell the user, don't retry. A song the user can't use is a 404 with `reason`\n`song_unavailable`, one still being made a 409 `song_not_ready`. Send an `idempotency_key` and reuse it when retrying after an error, so a retry never pays twice. Only for a\nsuno.com user whose token grants `visuals`; anyone else gets 404.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -4181,7 +4237,7 @@ export const manifest = {
             "type": "string"
           },
           "shot_id": {
-            "description": "A Sequence shot to make the clip for. The first clip to finish lands in the shot, played for the shot's length; `duration_s` defaults to the shortest that covers it, and with `song_id`, `song_start_s` to where the shot plays in the song. Needs `sequence_id`.",
+            "description": "A Sequence shot to make the clip for. The first clip to finish lands in the shot, played for the shot's length; `duration_s` defaults to the shortest that covers it, and with `song_id`, `song_start_s` to where the shot plays in the song. Whatever the shot showed before stays in the user's library, and sequence-update can put it back. Needs `sequence_id`.",
             "type": "string"
           },
           "song_id": {
@@ -5836,6 +5892,10 @@ weirdness?: number
 [k: string]: unknown
 }
 /**
+ * Signed in with Suno only: the `id` of one of your suno.com custom models, from GET /v0/custom-models, to generate on instead of `model`. Sending both is a 400; a model that isn't yours or shared with you is a 404. An API-key account gets a 400. A 403 means the user's suno.com plan doesn't include custom models or the model's base; a 400 that the model isn't ready, has too few training songs, or was built on a retired model version.
+ */
+custom_model_id?: string
+/**
  * Target length of the generated audio in seconds, 15–360. Omit to let the model choose. A value outside the range returns 400; the result is a target, not a guarantee.
  */
 duration?: number
@@ -5911,6 +5971,10 @@ variety?: number
 weirdness?: number
 [k: string]: unknown
 }
+/**
+ * Signed in with Suno only: the `id` of one of your suno.com custom models, from GET /v0/custom-models, to generate on instead of `model`. Sending both is a 400; a model that isn't yours or shared with you is a 404. An API-key account gets a 400. A 403 means the user's suno.com plan doesn't include custom models or the model's base; a 400 that the model isn't ready, has too few training songs, or was built on a retired model version. It can't be sent with `midi_upload_id`.
+ */
+custom_model_id?: string
 /**
  * Natural language description; the AI generates lyrics and style. Simple mode: send it without `lyrics` or `style`.
  */
@@ -6041,6 +6105,10 @@ variety?: number
 weirdness?: number
 [k: string]: unknown
 }
+/**
+ * Signed in with Suno only: the `id` of one of your suno.com custom models, from GET /v0/custom-models, to generate on instead of `model`. Sending both is a 400; a model that isn't yours or shared with you is a 404. An API-key account gets a 400. A 403 means the user's suno.com plan doesn't include custom models or the model's base; a 400 that the model isn't ready, has too few training songs, or was built on a retired model version.
+ */
+custom_model_id?: string
 /**
  * Target length of the generated audio in seconds, 15–360. Omit to let the model choose. A value outside the range returns 400; the result is a target, not a guarantee.
  */
@@ -6179,6 +6247,10 @@ variety?: number
 weirdness?: number
 [k: string]: unknown
 }
+/**
+ * Signed in with Suno only: the `id` of one of your suno.com custom models, from GET /v0/custom-models, to generate on instead of `model`. Sending both is a 400; a model that isn't yours or shared with you is a 404. An API-key account gets a 400. A 403 means the user's suno.com plan doesn't include custom models or the model's base; a 400 that the model isn't ready, has too few training songs, or was built on a retired model version.
+ */
+custom_model_id?: string
 /**
  * Target length of the generated audio in seconds, 15–360. Omit to let the model choose. A value outside the range returns 400; the result is a target, not a guarantee.
  */
@@ -6346,6 +6418,19 @@ export interface CharactersSaveInput {
 id: string
 }
 
+export interface CustomModelsListInput {
+collection?: ("own" | "shared")
+/**
+ * The `next_cursor` of the previous page.
+ */
+cursor?: string
+limit?: number
+/**
+ * Text the model's name contains, searched within `collection`.
+ */
+query?: string
+}
+
 export interface ImageCreateInput {
 /**
  * The image's shape; the model's first (1:1) when absent.
@@ -6379,7 +6464,7 @@ prompt: string
  */
 sequence_id?: string
 /**
- * A Sequence shot to make the image for. The first image to finish lands in the shot and holds for its length, as a keyframe of the animatic. Needs `sequence_id`.
+ * A Sequence shot to make the image for. The first image to finish lands in the shot and holds for its length, as a keyframe of the animatic. Whatever the shot showed before stays in the user's library, and sequence-update can put it back. Needs `sequence_id`.
  */
 shot_id?: string
 }
@@ -10779,7 +10864,7 @@ resolution?: string
  */
 sequence_id?: string
 /**
- * A Sequence shot to make the clip for. The first clip to finish lands in the shot, played for the shot's length; `duration_s` defaults to the shortest that covers it, and with `song_id`, `song_start_s` to where the shot plays in the song. Needs `sequence_id`.
+ * A Sequence shot to make the clip for. The first clip to finish lands in the shot, played for the shot's length; `duration_s` defaults to the shortest that covers it, and with `song_id`, `song_start_s` to where the shot plays in the song. Whatever the shot showed before stays in the user's library, and sequence-update can put it back. Needs `sequence_id`.
  */
 shot_id?: string
 /**
