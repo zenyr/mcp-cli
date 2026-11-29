@@ -24,6 +24,15 @@ export default definePlugin({
         "pplx search rust 2024 edition --search-type fast --search-recency-filter month",
       ],
     },
+    perplexity_context: {
+      path: ["fetch"],
+      summary: "Read web pages by URL as Markdown, links or query highlights",
+      details: "Positional words become the URLs.",
+      examples: [
+        "pplx fetch https://bun.sh/blog --max-age-seconds 0",
+        'pplx fetch https://bun.sh/blog --formats \'["highlights"]\' --highlights \'{"query":"release"}\'',
+      ],
+    },
     perplexity_ask: {
       path: ["ask"],
       summary: "Answer a question quickly with cited web sources",
@@ -58,6 +67,7 @@ export default definePlugin({
     },
   ],
   skill: `Use pplx search <query> for ranked URLs and snippets without synthesis; add --search-type fast for routine lookups.
+Use pplx fetch <url>... to read known pages; add --formats '["highlights"]' with --highlights '{"query":"..."}' for only the relevant passages.
 Use pplx ask <question> for quick cited answers, pplx reason for comparisons or multi-step analysis, and pplx research only for deep multi-source reports because it takes minutes and costs the most.
 Positional words become the query or a single user message; use --messages with a JSON array for multi-turn context.
 Narrow sources with --search-recency-filter hour|day|week|month|year and --search-domain-filter '["example.com","-reddit.com"]'.

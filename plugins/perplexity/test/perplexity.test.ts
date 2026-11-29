@@ -30,6 +30,11 @@ test.each<Case>([
   { args: ["reason", "--", "-1 vs 1"], tool: "perplexity_reason", input: user("-1 vs 1") },
   { args: ["research", "WebGPU"], tool: "perplexity_research", input: user("WebGPU") },
   {
+    args: ["fetch", "https://a.test", "https://b.test", "--max-age-seconds", "0"],
+    tool: "perplexity_context",
+    input: { urls: ["https://a.test", "https://b.test"], max_age_seconds: 0 },
+  },
+  {
     args: ["ask", "--messages", JSON.stringify(user("raw").messages)],
     tool: "perplexity_ask",
     input: user("raw"),
@@ -43,6 +48,7 @@ test.each<Case>([
 test("positional words cannot be mixed with explicit input", () => {
   expect(() => normalizeArgv(["ask", "hi", "--input", "{}"])).toThrow(UsageError);
   expect(() => normalizeArgv(["search", "hi", "--query=x"])).toThrow(UsageError);
+  expect(() => normalizeArgv(["fetch", "https://a.test", "--urls=[]"])).toThrow(UsageError);
   expect(normalizeArgv(["methods", "x"])).toEqual(["methods", "x"]);
 });
 

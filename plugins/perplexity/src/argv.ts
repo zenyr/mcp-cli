@@ -4,11 +4,15 @@ const switches = new Set(["--json", "--help", "--help=full", "-h", "--allow-repe
 const sourceFlags = new Set(["--input", "--input-file"]);
 const chats = new Set(["ask", "reason", "research"]);
 
-// Turns positional words into the tool's question field so `pplx ask what is MCP` works unquoted.
-const questionFlag = (command: string, text: string): string =>
-  chats.has(command)
+// Turns positional words into the tool's main field so `pplx ask what is MCP` works unquoted.
+const positionalFlag = (command: string, words: string[]): string => {
+  if (command === "fetch") return `--urls=${JSON.stringify(words)}`;
+  const text = words.join(" ");
+  return chats.has(command)
     ? `--messages=${JSON.stringify([{ role: "user", content: text }])}`
     : `--query=${text}`;
+};
+const explicitFlags = new Set([...sourceFlags, "--messages", "--query", "--urls"]);
 
 export const normalizeArgv = (argv: string[]): string[] => {
   let start = 0;
@@ -19,7 +23,8 @@ export const normalizeArgv = (argv: string[]): string[] => {
     else break;
   }
   const command = argv[start];
-  if (command === undefined || (command !== "search" && !chats.has(command))) return argv;
+  if (command === undefined || (command !== "search" && command !== "fetch" && !chats.has(command)))
+    return argv;
   const output = argv.slice(0, start + 1);
   const positional: string[] = [];
   let literal = false;
@@ -37,7 +42,7 @@ export const normalizeArgv = (argv: string[]): string[] => {
     }
     output.push(token);
     const flag = token.split("=")[0] ?? token;
-    explicit ||= sourceFlags.has(flag) || flag === "--messages" || flag === "--query";
+    explicit ||= explicitFlags.has(flag);
     if (switches.has(token) || token.includes("=")) continue;
     const value = argv[++i];
     if (value === undefined || value.startsWith("--"))
@@ -46,5 +51,5 @@ export const normalizeArgv = (argv: string[]): string[] => {
   }
   if (!positional.length) return output;
   if (explicit) throw new UsageError("Use a positional question or an input flag, not both");
-  return [...output, questionFlag(command, positional.join(" "))];
+  return [...output, positionalFlag(command, positional)];
 };
