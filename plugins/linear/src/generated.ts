@@ -3099,7 +3099,7 @@ export const manifest = {
             "type": "string"
           },
           "content": {
-            "description": "Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe). To embed an image or file, upload it with prepare_file_upload and insert the returned markdown",
+            "description": "Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe). To embed an image or file, upload it with prepare_file_upload and insert the returned markdown. Besides standard Markdown, Linear accepts: collapsible sections, opened with `>>> Title` (or `+++ Title`) and closed with the same marker on its own line, where `>>> ## Title` makes a collapsible heading; callouts as GitHub alerts, a blockquote whose first line holds only the marker (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` or `> [!CAUTION]`) and whose next `>` lines hold the text, with an optional `<!-- linear:callout icon=Rocket color=#26b5ce -->` line before the alert for a custom icon (icon name or `:emoji:` code) and hex color; the color must match the alert category (use `> [!NOTE]` with this example), otherwise Linear uses that category's default color; `<linear-date date=\"2026-11-03\" />` for a date; math blocks in a ```math fence or a `$$ … $$` block whose opening `$$` starts a line (inline math is not supported); and the tags that get_document and get_issue return, such as `<user id=\"…\" />` mentions, so content you read can be written back unchanged",
             "type": "string"
           },
           "cycle": {
@@ -3646,7 +3646,7 @@ export const manifest = {
             ]
           },
           "description": {
-            "description": "Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe)",
+            "description": "Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe). Besides standard Markdown, Linear accepts: collapsible sections, opened with `>>> Title` (or `+++ Title`) and closed with the same marker on its own line, where `>>> ## Title` makes a collapsible heading; callouts as GitHub alerts, a blockquote whose first line holds only the marker (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` or `> [!CAUTION]`) and whose next `>` lines hold the text, with an optional `<!-- linear:callout icon=Rocket color=#26b5ce -->` line before the alert for a custom icon (icon name or `:emoji:` code) and hex color; the color must match the alert category (use `> [!NOTE]` with this example), otherwise Linear uses that category's default color; `<linear-date date=\"2026-11-03\" />` for a date; math blocks in a ```math fence or a `$$ … $$` block whose opening `$$` starts a line (inline math is not supported); and the tags that get_document and get_issue return, such as `<user id=\"…\" />` mentions, so content you read can be written back unchanged",
             "type": "string"
           },
           "dueDate": {
@@ -6695,7 +6695,7 @@ export interface SaveDocumentInput {
  */
 color?: string
 /**
- * Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe). To embed an image or file, upload it with prepare_file_upload and insert the returned markdown
+ * Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe). To embed an image or file, upload it with prepare_file_upload and insert the returned markdown. Besides standard Markdown, Linear accepts: collapsible sections, opened with `>>> Title` (or `+++ Title`) and closed with the same marker on its own line, where `>>> ## Title` makes a collapsible heading; callouts as GitHub alerts, a blockquote whose first line holds only the marker (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` or `> [!CAUTION]`) and whose next `>` lines hold the text, with an optional `<!-- linear:callout icon=Rocket color=#26b5ce -->` line before the alert for a custom icon (icon name or `:emoji:` code) and hex color; the color must match the alert category (use `> [!NOTE]` with this example), otherwise Linear uses that category's default color; `<linear-date date="2026-11-03" />` for a date; math blocks in a ```math fence or a `$$ … $$` block whose opening `$$` starts a line (inline math is not supported); and the tags that get_document and get_issue return, such as `<user id="…" />` mentions, so content you read can be written back unchanged
  */
 content?: string
 /**
@@ -7130,7 +7130,7 @@ cycle?: (string | null)
  */
 delegate?: (string | null)
 /**
- * Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe)
+ * Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe). Besides standard Markdown, Linear accepts: collapsible sections, opened with `>>> Title` (or `+++ Title`) and closed with the same marker on its own line, where `>>> ## Title` makes a collapsible heading; callouts as GitHub alerts, a blockquote whose first line holds only the marker (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` or `> [!CAUTION]`) and whose next `>` lines hold the text, with an optional `<!-- linear:callout icon=Rocket color=#26b5ce -->` line before the alert for a custom icon (icon name or `:emoji:` code) and hex color; the color must match the alert category (use `> [!NOTE]` with this example), otherwise Linear uses that category's default color; `<linear-date date="2026-11-03" />` for a date; math blocks in a ```math fence or a `$$ … $$` block whose opening `$$` starts a line (inline math is not supported); and the tags that get_document and get_issue return, such as `<user id="…" />` mentions, so content you read can be written back unchanged
  */
 description?: string
 /**

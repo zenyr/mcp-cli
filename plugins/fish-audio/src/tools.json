@@ -840,7 +840,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Get the authenticated user's Fish Audio plan, remaining package credits, and the per-call TTS text budget. Speech generation costs 1 credit per UTF-8 byte of text. Transcription costs 3000 credits per minute with model=pro and 500 credits per minute with model=flash. Top up at https://fish.audio/go-premium/",
+      "description": "Get the authenticated user's Fish Audio plan, remaining package credits, and the per-call TTS text budget. Also reports API credit, subscription tier, and contract status. Speech generation costs 1 credit per UTF-8 byte of text. Transcription costs 3000 credits per minute with model=pro and 500 credits per minute with model=flash. Top up at https://fish.audio/go-premium/",
       "inputSchema": {
         "additionalProperties": false,
         "type": "object"
@@ -2446,7 +2446,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Generate speech audio from text with one Fish Audio voice, or a multi-speaker dialogue with several, and return a permanent audio URL. Costs 1 package credit per UTF-8 byte of text (audio and speaker tags included; a professional voice cloned by another team costs double). Fish refunds a failed call. For identical calls (same text, voices and model) within 5 minutes, the second call is free. Other repeats cost credits. Set dry_run=true for a free cost quote, including PVC surcharges, without generating audio or spending credits. Omit it or set false to generate. Long texts take minutes: after about 45 seconds the call returns status=running with task_id, already charged; collect the audio with get_speech. If a call times out or disconnects before it returns, do not call it again: find it with list_speech_history.",
+      "description": "Generate speech audio from text with one Fish Audio voice, or a multi-speaker dialogue with several, and return a permanent audio URL. Costs 1 package credit per UTF-8 byte of text (audio and speaker tags included; a professional voice cloned by another team costs double). Uses API credit if package credits are insufficient. Fish refunds a failed call. For identical calls (same text, voices and model) within 5 minutes, the second call is free. Other repeats cost credits. Set dry_run=true for a free cost quote, including PVC surcharges, without generating audio or spending credits. Omit it or set false to generate. Long texts take minutes: after about 45 seconds the call returns status=running with task_id, already charged; collect the audio with get_speech. If a call times out or disconnects before it returns, do not call it again: find it with list_speech_history.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
