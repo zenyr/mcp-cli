@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"item\": {\n    \"id\": \"form-use-form\",\n    \"name\": \"use-form\",\n    \"kind\": \"hook\",\n    \"group\": \"form\",\n    \"category\": \"Form\",\n    \"package\": \"@mantine/form\",\n    \"route\": \"/form/use-form\",\n    \"docsUrl\": \"https://mantine.dev/form/use-form\",\n    \"description\": \"Manage form state\",\n    \"searchTags\": \"form state, form hook, form management, mantine form, form library\",\n    \"headings\": [\n      \"Installation\",\n      \"Usage\",\n      \"API overview\",\n      \"UseFormReturnType\"\n    ],\n    \"propsCount\": 0,\n    \"hasSignature\": false,\n    \"llmUrl\": \"https://mantine.dev/llms/form-use-form.md\",\n    \"searchText\": \"use-form manage form state @mantine/form /form/use-form form form state, form hook, form management, mantine form, form library installation usage api overview useformreturntype\"\n  },\n  \"kind\": \"sections\",\n  \"message\": \"use-form has no generated props or signature. Use get_item_doc with a section instead.\",\n  \"suggestedSection\": \"api-overview\",\n  \"availableSections\": [\n    \"installation\",\n    \"usage\",\n    \"api-overview\",\n    \"useformreturntype\"\n  ]\n}"
+    }
+  ]
+}

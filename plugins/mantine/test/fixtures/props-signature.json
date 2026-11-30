@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"item\": {\n    \"id\": \"hooks-use-disclosure\",\n    \"name\": \"use-disclosure\",\n    \"kind\": \"hook\",\n    \"group\": \"hooks\",\n    \"category\": \"State management\",\n    \"package\": \"@mantine/hooks\",\n    \"route\": \"/hooks/use-disclosure\",\n    \"docsUrl\": \"https://mantine.dev/hooks/use-disclosure\",\n    \"description\": \"Manages boolean state, provides open, close and toggle handlers, usually used with modals, drawers and popovers\",\n    \"searchTags\": \"useDisclosure use disclosure\",\n    \"headings\": [\n      \"Usage\",\n      \"Callbacks\",\n      \"Definition\",\n      \"Exported types\"\n    ],\n    \"propsCount\": 0,\n    \"hasSignature\": true,\n    \"llmUrl\": \"https://mantine.dev/llms/hooks-use-disclosure.md\",\n    \"searchText\": \"use-disclosure manages boolean state, provides open, close and toggle handlers, usually used with modals, drawers and popovers @mantine/hooks /hooks/use-disclosure state management usedisclosure use disclosure usage callbacks definition exported types\"\n  },\n  \"kind\": \"signature\",\n  \"signature\": \"interface UseDisclosureOptions {\\n  onOpen?: () => void;\\n  onClose?: () => void;\\n}\\n\\ninterface UseDisclosureHandlers {\\n  set: (value: boolean) => void;\\n  open: () => void;\\n  close: () => void;\\n  toggle: () => void;\\n}\\n\\ntype UseDisclosureReturnValue = [boolean, UseDisclosureHandlers];\\n\\nfunction useDisclosure(\\n  initialState?: boolean,\\n  options?: UseDisclosureOptions,\\n): UseDisclosureReturnValue\",\n  \"exportedTypeNames\": [\n    \"UseDisclosureOptions\",\n    \"UseDisclosureHandlers\",\n    \"UseDisclosureReturnValue\"\n  ]\n}"
+    }
+  ]
+}

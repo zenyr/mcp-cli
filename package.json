@@ -7,6 +7,7 @@
     "fast-semble": "bin/fast-semble.ts",
     "fish-audio": "bin/fish-audio.ts",
     "linear": "bin/linear.ts",
+    "mantine": "bin/mantine.ts",
     "mcp-cli": "bin/mcp-cli.ts",
     "mem": "apps/mem/src/main.ts",
     "notion": "bin/notion.ts",
