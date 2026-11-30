@@ -15,6 +15,7 @@
     "fixtures": "bun scripts/record-fixtures.ts"
   },
   "dependencies": {
+    "@mantine/mcp-server": "9.8.3",
     "@mcp-cli/core": "workspace:*"
   },
   "devDependencies": {
@@ -23,6 +24,9 @@
   "mcp-cli": {
     "plugin": true,
     "service": "mantine",
-    "bin": "mantine"
+    "bin": "mantine",
+    "runtimeEntries": {
+      "server.mjs": "src/server.ts"
+    }
   }
 }

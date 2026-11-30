@@ -19,6 +19,11 @@ test("every upstream tool is classified with the same input fields", () => {
   }
 });
 
+test("package.json pins the declared upstream version", async () => {
+  const pkg = await Bun.file(new URL("../package.json", import.meta.url)).json();
+  expect(pkg.dependencies[UPSTREAM.package]).toBe(UPSTREAM.version);
+});
+
 test("fixtures were recorded from the pinned server version", async () => {
   const shapes = await Bun.file(new URL("fixtures/shapes.json", import.meta.url)).json();
   expect(shapes.version).toBe(UPSTREAM.version);

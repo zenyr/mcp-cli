@@ -6,10 +6,13 @@ upstream tools stay reachable through `mantine call <tool>`. The service needs n
 
 ## Setup
 
-Install Node.js 22 or later and make `npx` available on the CLI or desktop app's PATH. The plugin runs
-`npx -y @mantine/mcp-server@9.8.3`. This version matches `src/tools.json`. The server downloads the
-documentation index from `https://mantine.dev/mcp` on its first call. Start the mcp-cli daemon or the
-desktop app to keep one server and its index between calls.
+The plugin needs no Node.js, `npx` or network install at run time. `package.json` pins
+`@mantine/mcp-server` 9.8.3 as a dependency, and `src/server.ts` starts it. Release builds bundle that
+entry into `server.mjs` through `runtimeEntries`, and the packaged CLI runs it with `--plugin-runtime`.
+In a checkout, `bun install` fetches the package and the CLI runs `src/server.ts` with Bun.
+
+The server downloads the documentation index from `https://mantine.dev/mcp` on its first call. Start the
+mcp-cli daemon or the desktop app to keep one server and its index between calls.
 
 ## Commands
 
@@ -51,11 +54,12 @@ It also writes `mantine: unrecognized upstream response (<tool>.<field path>: â€
 
 ## Updating the upstream server
 
-1. Change `UPSTREAM.version` in `src/upstream.ts`.
+1. Change `UPSTREAM.version` in `src/upstream.ts` and the `@mantine/mcp-server` version in
+   `package.json`, then run `bun install`.
 2. Run `bun run generate mantine`, then review the `src/tools.json` diff.
 3. Run `bun run --cwd plugins/mantine fixtures`, then review the `test/fixtures/shapes.json` diff.
 4. Run `bun run --cwd plugins/mantine test`.
-   - `test/upstream.test.ts` fails on a new, removed or changed tool input. Copy the change into
+   - `test/upstream.test.ts` fails when the two versions differ, and on a new, removed or changed tool input. Copy the change into
      `FIELDS`/`REQUIRED`, then decide which command exposes it.
    - `test/shapes.test.ts` fails when a recorded response no longer decodes. The message names the tool
      and the field path.

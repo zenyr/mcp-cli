@@ -1,15 +1,22 @@
+import { fileURLToPath } from "node:url";
 import { definePlugin } from "@mcp-cli/core";
 import { normalizeArgv } from "./argv";
 import { commands } from "./commands";
 import { UPSTREAM } from "./upstream";
 
+declare const MCP_CLI_BUNDLED: boolean;
+const packaged = typeof MCP_CLI_BUNDLED !== "undefined" && MCP_CLI_BUNDLED;
+
 export default definePlugin({
   name: "mantine",
   summary: "Search and read Mantine UI documentation, props and hook signatures",
+  // The upstream server is bundled with the plugin and runs on the host's own Bun runtime.
   connection: () => ({
     type: "stdio",
-    command: "npx",
-    args: ["-y", `${UPSTREAM.package}@${UPSTREAM.version}`],
+    command: process.execPath,
+    args: packaged
+      ? ["--plugin-runtime", fileURLToPath(new URL("./server.mjs", import.meta.url))]
+      : [fileURLToPath(new URL("./server.ts", import.meta.url))],
   }),
   extensions: { commands, normalizeArgv },
   quickstart: [
@@ -33,5 +40,5 @@ Use --props for props only and --full for a whole page; whole pages can be large
 A "note:" line means upstream resolved your ref to a different item; check it before relying on the answer.
 mantine list filters the catalog by --kind, --group, --category, --package or text.
 --json returns the raw upstream payloads keyed by tool name; mantine call <tool> reaches the five upstream tools directly.
-Start the mcp-cli daemon or desktop app to keep one npx server and its downloaded index between calls.`,
+Start the mcp-cli daemon or desktop app to keep one server and its downloaded index between calls.`,
 });

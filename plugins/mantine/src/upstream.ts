@@ -1,6 +1,6 @@
 import type { JsonSchema } from "@mcp-cli/core";
 
-/** The pinned upstream server; bump it together with `bun run generate mantine` and `bun run fixtures`. */
+/** The bundled upstream server; package.json pins the same version, and README lists the update steps. */
 export const UPSTREAM = { package: "@mantine/mcp-server", version: "9.8.3" } as const;
 
 const kind = { enum: ["component", "hook", "guide", "faq"], type: "string" };
