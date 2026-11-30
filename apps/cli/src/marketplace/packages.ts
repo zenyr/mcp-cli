@@ -4,9 +4,12 @@ import { canonicalize, decodeManifest, UsageError } from "@mcp-cli/core";
 import {
   PackageManifest,
   decode,
+  sameRevision,
   selectArtifact,
   type CatalogPlugin,
   type Artifact,
+  type Installed,
+  type Source,
 } from "./schema";
 import { extract, makeExecutable, safePath, unpack } from "./archive";
 import { download, httpsUrl } from "./download";
@@ -52,19 +55,19 @@ export const packageManifest = (files: Map<string, Uint8Array>): PackageManifest
   return manifest;
 };
 
+const exists = (path: string): Promise<boolean> =>
+  access(path).then(
+    () => true,
+    () => false,
+  );
+
 const storeFiles = async (
   context: MarketContext,
   artifact: Artifact,
   files: Map<string, Uint8Array>,
 ) => {
   const destination = objectPath(context, artifact.sha256);
-  if (
-    await access(destination).then(
-      () => true,
-      () => false,
-    )
-  )
-    return destination;
+  if (await exists(destination)) return destination;
   await mkdir(join(marketRoot(context), "objects"), { recursive: true, mode: 0o700 });
   const temporary = await mkdtemp(join(marketRoot(context), "objects", ".install-"));
   try {
@@ -125,3 +128,36 @@ export const installPackage = async (
 
 export const readInstalledManifest = async (directory: string) =>
   decodeManifest(JSON.parse(await readFile(join(directory, "manifest.json"), "utf8")));
+
+const currentArtifact = (plugin: CatalogPlugin): Artifact | undefined => {
+  try {
+    return selectArtifact(plugin.artifacts);
+  } catch {
+    return undefined;
+  }
+};
+
+/** Files of an installed plugin, switched to the running app's copy when only shared code changed. */
+export const installedDirectory = async (
+  context: MarketContext,
+  installed: Installed,
+  builtin: Source | undefined,
+): Promise<string> => {
+  const stored = objectPath(context, installed.artifact.sha256);
+  const plugin =
+    installed.sourceId === "builtin"
+      ? builtin?.catalog.plugins.find((item) => item.id === installed.metadata.id)
+      : undefined;
+  const artifact = plugin && currentArtifact(plugin);
+  if (!plugin || !artifact || artifact.sha256 === installed.artifact.sha256) return stored;
+  if (!sameRevision(artifact, installed.artifact)) return stored;
+  const refreshed = objectPath(context, artifact.sha256);
+  if (await exists(refreshed)) return refreshed;
+  try {
+    await installPackage(context, plugin, AbortSignal.timeout(30_000), true);
+    return refreshed;
+  } catch {
+    // The stored copy has the same plugin code, so a failed refresh keeps running it.
+    return stored;
+  }
+};

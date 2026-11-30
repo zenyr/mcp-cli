@@ -10,6 +10,7 @@ import { nodeModulePackages, readPackage, workspacePackages, type PackageInfo } 
 import { configPath, defaultContext, type DiscoveryContext } from "./paths";
 import { readState, objectPath } from "./marketplace/storage";
 import { loadManagedPlugin } from "./marketplace/runtime";
+import { installedDirectory } from "./marketplace/packages";
 import type { Installed } from "./marketplace/schema";
 import { builtins } from "./marketplace/builtins";
 import { isReservedService } from "./reserved";
@@ -152,7 +153,8 @@ export const discover = async (context: DiscoveryContext): Promise<Registry> => 
     );
     // A record saved before its name became reserved can never be routed, so it is skipped.
     if (!installed.enabled || revoked || isReservedService(installed.metadata.service)) continue;
-    const dir = installed.developmentPath ?? objectPath(context, installed.artifact.sha256);
+    const dir =
+      installed.developmentPath ?? (await installedDirectory(context, installed, builtin));
     plugins.push({
       service: installed.metadata.service,
       packageName: installed.metadata.id,

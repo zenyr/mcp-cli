@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { isRecord, type ServicePlugin } from "@mcp-cli/core";
 import { workspacePackages, type PackageInfo } from "../src/packages";
 import { packDirectory, safePath } from "../src/marketplace/archive";
+import { pluginRevision } from "./revision";
 import { digest } from "../src/marketplace/storage";
 import {
   Catalog,
@@ -105,14 +106,21 @@ export const packageWorkspacePlugins = async (
       if (!result.success) throw new Error(result.logs.map(String).join("\n"));
       const marker = isRecord(pkg["mcp-cli"]) ? pkg["mcp-cli"] : {};
       await bundleRuntimeEntries(info.dir, directory, marker.runtimeEntries);
-      await writeFile(join(directory, "plugin.json"), JSON.stringify(manifest));
-      await writeFile(join(directory, "manifest.json"), JSON.stringify(generated));
+      const packaged = {
+        "plugin.json": JSON.stringify(manifest),
+        "manifest.json": JSON.stringify(generated),
+      };
+      for (const [name, text] of Object.entries(packaged))
+        await writeFile(join(directory, name), text);
+      const revision = await pluginRevision(info.dir, packaged);
       const archive = await packDirectory(directory);
       const filename = `${plugin.name}-${pkg.version}.tar.gz`;
       await writeFile(join(output, filename), archive);
       catalog.push({
         ...metadata,
-        artifacts: [{ url: filename, sha256: digest(archive), platform: "any", arch: "any" }],
+        artifacts: [
+          { url: filename, sha256: digest(archive), revision, platform: "any", arch: "any" },
+        ],
       });
     } finally {
       await rm(directory, { recursive: true, force: true });

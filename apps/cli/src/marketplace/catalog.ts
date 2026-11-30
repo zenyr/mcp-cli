@@ -2,7 +2,14 @@ import type { MarketplaceView } from "@mcp-cli/core";
 import { builtins, withCurrentBuiltin } from "./builtins";
 import { pathStatus, userBin } from "./commands";
 import { attempt, pluginKey, readState, type MarketContext } from "./storage";
-import { selectArtifact, type CatalogPlugin, type Installed, type Source } from "./schema";
+import {
+  sameRevision,
+  selectArtifact,
+  type Artifact,
+  type CatalogPlugin,
+  type Installed,
+  type Source,
+} from "./schema";
 
 export type PluginView = {
   key: string;
@@ -14,6 +21,9 @@ export type PluginView = {
   updateAvailable: boolean;
   revoked?: string;
 };
+/** Builtins refresh silently when only shared code changed, so only a new revision counts as an update. */
+export const isUpdate = (source: Source, next: Artifact, installed: Artifact): boolean =>
+  next.sha256 !== installed.sha256 && !(source.url === "builtin" && sameRevision(next, installed));
 export const revoked = (sources: readonly Source[], plugin: Installed): string | undefined =>
   sources
     .find((source) => source.id === plugin.sourceId)
@@ -34,9 +44,8 @@ export const marketView = (context: MarketContext) =>
         let supported = true;
         let updateAvailable = false;
         try {
-          updateAvailable = Boolean(
-            installed && selectArtifact(metadata.artifacts).sha256 !== installed.artifact.sha256,
-          );
+          const artifact = selectArtifact(metadata.artifacts);
+          updateAvailable = Boolean(installed && isUpdate(source, artifact, installed.artifact));
         } catch {
           supported = false;
         }

@@ -8,6 +8,8 @@ const Hash = Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/));
 export const Artifact = Schema.Struct({
   url: Text,
   sha256: Hash,
+  /** Fingerprint of the plugin's own inputs; equal revisions differ only in shared bundled code. */
+  revision: Schema.optional(Hash),
   platform: Schema.Literals(["any", "darwin", "linux", "win32"]),
   arch: Schema.Literals(["any", "arm64", "x64"]),
 });
@@ -142,6 +144,9 @@ export const decode = <S extends Schema.ConstraintDecoder<unknown>>(
   }
 };
 
+/** Builtin artifacts with equal revisions differ only in shared bundled code, so they are not updates. */
+export const sameRevision = (next: Artifact, installed: Artifact): boolean =>
+  next.revision !== undefined && next.revision === installed.revision;
 export const selectArtifact = (
   artifacts: readonly Artifact[],
   platform = process.platform,
