@@ -5,6 +5,7 @@ import { IconChevronRight } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import type { MarketplaceView } from "@mcp-cli/core";
 import { useAction } from "./queries";
+import { PluginStateBadge, UpdateBadge } from "./plugin-badges";
 
 export const CatalogSources = ({ view }: { view: MarketplaceView | undefined }) => {
   useLocale();
@@ -101,6 +102,8 @@ export const CatalogSources = ({ view }: { view: MarketplaceView | undefined }) 
                         <Text size="xs" c="dimmed" lineClamp={1} style={{ flex: 1 }}>
                           {plugin.description}
                         </Text>
+                        {plugin.installed && <PluginStateBadge plugin={plugin} />}
+                        <UpdateBadge plugin={plugin} />
                         <IconChevronRight size={14} color="var(--mantine-color-dimmed)" />
                       </Group>
                     </UnstyledButton>

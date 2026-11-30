@@ -151,6 +151,7 @@ export const messages = {
   차단됨: "Blocked",
   활성화됨: "Enabled",
   비활성화됨: "Disabled",
+  "업데이트 있음": "Update available",
   "설치 가능": "Available",
   개발: "Development",
   설치: "Install",

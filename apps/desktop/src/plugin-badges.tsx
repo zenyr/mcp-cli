@@ -18,6 +18,13 @@ export const PluginStateBadge = ({ plugin }: { plugin: MarketplacePlugin }) => {
   );
 };
 
+export const UpdateBadge = ({ plugin }: { plugin: MarketplacePlugin }) => {
+  useLocale();
+  return plugin.updateAvailable && !plugin.revoked ? (
+    <Badge color="blue">{t("업데이트 있음")}</Badge>
+  ) : null;
+};
+
 // Every workspace needs one usable credential before the plugin counts as signed in.
 export const AuthBadge = ({ service }: { service: Service }) => {
   useLocale();

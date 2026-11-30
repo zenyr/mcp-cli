@@ -19,7 +19,7 @@ import type { MarketplacePlugin } from "@mcp-cli/core";
 import { useAction, usePlugins, useServices } from "./queries";
 import type { Service } from "./ipc";
 import { ServiceIcon } from "./service-icon";
-import { AuthBadge, PluginStateBadge } from "./plugin-badges";
+import { AuthBadge, PluginStateBadge, UpdateBadge } from "./plugin-badges";
 import { ConsentModal, PluginActions, type Consent } from "./plugin-actions";
 import { CatalogSources } from "./catalog-sources";
 
@@ -53,6 +53,7 @@ const PluginCard = ({
                 <Group gap="xs">
                   <Text fw={600}>{plugin?.name ?? service}</Text>
                   {plugin ? <PluginStateBadge plugin={plugin} /> : <Badge>{t("로컬")}</Badge>}
+                  {plugin && <UpdateBadge plugin={plugin} />}
                   {plugin?.development && <Badge variant="outline">{t("개발")}</Badge>}
                   {details && <AuthBadge service={details} />}
                 </Group>

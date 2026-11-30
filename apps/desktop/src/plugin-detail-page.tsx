@@ -19,7 +19,7 @@ import type { MarketplacePlugin } from "@mcp-cli/core";
 import { usePlugins, useServices } from "./queries";
 import { useCommandCatalog } from "./command-catalog";
 import { ServiceIcon } from "./service-icon";
-import { AuthBadge, PluginStateBadge } from "./plugin-badges";
+import { AuthBadge, PluginStateBadge, UpdateBadge } from "./plugin-badges";
 import { ConsentModal, PluginActions, type Consent } from "./plugin-actions";
 import { ServiceAuth } from "./service-auth";
 import { CommandExplorer } from "./command-explorer";
@@ -106,7 +106,10 @@ export const PluginDetailPage = () => {
             <Group gap="xs">
               <Title order={3}>{plugin?.name ?? service}</Title>
               {plugin ? (
-                <PluginStateBadge plugin={plugin} />
+                <>
+                  <PluginStateBadge plugin={plugin} />
+                  <UpdateBadge plugin={plugin} />
+                </>
               ) : (
                 details && <Badge>{t("로컬")}</Badge>
               )}
