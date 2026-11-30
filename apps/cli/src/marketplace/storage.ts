@@ -5,6 +5,7 @@ import { Data, Effect } from "effect";
 import { UsageError } from "@mcp-cli/core";
 import { configPath, type DiscoveryContext } from "../paths";
 import { State, decode } from "./schema";
+import { mergeRevisions, parseRevisions, splitRevisions } from "./revisions";
 
 export type MarketContext = Pick<DiscoveryContext, "env" | "home"> & { signal?: AbortSignal };
 export const marketRoot = (context: MarketContext): string =>
@@ -31,6 +32,8 @@ export const atomicWrite = async (path: string, text: string, mode = 0o600): Pro
     await rm(temporary, { force: true });
   }
 };
+const revisionsPath = (context: MarketContext): string =>
+  join(marketRoot(context), "revisions.json");
 export const readState = async (context: MarketContext): Promise<State> => {
   const text = await readOptional(join(marketRoot(context), "state.json"));
   if (text === undefined) return { schemaVersion: 1, sources: [], installed: [] };
@@ -40,10 +43,18 @@ export const readState = async (context: MarketContext): Promise<State> => {
   } catch {
     throw new UsageError("Invalid plugin state.json.");
   }
-  return decode(State, value, "plugin state");
+  const revisions = parseRevisions(await readOptional(revisionsPath(context)));
+  return mergeRevisions(decode(State, value, "plugin state"), revisions);
 };
-export const writeState = (context: MarketContext, state: State): Promise<void> =>
-  atomicWrite(join(marketRoot(context), "state.json"), `${JSON.stringify(state, null, 2)}\n`);
+// Revisions go to a sidecar first so state.json stays readable by apps that predate them.
+export const writeState = async (context: MarketContext, state: State): Promise<void> => {
+  const split = splitRevisions(state);
+  await atomicWrite(revisionsPath(context), `${JSON.stringify(split.revisions, null, 2)}\n`);
+  await atomicWrite(
+    join(marketRoot(context), "state.json"),
+    `${JSON.stringify(split.state, null, 2)}\n`,
+  );
+};
 
 export class MarketplaceError extends Data.TaggedError("MarketplaceError")<{
   operation: string;

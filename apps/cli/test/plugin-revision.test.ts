@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { access, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -14,7 +14,14 @@ import type {
   PackageManifest,
   Source,
 } from "../src/marketplace/schema";
-import { digest, objectPath, pluginKey } from "../src/marketplace/storage";
+import {
+  digest,
+  marketRoot,
+  objectPath,
+  pluginKey,
+  readState,
+  writeState,
+} from "../src/marketplace/storage";
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -145,4 +152,61 @@ test("an installed builtin runs the app's copy when only shared code changed", a
   expect(refreshed).toBe(objectPath(context, digest(bytes)));
   await access(join(refreshed, "plugin.mjs"));
   expect(await installedDirectory(context, installed, builtin("r"))).toBe(refreshed);
+});
+
+test("state.json stays readable by older apps while revisions survive in a sidecar", async () => {
+  const root = await temporary("plugin-state-");
+  const context = { home: root, env: { HOME: root, MCP_CLI_CONFIG: join(root, "config.json") } };
+  const artifact = {
+    url: "x.tar.gz",
+    sha256: hex("a"),
+    revision: hex("e"),
+    platform: "any",
+    arch: "any",
+  } as const;
+  const metadata: CatalogPlugin = {
+    id: "builtin.hello",
+    service: "hello",
+    name: "hello",
+    description: "test plugin",
+    version: "0.1.0",
+    permissions: { localCode: true, network: [], filesystem: [] },
+    artifacts: [artifact],
+  };
+  const installed: Installed = {
+    key: pluginKey("builtin", metadata.id),
+    sourceId: "builtin",
+    commit: "c",
+    metadata,
+    artifact,
+    manifest: {
+      schemaVersion: 1,
+      id: metadata.id,
+      service: metadata.service,
+      name: metadata.name,
+      description: metadata.description,
+      version: metadata.version,
+      permissions: metadata.permissions,
+      implementation: { type: "module", entry: "plugin.mjs" },
+    },
+    enabled: true,
+  };
+  const source: Source = {
+    id: "builtin",
+    url: "builtin",
+    commit: "c",
+    catalog: { schemaVersion: 1, name: "b", plugins: [metadata] },
+  };
+  await writeState(context, { schemaVersion: 1, sources: [source], installed: [installed] });
+  const raw = await readFile(join(marketRoot(context), "state.json"), "utf8");
+  expect(raw).not.toContain('"revision"');
+  expect((await readState(context)).installed[0]?.artifact.revision).toBe(hex("e"));
+
+  await writeFile(join(marketRoot(context), "revisions.json"), "{broken");
+  expect((await readState(context)).installed[0]?.artifact.revision).toBeUndefined();
+  await writeFile(
+    join(marketRoot(context), "revisions.json"),
+    JSON.stringify({ [hex("b")]: hex("e") }),
+  );
+  expect((await readState(context)).installed[0]?.artifact.revision).toBeUndefined();
 });
