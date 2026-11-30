@@ -226,6 +226,11 @@ Turning it off blocks new sound playback.
 - Play success and error sounds when operations succeed or fail.
 - Do not play error sounds for status query failures.
 
+The page plays interaction sounds through Web Audio from `shared/sound-bank.ts`, decoded in memory.
+WebKit starts the audio context only after a click or key press. Until then, and whenever the
+context is suspended, the page asks the backend to play the sound natively. The daemon startup
+sound always plays through the backend, because it can occur while the window is hidden.
+
 Run the native sound check with `test/sound-smoke.html` as `TINYJS_HTML`.
 The check reads the existing sound setting and restores it on completion.
 

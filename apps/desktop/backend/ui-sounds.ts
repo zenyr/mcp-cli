@@ -1,6 +1,6 @@
 import { createSoundController } from "../shared/sound-controller";
 import { soundDescriptions, soundKinds, type SoundKind } from "../shared/ui-sounds";
-import { soundBank } from "./sound-bank";
+import { soundBank } from "../shared/sound-bank";
 
 let controller: Promise<ReturnType<typeof createSoundController>> | undefined;
 export const getSoundController = (app: DesktopApp) => {

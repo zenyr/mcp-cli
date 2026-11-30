@@ -1,7 +1,9 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { createSoundController } from "../shared/sound-controller";
 import type { SoundKind } from "../shared/ui-sounds";
 import { call } from "./ipc";
+import { playWebAudio, unlockWebAudio } from "./web-audio";
 
 export const useSettings = () =>
   useQuery({
@@ -10,8 +12,12 @@ export const useSettings = () =>
     staleTime: 30_000,
     retry: false,
   });
+// Preloaded page audio skips the backend round trip; the backend still plays until a gesture unlocks it.
+const controller = createSoundController({
+  play: (kind) => (playWebAudio(kind) ? Promise.resolve(true) : call("sound", { kind })),
+});
 export const playUiSound = (kind: SoundKind) => {
-  void call("sound", { kind }).catch(() => undefined);
+  void controller.play(kind);
 };
 const controlFor = (target: EventTarget | null) => {
   if (!(target instanceof Element)) return null;
@@ -26,6 +32,17 @@ const controlFor = (target: EventTarget | null) => {
 };
 export const useInteractionSounds = () => {
   const { data } = useSettings();
+  useEffect(() => {
+    if (data) controller.setEnabled(data.soundsEnabled);
+  }, [data]);
+  useEffect(() => {
+    document.addEventListener("pointerdown", unlockWebAudio, true);
+    document.addEventListener("keydown", unlockWebAudio, true);
+    return () => {
+      document.removeEventListener("pointerdown", unlockWebAudio, true);
+      document.removeEventListener("keydown", unlockWebAudio, true);
+    };
+  }, []);
   useEffect(() => {
     if (data?.soundsEnabled !== true) return;
     let lastHover = -Infinity;
