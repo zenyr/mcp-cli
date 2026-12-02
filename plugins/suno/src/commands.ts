@@ -101,6 +101,7 @@ export const quickstart: QuickstartEntry[] = [
     summary: "Generate a song using your plan's default model",
   },
   { command: "audio wait --id <clip-id>", summary: "Wait for a generated song" },
+  { command: "audio analysis --id <clip-id>", summary: "Read BPM, key and sections (Studio)" },
 ];
 
 export const skill = [
@@ -115,5 +116,9 @@ export const skill = [
   "Use --input or --input-file for nested controls, arrays and upload file objects.",
   "Upload create may return an interactive uploader URL; the CLI does not render embedded MCP apps.",
   "Read upload notices and obtain the user's consent before submitting consent decisions.",
+  "Studio reads (free): audio analysis, audio lyrics-alignment, audio listen -> listen-wait; re-read while processing.",
+  "Studio spends: audio midi costs 10 credits (Premier), audio stem create two 10 / twelve 50; state the cost first.",
+  "Stems: audio stem get needs both --id and --group-id from stem create.",
+  "Extensions hold only the continuation; audio full-song --id <last extension> joins the chain.",
   "Visual generation: inspect visuals models, quote with --dry-run, then generate and visuals wait.",
 ].join("\n");

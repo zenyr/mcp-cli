@@ -38,6 +38,37 @@ Simple generation takes `--description`; custom generation takes `--lyrics` and
 your plan's default. Use `--idempotency-key` when retrying a creation request with
 the same inputs. Only enable `--max-mode` when you intend to spend extra credits.
 
+## Studio workflow
+
+These commands cover what suno.com's Studio does for a finished song:
+
+```sh
+suno audio analysis --id <clip-id>          # BPM, key, beats, sections (free)
+suno audio lyrics-alignment --id <clip-id>  # word timings (free)
+suno audio listen --id <clip-id> --question "Arrangement by section?"
+suno audio listen-wait --id <listen-id>     # free; five open questions max
+suno audio midi --id <clip-id>              # multi-track MIDI URL, 10 credits
+suno audio stem create --id <clip-id> --mode two   # 10 credits; twelve is 50
+suno audio stem get --id <clip-id> --group-id <stemgrp-id>
+```
+
+- Analysis and alignment answer `processing` on the first read. Read them
+  again until `status` is `complete`.
+- `audio midi` needs a Premier plan. A song already transcribed is free again,
+  and so is a stem from Get Stems.
+- Each stem split makes two takes. Every stem is a new song in your library.
+- Shape generation with `--controls.weirdness`, `--controls.style_influence`
+  (0–1) and `--controls.variety` (0–4). They need the `controls.advanced`
+  feature that `account usage` lists.
+- Play a MIDI score: `midi upload create` -> send the file ->
+  `midi upload complete` -> `audio create --midi-upload-id <id>`.
+- Extend a song with `audio extension create --id <id> --continue-at <s>`.
+  The result holds only the continuation, so join the chain with
+  `audio full-song --id <last-extension-id>`.
+
+The server has no tools for Studio's multitrack timeline, such as section
+replace, crop or fade. Use suno.com for those edits.
+
 Downloads return a URL. If a download returns `requires_credit`, obtain approval
 before repeating it with `--confirm`. Upload tools can return a browser uploader;
 the CLI does not render embedded MCP apps or automatically upload `@path` values.
