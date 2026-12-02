@@ -57,6 +57,14 @@ const persist = async (context: ManagerContext, previous: State, next: State) =>
   if (JSON.stringify(previous.installed) !== JSON.stringify(next.installed)) await context.reset();
 };
 
+type Permissions = Installed["metadata"]["permissions"];
+const samePermissions = (a: Permissions, b: Permissions) =>
+  a.localCode === b.localCode &&
+  [a.network, a.filesystem].every((list, i) => {
+    const other = [b.network, b.filesystem][i] ?? [];
+    return list.length === other.length && list.every((item) => other.includes(item));
+  });
+
 const assertService = (state: State, service: string, key: string) => {
   assertUnreserved(service);
   if (state.installed.some((item) => item.key !== key && item.metadata.service === service))
@@ -187,13 +195,18 @@ export const manage = (context: ManagerContext, input: unknown) =>
           signal,
           source.url === "builtin" || source.url.startsWith("file:"),
         );
+        const previous = state.installed.find((item) => item.key === key);
+        // An update keeps a consented plugin enabled when it asks for no new permissions.
+        const kept =
+          previous?.enabled === true &&
+          samePermissions(previous.metadata.permissions, plugin.permissions);
         const record: Installed = {
           ...installed,
           key,
           sourceId: source.id,
           commit: source.commit,
           metadata: plugin,
-          enabled: action.enable === true,
+          enabled: action.enable === true || kept,
         };
         next = {
           ...state,
@@ -202,7 +215,9 @@ export const manage = (context: ManagerContext, input: unknown) =>
         };
         message = action.enable
           ? "설치하고 활성화했습니다."
-          : "설치했습니다. 권한을 확인하고 활성화해 주세요.";
+          : kept
+            ? "업데이트했습니다. 권한이 같아 활성화 상태를 유지합니다."
+            : "설치했습니다. 권한을 확인하고 활성화해 주세요.";
         break;
       }
       case "plugin.link": {

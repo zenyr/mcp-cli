@@ -241,6 +241,44 @@ test("an update with consent remains enabled without a separate activation", asy
   expect(await Bun.file(f.sideEffect).exists()).toBe(false);
 });
 
+test("an update without consent keeps an enabled plugin only while permissions are unchanged", async () => {
+  const f = await fixture();
+  await f.run({
+    type: "plugin.install",
+    sourceId: f.sourceId,
+    pluginId: f.plugin.id,
+    enable: true,
+    allowLocalCode: true,
+  });
+  const publish = async (version: string, permissions: CatalogPlugin["permissions"]) => {
+    await writeFile(
+      join(f.source, "plugin.json"),
+      JSON.stringify({ ...f.manifest, version, permissions }),
+    );
+    const bytes = await packDirectory(f.source);
+    const archive = join(f.root, `hello-${version}.tar.gz`);
+    await writeFile(archive, bytes);
+    const artifact = { ...f.plugin.artifacts[0], url: pathToFileURL(archive).href };
+    await f.commit({
+      ...f.catalog,
+      plugins: [
+        { ...f.plugin, version, permissions, artifacts: [{ ...artifact, sha256: digest(bytes) }] },
+      ],
+    });
+    await f.run({ type: "source.refresh", id: f.sourceId });
+    return f.run({ type: "plugin.install", sourceId: f.sourceId, pluginId: f.plugin.id });
+  };
+  const same = await publish("2.0.0", f.manifest.permissions);
+  expect(same.message).toContain("활성화 상태를 유지");
+  expect((await readState(f.context)).installed[0]?.enabled).toBe(true);
+  await publish("3.0.0", { ...f.manifest.permissions, network: ["example.com"] });
+  const installed = (await readState(f.context)).installed[0];
+  expect(installed?.manifest.version).toBe("3.0.0");
+  expect(installed?.enabled).toBe(false);
+  expect(await Bun.file(join(f.root, ".local/bin/hello")).exists()).toBe(false);
+  expect(await Bun.file(f.sideEffect).exists()).toBe(false);
+});
+
 test("hash mismatches and identity changes leave installation state intact and release the lock", async () => {
   const f = await fixture();
   const changed: Catalog = {
