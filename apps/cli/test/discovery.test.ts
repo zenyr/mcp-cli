@@ -4,13 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NotGeneratedError, UsageError } from "@mcp-cli/core";
 import { Effect } from "effect";
-import {
-  discover,
-  findCodegenPlugin,
-  findPlugin,
-  loadPlugin,
-  type Registry,
-} from "../src/discovery";
+import { discover, findPlugin, loadPlugin, type Registry } from "../src/discovery";
 import { generate } from "../src/generate";
 import { listPlugins } from "../src/list";
 import type { DiscoveryContext } from "../src/paths";
@@ -206,7 +200,7 @@ test("hidden workspace plugins stay out of discovery unless internal plugins are
   }
 });
 
-test("a managed install shadows the workspace package, but codegen still targets the workspace", async () => {
+test("a workspace package overrides a managed install of the same service", async () => {
   const home = join(root, "home-installed");
   const shadowing = context({ env: { HOME: home, XDG_CACHE_HOME: join(root, "cache") }, home });
   const sha256 = "a".repeat(64);
@@ -243,11 +237,11 @@ test("a managed install shadows the workspace package, but codegen still targets
   for (const enabled of [true, false]) {
     await writeState(shadowing, { schemaVersion: 1, sources: [], installed: [installed(enabled)] });
     const registry = await discover(shadowing);
-    expect(registry.shadowed.map((plugin) => [plugin.service, plugin.dir])).toEqual([
-      ["alpha", workspaceDir],
-    ]);
-    expect(findCodegenPlugin(registry, "alpha").dir).toBe(workspaceDir);
-    expect(await listPlugins(registry, [])).toContain("workspace (shadowed)");
+    expect(findPlugin(registry, "alpha").dir).toBe(workspaceDir);
+    expect(registry.shadowed.map((plugin) => [plugin.service, plugin.source])).toEqual(
+      enabled ? [["alpha", "installed"]] : [],
+    );
+    if (enabled) expect(await listPlugins(registry, [])).toContain("installed (shadowed)");
   }
   const registry = await discover(shadowing);
   await runGenerate(["alpha", "--snapshot", snapshot], registry);
@@ -261,7 +255,7 @@ test("a managed install shadows the workspace package, but codegen still targets
     ),
   );
   expect(stdout()).toContain(join(workspaceDir, "src", "tools.json"));
-  expect(findCodegenPlugin(await discover(context()), "alpha").installed).toBeUndefined();
+  expect(findPlugin(await discover(context()), "alpha").installed).toBeUndefined();
   for (const file of ["tools.json", "generated.ts"]) await rm(join(workspaceDir, "src", file));
 });
 

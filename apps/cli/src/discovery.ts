@@ -39,7 +39,7 @@ export type DiscoveredPlugin = {
 export type Registry = {
   context: DiscoveryContext;
   plugins: DiscoveredPlugin[];
-  /** Packages skipped because a managed install owns their service. */
+  /** Packages a managed install hides, and managed installs a workspace package overrides. */
   shadowed: DiscoveredPlugin[];
 };
 type Candidate = { info: PackageInfo; source: PluginSource; origin: string };
@@ -134,6 +134,9 @@ export const discover = async (context: DiscoveryContext): Promise<Registry> => 
   const resolved = await Promise.all(
     unique.map(async (candidate) => ({ ...candidate, service: await serviceOf(candidate) })),
   );
+  // A source checkout runs its own workspace packages, even over a managed install of the same service.
+  const workspace = new Set(resolved.filter((c) => c.source === "workspace").map((c) => c.service));
+  const shadowed: DiscoveredPlugin[] = [];
   const plugins: DiscoveredPlugin[] = bundledPlugins().map((bundled) => ({
     service: bundled.plugin.name,
     packageName: bundled.packageName,
@@ -155,7 +158,7 @@ export const discover = async (context: DiscoveryContext): Promise<Registry> => 
     if (!installed.enabled || revoked || isReservedService(installed.metadata.service)) continue;
     const dir =
       installed.developmentPath ?? (await installedDirectory(context, installed, builtin));
-    plugins.push({
+    (workspace.has(installed.metadata.service) ? shadowed : plugins).push({
       service: installed.metadata.service,
       packageName: installed.metadata.id,
       dir,
@@ -168,7 +171,6 @@ export const discover = async (context: DiscoveryContext): Promise<Registry> => 
         : undefined,
     });
   }
-  const shadowed: DiscoveredPlugin[] = [];
   for (const { info, source, origin, service } of resolved) {
     const found = {
       service,
@@ -179,7 +181,10 @@ export const discover = async (context: DiscoveryContext): Promise<Registry> => 
       origin,
       ...(info.workspaceOnly && { workspaceOnly: true }),
     };
-    if (state.installed.some((item) => item.metadata.service === service)) {
+    if (
+      source !== "workspace" &&
+      state.installed.some((item) => item.metadata.service === service)
+    ) {
       shadowed.push(found);
       continue;
     }
@@ -205,16 +210,6 @@ export const findPlugin = (registry: Registry, name: string): DiscoveredPlugin =
   const found = registry.plugins.find((plugin) => plugin.service === name);
   if (!found) throw new UsageError(`Unknown service: ${name}`);
   return found;
-};
-
-/** Prefers the workspace package a managed install hides, so codegen in a checkout targets repository files. */
-export const findCodegenPlugin = (registry: Registry, name: string): DiscoveredPlugin => {
-  const found = registry.plugins.find((plugin) => plugin.service === name);
-  if (found && !found.installed) return found;
-  const hidden = registry.shadowed.find(
-    (item) => item.service === name && item.source === "workspace",
-  );
-  return hidden ?? findPlugin(registry, name);
 };
 
 export const loadPlugin = async (
