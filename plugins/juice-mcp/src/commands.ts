@@ -18,6 +18,7 @@ export const commands: Record<string, CommandCustomization> = {
       "Each design spends credits; check account get first and state the cost before large --count runs.",
       "Without --idempotency_key the CLI derives one from the input and UTC hour, so a retry replays the same job.",
       "For another take on an identical brief within the hour, pass a different --seed or a new --idempotency_key.",
+      "A failed job replays as failed within the same hour; retry it with a new --idempotency_key.",
     ],
   },
   wait_for_generation: {
@@ -80,7 +81,7 @@ export const skill = [
   "Flow: generation create -> generation wait (repeat while timed_out) -> generation download-url -> curl html_url.",
   "One look = one call; extend more screens from its CSS, or pass --reference_ids for a new anchor.",
   "--count (max 4) gives several directions; wait for each data[].id with --ids.",
-  "Creates are idempotent per input and UTC hour; vary --seed or --idempotency_key for a fresh take.",
+  "Creates are idempotent per input and UTC hour; vary --seed or --idempotency_key for a fresh take or after a failed job.",
   "402 INSUFFICIENT_FUNDS: no job was made; send the user to the billing URL in error.details.",
   "429 TOO_MANY_REQUESTS: 12 jobs already run; wait a few seconds and retry.",
   "REQUEST_NOT_ALLOWED: the brief or an image broke policy; change the brief.",

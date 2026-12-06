@@ -26,6 +26,8 @@ juice-mcp generation download-url --id <gen-id>  # then curl -fsSL "<html_url>" 
 When `--idempotency_key` is omitted, the plugin derives one from the input and the current UTC hour.
 A retry of the same create in that hour replays the original job instead of charging again, including after `--allow-repeat`.
 For another take on an identical brief, pass a different `--seed` or your own `--idempotency_key`.
+A failed job replays as failed under the same key, so retry it with a new `--idempotency_key`.
+Juice remembers keys for good, even after the job is deleted; the hour bucket is what lets an identical brief run again later.
 A retry that crosses the hour boundary gets a new key and starts a new job.
 
 See the [common usage guide](../../apps/cli/README.md) and [plugin development guide](../README.md).
