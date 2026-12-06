@@ -165,6 +165,16 @@
         "@mcp-cli/runtime": "workspace:*",
       },
     },
+    "plugins/juice-mcp": {
+      "name": "@mcp-cli/plugin-juice-mcp",
+      "version": "0.1.0",
+      "dependencies": {
+        "@mcp-cli/core": "workspace:*",
+      },
+      "devDependencies": {
+        "@mcp-cli/runtime": "workspace:*",
+      },
+    },
     "plugins/linear": {
       "name": "@mcp-cli/plugin-linear",
       "version": "0.1.0",
@@ -299,6 +309,8 @@
     "@mcp-cli/plugin-fast-semble": ["@mcp-cli/plugin-fast-semble@workspace:plugins/fast-semble"],
 
     "@mcp-cli/plugin-fish-audio": ["@mcp-cli/plugin-fish-audio@workspace:plugins/fish-audio"],
+
+    "@mcp-cli/plugin-juice-mcp": ["@mcp-cli/plugin-juice-mcp@workspace:plugins/juice-mcp"],
 
     "@mcp-cli/plugin-linear": ["@mcp-cli/plugin-linear@workspace:plugins/linear"],
 

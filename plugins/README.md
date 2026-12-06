@@ -11,6 +11,7 @@ independent releases, managed runtimes, and local development.
 - [Linear](linear/README.md): issue management and authentication
 - [Suno](suno/README.md): music generation, library, voices and visuals
 - [Slack](slack/README.md): messaging tools and token settings
+- [Juice](juice-mcp/README.md) (service `juice-mcp`): designed HTML pages from a brief, with automatic idempotency keys
 - [Fish Audio](fish-audio/README.md): speech generation, transcription, and media operations
 - [Perplexity](perplexity/README.md) (service `pplx`): web search, cited answers, and deep research with an API key or browser OAuth
 - [Fast Semble](fast-semble/README.md): local code search through a reusable Semble MCP session

@@ -1,0 +1,377 @@
+{
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Cancel a pending or processing generation. Steps already completed before cancellation are billed at usage; pending generations cost nothing. Terminal generations are returned unchanged.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Generation ID (gen_...).",
+            "pattern": "^gen_[A-Za-z0-9_-]{24}$",
+            "type": "string"
+          }
+        },
+        "required": ["id"],
+        "type": "object"
+      },
+      "name": "cancel_generation"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Start one or more Juice design generations from a brief. Returns immediately by default (status \"pending\" or \"processing\"); follow with wait_for_generation and then get_generation_download_url (to download HTML directly to disk) or get_generation_html (for inline HTML).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "client_request_id": {
+            "description": "Optional caller request identifier (visible ASCII without spaces, echoed as client_request_id on the generation).",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "count": {
+            "description": "Number of distinct design directions to generate from this brief (1..4, default 1).",
+            "maximum": 4,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "external_reference": {
+            "description": "Optional caller-defined correlation tag stored with the generation.",
+            "maxLength": 256,
+            "type": "string"
+          },
+          "idempotency_key": {
+            "description": "Optional idempotency key so retrying the same create call replays the existing generation(s) without charging twice.",
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "images": {
+            "description": "Up to 4 input image URLs (https:// or data:image/...;base64,...) such as logos, product photos, or screenshots.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "type": "array"
+          },
+          "model": {
+            "description": "Model ID (e.g. \"juice-1\" or \"juice-latest\"). Omit to use the default model.",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The brief, close to the user’s own words: what they asked for plus any real facts they gave (names, copy, prices, dates). Juice makes great pages from simple prompts; add detail only when the user asks for it.",
+            "maxLength": 32000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "reference_ids": {
+            "description": "Up to 5 completed generation IDs in this account whose visual system this new generation should build upon.",
+            "items": {
+              "pattern": "^gen_[A-Za-z0-9_-]{24}$",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "type": "array"
+          },
+          "seed": {
+            "description": "Optional seed (0..2147483647) for reproducible sampling.",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "wait": {
+            "description": "Whether to return immediately (\"none\", default) or hold up to wait_timeout_ms (\"completed\", max 55000ms per call).",
+            "enum": ["none", "completed"],
+            "type": "string"
+          },
+          "wait_timeout_ms": {
+            "description": "Max milliseconds to wait when wait=\"completed\" (1000..55000, default 45000).",
+            "maximum": 55000,
+            "minimum": 1000,
+            "type": "integer"
+          }
+        },
+        "required": ["prompt"],
+        "type": "object"
+      },
+      "name": "create_generation"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Permanently delete a generation’s stored HTML and hosted photographs (canceling it first if still running).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Generation ID (gen_...).",
+            "pattern": "^gen_[A-Za-z0-9_-]{24}$",
+            "type": "string"
+          }
+        },
+        "required": ["id"],
+        "type": "object"
+      },
+      "name": "delete_generation"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Check the authenticated Juice account, active generation count, concurrency limits, and available credit balance.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "name": "get_account"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Inspect a generation’s current status, stage progress, token/image usage, share_url, and optionally its artifacts.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Generation ID (gen_...).",
+            "pattern": "^gen_[A-Za-z0-9_-]{24}$",
+            "type": "string"
+          },
+          "include_artifacts": {
+            "description": "Include artifacts.html and artifacts.assets when true (default false).",
+            "type": "boolean"
+          }
+        },
+        "required": ["id"],
+        "type": "object"
+      },
+      "name": "get_generation"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Create a private, temporary download URL for a completed generation’s exact standalone HTML (html_url) and JSON bundle (json_url). Any agent with shell or file access should prefer this over get_generation_html and download html_url directly to disk (e.g. curl -fsSL \"<html_url>\" -o juice.html) instead of rewriting the HTML byte-for-byte. If a sandboxed network blocks the download (e.g. HTTP 403), tell the user to add *.tryjuice.ai to their allowed domains (in Claude: Settings → Capabilities → Additional allowed domains), or fall back to get_generation_html if they prefer to continue anyway. The link is private (not publicly listed), needs no auth headers, and expires automatically.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Completed generation ID (gen_...).",
+            "pattern": "^gen_[A-Za-z0-9_-]{24}$",
+            "type": "string"
+          }
+        },
+        "required": ["id"],
+        "type": "object"
+      },
+      "name": "get_generation_download_url"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Fetch the exact standalone HTML document produced by a completed generation inline as plain text. If you have shell or file access, prefer get_generation_download_url and download html_url directly to disk instead of rewriting the HTML byte-for-byte. Build from this HTML 1:1 without restyling.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Completed generation ID (gen_...).",
+            "pattern": "^gen_[A-Za-z0-9_-]{24}$",
+            "type": "string"
+          }
+        },
+        "required": ["id"],
+        "type": "object"
+      },
+      "name": "get_generation_html"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Read the active public share link for a generation if one exists.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Generation ID (gen_...).",
+            "pattern": "^gen_[A-Za-z0-9_-]{24}$",
+            "type": "string"
+          }
+        },
+        "required": ["id"],
+        "type": "object"
+      },
+      "name": "get_generation_share"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List generations in this Juice account, newest first, with optional status/source filtering and cursor pagination.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "description": "Pagination cursor (next_cursor from a previous call).",
+            "type": "string"
+          },
+          "limit": {
+            "description": "Page size (1..100, default 20).",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "source": {
+            "description": "Filter by creation source.",
+            "enum": ["api", "mcp", "playground"],
+            "type": "string"
+          },
+          "status": {
+            "description": "Filter by job status.",
+            "enum": ["pending", "processing", "completed", "failed", "canceled", "deleted"],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "list_generations"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List available Juice design models (such as juice-1 and alias juice-latest) and identify the default model.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "name": "list_models"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Create (or return the existing) public share URL for a completed generation so anyone with the link can view it.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Completed generation ID (gen_...).",
+            "pattern": "^gen_[A-Za-z0-9_-]{24}$",
+            "type": "string"
+          }
+        },
+        "required": ["id"],
+        "type": "object"
+      },
+      "name": "share_generation"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Revoke the public share link for a generation so the shared URL stops working immediately.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Generation ID (gen_...).",
+            "pattern": "^gen_[A-Za-z0-9_-]{24}$",
+            "type": "string"
+          }
+        },
+        "required": ["id"],
+        "type": "object"
+      },
+      "name": "unshare_generation"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Wait up to 55 seconds per call for one or more generations (gen_...) to finish generating the page and its photographs. If timed_out is true, call wait_for_generation again until status is \"completed\".",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Single generation ID (gen_...) to wait for.",
+            "pattern": "^gen_[A-Za-z0-9_-]{24}$",
+            "type": "string"
+          },
+          "ids": {
+            "description": "Batch of up to 4 generation IDs to wait for together.",
+            "items": {
+              "pattern": "^gen_[A-Za-z0-9_-]{24}$",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "type": "array"
+          },
+          "include_artifacts": {
+            "description": "When true, include artifacts (html + hosted photo metadata) once completed. Prefer get_generation_download_url (to download directly) or get_generation_html for fetching HTML cleanly.",
+            "type": "boolean"
+          },
+          "timeout_ms": {
+            "description": "Maximum milliseconds to wait in this call (1000..55000, default 45000).",
+            "maximum": 55000,
+            "minimum": 1000,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "name": "wait_for_generation"
+    }
+  ]
+}

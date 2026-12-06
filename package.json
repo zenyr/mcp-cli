@@ -6,6 +6,7 @@
     "claudia": "bin/claudia.ts",
     "fast-semble": "bin/fast-semble.ts",
     "fish-audio": "bin/fish-audio.ts",
+    "juice-mcp": "bin/juice-mcp.ts",
     "linear": "bin/linear.ts",
     "mantine": "bin/mantine.ts",
     "mcp-cli": "bin/mcp-cli.ts",
