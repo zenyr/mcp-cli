@@ -898,7 +898,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Get the authenticated user's Fish Audio plan, remaining package credits, and the per-call TTS text budget. Also reports API credit, subscription tier, and contract status. Speech generation costs 1 credit per UTF-8 byte of text. Transcription costs 3000 credits per minute with model=pro and 500 credits per minute with model=flash. Top up at https://fish.audio/go-premium/",
+      "description": "Get the authenticated user's Fish Audio plan, remaining package credits, and the per-call TTS text budget. Also reports API credit, subscription tier, and contract status. Speech generation costs 1 credit per UTF-8 byte of text. Transcription costs 3000 credits per minute with transcribe-2-pro or pro and 500 credits per minute with model=flash. Top up at https://fish.audio/go-premium/",
       "inputSchema": {
         "additionalProperties": false,
         "type": "object"
@@ -1580,7 +1580,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Transcribe speech audio to text. Provide a public https URL to the audio file (max 20MB) — for local files get one from get_upload_url first. model=pro (default) costs 50 package credits per second and takes an optional language hint. model=flash costs 500 credits per minute. It is cheaper and takes no language hint. The text marks speaker turns with <|speaker:N|>, the tags text_to_speech takes for a dialogue; model=pro can also return word timestamps.",
+      "description": "Transcribe speech audio to text. Provide a public https URL to the audio file (max 20MB) — for local files get one from get_upload_url first. transcribe-2-pro and pro (default) cost 50 package credits per second and accept an optional language hint and word timestamps. model=flash costs 500 credits per minute. It is cheaper and takes no language hint. The text marks speaker turns with <|speaker:N|>, the tags text_to_speech takes for a dialogue.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1589,21 +1589,22 @@ export const manifest = {
             "type": "string"
           },
           "language": {
-            "description": "Optional language hint, e.g. en, ja, zh (pro only)",
+            "description": "Optional language hint for transcribe-2-pro or pro, e.g. en, ja, zh",
             "type": "string"
           },
           "model": {
             "default": "pro",
-            "description": "pro = 50 credits/second, takes a language hint; flash = 500 credits/minute, no language hint",
+            "description": "Choose transcribe-2-pro for Fish Audio Transcribe 2 on recordings, pro for the configured default, or flash for lower-cost transcription.",
             "enum": [
               "pro",
-              "flash"
+              "flash",
+              "transcribe-2-pro"
             ],
             "type": "string"
           },
           "timestamps": {
             "default": false,
-            "description": "pro only, same price: also return segments [{text, start, end}] in seconds, verbatim (fillers, false starts and retakes kept), for cutting audio or video by its words",
+            "description": "For transcribe-2-pro or pro, also return segments [{text, start, end}] in seconds, verbatim (fillers, false starts and retakes kept), for cutting audio or video by its words",
             "type": "boolean"
           }
         },
@@ -2708,17 +2709,39 @@ export const manifest = {
             "type": "boolean"
           },
           "language": {
-            "description": "Only used to pick the default voice when voice_id is omitted, e.g. en, ja, zh",
+            "description": "Language of the text, e.g. es, en, ja, zh. Numbers, dates, amounts and abbreviations are read by its rules; send it for short texts, which may not be detected otherwise. Also picks the default voice when voice_id is omitted.",
             "type": "string"
           },
           "model": {
             "default": "s2.1-pro",
-            "description": "TTS model, same price. s2.1-pro (default) is the stable model; drama-3 is the acting model for expressive dialogue. With model=drama-3, square brackets also take free-text directions such as [warm and reassuring] or [语气轻松], and seven paired tags wrap only the affected words: <whisper> <stress> <emphasis> <forceful> <fast> <soft> <slow>, e.g. This time it <emphasis>must</emphasis> work. Keep each pair under 800 UTF-8 bytes: a pair is spoken in one piece, which stops after about 95 seconds.",
+            "description": "s3-pro is recommended for clear, accurate speech. s2.1-pro is the default. drama-3 is for expressive dialogue. With s3-pro or drama-3, square brackets also take free-text directions such as [warm and reassuring] or [语气轻松], and seven paired tags wrap only the affected words: <whisper> <stress> <emphasis> <forceful> <fast> <soft> <slow>, e.g. This time it <emphasis>must</emphasis> work. Keep each pair under 800 UTF-8 bytes: a pair is spoken in one piece, which stops after about 95 seconds.",
             "enum": [
               "s2.1-pro",
-              "drama-3"
+              "drama-3",
+              "s3-pro"
             ],
             "type": "string"
+          },
+          "normalize": {
+            "default": true,
+            "description": "Spell out numbers, dates, amounts, units and abbreviations before synthesis, as the API does by default. Set false to have the text read as written.",
+            "type": "boolean"
+          },
+          "sample_rate": {
+            "default": 44100,
+            "description": "Sample rate of the MP3 in Hz.",
+            "enum": [
+              32000,
+              44100
+            ],
+            "type": "integer"
+          },
+          "speed": {
+            "default": 1,
+            "description": "Speaking rate: 1.0 is the model's own pace, a higher value is faster. The pitch does not change.",
+            "maximum": 2,
+            "minimum": 0.5,
+            "type": "number"
           },
           "text": {
             "description": "The text to speak. Audio tags in square brackets control emotion and delivery. These tags are reliable: [excited], [whispering], [angry], [sad], [laughing], [chuckling], [sighing], [emphasis], [soft], [pause], [long pause]. Other short descriptions usually work, but the model can speak a tag that it does not know. For a dialogue, pass several voices in voice_id and start each turn with <|speaker:N|>, N being the voice's index in voice_id from 0, e.g. <|speaker:0|>Hi!<|speaker:1|>Hello!<|speaker:0|>How are you? Keep each call under ~2000 characters for reliable latency; per-call plan limits: 500 UTF-8 bytes (free), 15000 (lite/plus), 30000 (other paid).",
@@ -3350,15 +3373,15 @@ export interface SpeechToTextInput {
  */
 audio_url: string
 /**
- * Optional language hint, e.g. en, ja, zh (pro only)
+ * Optional language hint for transcribe-2-pro or pro, e.g. en, ja, zh
  */
 language?: string
 /**
- * pro = 50 credits/second, takes a language hint; flash = 500 credits/minute, no language hint
+ * Choose transcribe-2-pro for Fish Audio Transcribe 2 on recordings, pro for the configured default, or flash for lower-cost transcription.
  */
-model?: ("pro" | "flash")
+model?: ("pro" | "flash" | "transcribe-2-pro")
 /**
- * pro only, same price: also return segments [{text, start, end}] in seconds, verbatim (fillers, false starts and retakes kept), for cutting audio or video by its words
+ * For transcribe-2-pro or pro, also return segments [{text, start, end}] in seconds, verbatim (fillers, false starts and retakes kept), for cutting audio or video by its words
  */
 timestamps?: boolean
 }
@@ -3715,13 +3738,25 @@ export interface TextToSpeechInput {
  */
 dry_run?: boolean
 /**
- * Only used to pick the default voice when voice_id is omitted, e.g. en, ja, zh
+ * Language of the text, e.g. es, en, ja, zh. Numbers, dates, amounts and abbreviations are read by its rules; send it for short texts, which may not be detected otherwise. Also picks the default voice when voice_id is omitted.
  */
 language?: string
 /**
- * TTS model, same price. s2.1-pro (default) is the stable model; drama-3 is the acting model for expressive dialogue. With model=drama-3, square brackets also take free-text directions such as [warm and reassuring] or [语气轻松], and seven paired tags wrap only the affected words: <whisper> <stress> <emphasis> <forceful> <fast> <soft> <slow>, e.g. This time it <emphasis>must</emphasis> work. Keep each pair under 800 UTF-8 bytes: a pair is spoken in one piece, which stops after about 95 seconds.
+ * s3-pro is recommended for clear, accurate speech. s2.1-pro is the default. drama-3 is for expressive dialogue. With s3-pro or drama-3, square brackets also take free-text directions such as [warm and reassuring] or [语气轻松], and seven paired tags wrap only the affected words: <whisper> <stress> <emphasis> <forceful> <fast> <soft> <slow>, e.g. This time it <emphasis>must</emphasis> work. Keep each pair under 800 UTF-8 bytes: a pair is spoken in one piece, which stops after about 95 seconds.
  */
-model?: ("s2.1-pro" | "drama-3")
+model?: ("s2.1-pro" | "drama-3" | "s3-pro")
+/**
+ * Spell out numbers, dates, amounts, units and abbreviations before synthesis, as the API does by default. Set false to have the text read as written.
+ */
+normalize?: boolean
+/**
+ * Sample rate of the MP3 in Hz.
+ */
+sample_rate?: (32000 | 44100)
+/**
+ * Speaking rate: 1.0 is the model's own pace, a higher value is faster. The pitch does not change.
+ */
+speed?: number
 /**
  * The text to speak. Audio tags in square brackets control emotion and delivery. These tags are reliable: [excited], [whispering], [angry], [sad], [laughing], [chuckling], [sighing], [emphasis], [soft], [pause], [long pause]. Other short descriptions usually work, but the model can speak a tag that it does not know. For a dialogue, pass several voices in voice_id and start each turn with <|speaker:N|>, N being the voice's index in voice_id from 0, e.g. <|speaker:0|>Hi!<|speaker:1|>Hello!<|speaker:0|>How are you? Keep each call under ~2000 characters for reliable latency; per-call plan limits: 500 UTF-8 bytes (free), 15000 (lite/plus), 30000 (other paid).
  */
