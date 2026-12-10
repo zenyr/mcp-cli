@@ -26,6 +26,14 @@ export const usePlugins = () =>
     staleTime: 10_000,
     retry: false,
   });
+export const usePluginChanges = (key: string | undefined) =>
+  useQuery({
+    queryKey: ["plugin-changes", key],
+    queryFn: () => call("pluginChanges", { key: key ?? "" }),
+    enabled: key !== undefined,
+    staleTime: 60_000,
+    retry: false,
+  });
 export const useCommands = (service: string, enabled: boolean, live = false) =>
   useQuery({
     queryKey: ["commands", service, live ? "live" : "bundled"],
@@ -60,7 +68,10 @@ export const useAction = <K extends keyof Api>(method: K, message?: string) => {
         client.invalidateQueries({ queryKey: ["services"] }),
         client.invalidateQueries({ queryKey: ["plugins"] }),
         ...(method === "pluginAction"
-          ? [client.invalidateQueries({ queryKey: ["commands"] })]
+          ? [
+              client.invalidateQueries({ queryKey: ["commands"] }),
+              client.invalidateQueries({ queryKey: ["plugin-changes"] }),
+            ]
           : []),
       ]);
     },

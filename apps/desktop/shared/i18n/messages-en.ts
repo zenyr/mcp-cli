@@ -180,6 +180,17 @@ export const messages = {
     "Accept to download, verify, and enable the plugin.",
   "동의하고 설치": "Accept and install",
   "동의하고 활성화": "Accept and enable",
+  "변경 내역을 확인하는 중입니다.": "Checking what changed.",
+  "변경 내역을 확인하지 못했습니다: {message}": "Could not check what changed: {message}",
+  "도구 변경: 추가 {added}, 삭제 {removed}, 변경 {changed}":
+    "Tools: {added} added, {removed} removed, {changed} changed",
+  "도구 변경 없음": "No tool changes",
+  "{version} (새 빌드)": "{version} (new build)",
+  "권한 변경": "Permission changes",
+  "권한 변경 없음": "No permission changes",
+  "도구 정의만 비교합니다. 플러그인 코드의 변경은 표시하지 않습니다.":
+    "Only tool definitions are compared. Plugin code changes are not shown.",
+  "권한 변경에 동의하고 업데이트": "Accept new permissions and update",
   명령: "Command",
   언어: "Language",
   "진행 중인 요청 {count}개가 끝나면 종료합니다.": "Stops after {count} active requests finish.",

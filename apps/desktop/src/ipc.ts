@@ -11,6 +11,7 @@ import type {
   MarketplaceAction,
   MarketplaceView,
   CommandCatalog,
+  PluginChanges,
 } from "@mcp-cli/core";
 
 export type Authentication = {
@@ -68,6 +69,7 @@ export type Api = {
   workspaceAction: { input: WorkspaceAction; output: WorkspaceRegistry };
   plugins: { input: undefined; output: MarketplaceView };
   pluginAction: { input: MarketplaceAction; output: { message: string } };
+  pluginChanges: { input: { key: string }; output: PluginChanges };
   commands: { input: { service: string; live?: boolean }; output: CommandCatalog };
   status: { input: undefined; output: Status };
   services: { input: undefined; output: Service[] };

@@ -1,9 +1,16 @@
 import { t, useLocale } from "./i18n";
 import { Alert, Button, Group, Modal, Stack, Text } from "@mantine/core";
-import type { MarketplaceAction, MarketplacePlugin } from "@mcp-cli/core";
+import {
+  permissionChanges,
+  permissionsChanged,
+  type MarketplaceAction,
+  type MarketplacePlugin,
+} from "@mcp-cli/core";
 import { useAction } from "./queries";
+import { PluginUpdateChanges } from "./plugin-update-changes";
 
-export type Consent = { plugin: MarketplacePlugin; operation: "install" | "enable" };
+export type Consent = { plugin: MarketplacePlugin; operation: "install" | "update" | "enable" };
+const titles = { install: "설치", update: "업데이트", enable: "활성화" } as const;
 
 export const PluginActions = ({
   plugin,
@@ -30,7 +37,7 @@ export const PluginActions = ({
         <Button
           variant="default"
           disabled={!plugin.supported || action.isPending}
-          onClick={() => onConsent({ plugin, operation: "install" })}
+          onClick={() => onConsent({ plugin, operation: "update" })}
         >
           {t("업데이트")}
         </Button>
@@ -71,30 +78,44 @@ export const ConsentModal = ({
     consent?.operation === "enable"
       ? (consent.plugin.installedPermissions ?? consent.plugin.permissions)
       : consent?.plugin.permissions;
+  const update = consent?.operation === "update";
+  // An update needs consent only when it would keep an enabled plugin running with new permissions.
+  const installed = consent?.plugin.installedPermissions;
+  const approve =
+    !update ||
+    (consent.plugin.enabled &&
+      installed !== undefined &&
+      permissionsChanged(permissionChanges(installed, consent.plugin.permissions)));
   return (
     <Modal
       opened={Boolean(consent)}
       onClose={() => {
         if (!action.isPending) onClose();
       }}
-      title={`${consent?.plugin.name ?? ""} ${consent?.operation === "install" ? t("설치") : t("활성화")}`}
+      title={`${consent?.plugin.name ?? ""} ${t(titles[consent?.operation ?? "install"])}`}
       centered
     >
       {consent && permissions && (
         <Stack>
-          <Text size="sm">
-            {t("출처:")}
-            {consent.plugin.sourceName}
-          </Text>
-          <Text size="sm">
-            {t("네트워크:")}
-            {permissions.network.join(", ") || t("선언 없음")}
-          </Text>
-          <Text size="sm">
-            {t("파일 접근:")}
-            {permissions.filesystem.join(", ") || t("선언 없음")}
-          </Text>
-          {permissions.localCode && (
+          {update ? (
+            <PluginUpdateChanges plugin={consent.plugin} />
+          ) : (
+            <>
+              <Text size="sm">
+                {t("출처:")}
+                {consent.plugin.sourceName}
+              </Text>
+              <Text size="sm">
+                {t("네트워크:")}
+                {permissions.network.join(", ") || t("선언 없음")}
+              </Text>
+              <Text size="sm">
+                {t("파일 접근:")}
+                {permissions.filesystem.join(", ") || t("선언 없음")}
+              </Text>
+            </>
+          )}
+          {permissions.localCode && approve && (
             <Alert color="yellow">
               {t(
                 "활성화하면 다운로드한 플러그인을 이 컴퓨터에서 사용자 계정 권한으로 실행합니다. 파일과 네트워크 접근을 운영체제 샌드박스로 제한하지 않습니다.",
@@ -110,13 +131,13 @@ export const ConsentModal = ({
             loading={action.isPending}
             onClick={() => {
               const request: MarketplaceAction =
-                consent.operation === "install"
+                consent.operation !== "enable"
                   ? {
                       type: "plugin.install",
                       sourceId: consent.plugin.sourceId,
                       pluginId: consent.plugin.id,
-                      enable: true,
-                      allowLocalCode: permissions.localCode,
+                      enable: approve,
+                      ...(approve && { allowLocalCode: permissions.localCode }),
                     }
                   : {
                       type: "plugin.enable",
@@ -127,7 +148,13 @@ export const ConsentModal = ({
               action.mutate(request, { onSuccess: onClose });
             }}
           >
-            {consent.operation === "install" ? t("동의하고 설치") : t("동의하고 활성화")}
+            {update
+              ? approve
+                ? t("권한 변경에 동의하고 업데이트")
+                : t("업데이트")
+              : consent.operation === "install"
+                ? t("동의하고 설치")
+                : t("동의하고 활성화")}
           </Button>
         </Stack>
       )}
