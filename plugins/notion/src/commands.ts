@@ -66,10 +66,11 @@ export const commands: Record<string, CommandCustomization> = {
   "notion-duplicate-page": at("page duplicate", "Duplicate a page"),
   "notion-move-pages": at("page move", "Move pages or databases to a new parent"),
   "notion-restore-pages": at("page restore", "Restore pages or databases from Trash"),
-  "notion-list-recent-pages": at("page list-recent", "List recently viewed pages and databases"),
-  "notion-list-favorite-pages": at("page list-favorites", "List favorite pages in sidebar order"),
-  "notion-list-private-pages": at("page list-private", "List top-level Private sidebar pages"),
-  "notion-list-shared-pages": at("page list-shared", "List Shared sidebar pages"),
+  "notion-list-pages": at("page list", "List recent, favorite, shared or private pages"),
+  "notion-get-context": at(
+    "context get",
+    "Gather instructions, memory and related pages for a task",
+  ),
   "notion-get-comments": at("comment list", "List comments and discussions on a page"),
   "notion-create-comment": {
     ...at("comment create", "Comment on a page, quote or existing comment", [
@@ -85,10 +86,6 @@ export const commands: Record<string, CommandCustomization> = {
     "Create a database from SQL DDL or a typed preset",
   ),
   "notion-query-data-sources": at("data-source query", "Query a data source by rows, SQL or view"),
-  "notion-query-multiple-data-sources": at(
-    "data-source query-multiple",
-    "Run read-only SQLite SQL across several data sources",
-  ),
   "notion-update-data-source": at("data-source update", "Change a data source's schema or layout"),
   "notion-create-view": at("view create", "Create a database view"),
   "notion-update-view": at("view update", "Change a view's name, filters, sorts or display"),
@@ -137,6 +134,7 @@ export const groups: Record<string, string> = {
   "agent-skill": "Notion pages used as agent skills",
   agent: "Custom Agents",
   session: "Custom Agent sessions",
+  context: "Task context from your workspace",
   account: "Connected workspace and user",
   group: "Permission groups used by People properties",
   suggestion: "Reviewable suggested edits",
@@ -152,7 +150,7 @@ export const quickstart: QuickstartEntry[] = [
   { command: "access check", summary: "Run once before the first search" },
   { command: "search workspace --query <keywords>", summary: "Find a page or database" },
   { command: "page get --id <url-or-id>", summary: "Read a page before editing it" },
-  { command: "page list-recent", summary: "Pick up recently viewed pages" },
+  { command: "page list --source recent", summary: "Pick up recently viewed pages" },
   { command: "calendar list", summary: "Find a calendar before working with events" },
 ];
 

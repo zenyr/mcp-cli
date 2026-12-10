@@ -8,7 +8,8 @@ export const manifest = {
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Cancel calendar events"
       },
       "description": "Cancel one or more identified events the user can manage. Cancellation may notify attendees. For an event the user does not organize, use calendar_update_events with updateType: \"RSVP\" instead.",
       "inputSchema": {
@@ -78,7 +79,8 @@ export const manifest = {
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Create calendar events"
       },
       "description": "Create one or more events on writable calendars. Use this after the date, time, attendees, and target calendar are known. Creating events may notify attendees.",
       "inputSchema": {
@@ -330,7 +332,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": true,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "List calendar resources"
       },
       "description": "List rooms or other calendar resources available for specific times. Resource discovery is scoped to the connected account of the target calendar and only works with Google Workspace accounts that have admin permissions to view Calendar resources.",
       "inputSchema": {
@@ -422,7 +425,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": true,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "List calendars"
       },
       "description": "List calendars grouped by connected account. Use this to identify a target or conflict calendar before another Calendar operation.",
       "inputSchema": {
@@ -454,7 +458,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": true,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "List calendar contacts"
       },
       "description": "Find contacts by name or email across the user's connected Calendar accounts. Use this to resolve attendee identities before another Calendar operation.",
       "inputSchema": {
@@ -487,7 +492,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": true,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "List coworkers' events"
       },
       "description": "List detailed events for coworkers in the same organization within a time range. Use this when event titles or context are needed, not only free/busy availability.",
       "inputSchema": {
@@ -537,7 +543,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": true,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "List calendar events"
       },
       "description": "List the user's events across connected calendars within a time range. Use this to inspect the user's own schedule or identify events before changing them.",
       "inputSchema": {
@@ -583,10 +590,50 @@ export const manifest = {
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Update calendar events"
       },
       "description": "Update one or more identified events, including timing, attendees, recurrence, resources, or RSVP status. Updates require permission and may notify attendees.",
       "inputSchema": {
+        "$defs": {
+          "Event": {
+            "additionalProperties": false,
+            "properties": {
+              "calendar": {
+                "additionalProperties": false,
+                "description": "Calendar containing the event.",
+                "properties": {
+                  "accountId": {
+                    "description": "Account that owns the event calendar.",
+                    "type": "string"
+                  },
+                  "calendarId": {
+                    "description": "Event calendar identifier within the account.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "accountId",
+                  "calendarId"
+                ],
+                "type": "object"
+              },
+              "eventId": {
+                "description": "Identifier of the event to update.",
+                "type": "string"
+              },
+              "eventSummary": {
+                "description": "Optional summary of the event, used by agent UI.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "calendar",
+              "eventId"
+            ],
+            "type": "object"
+          }
+        },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
         "properties": {
@@ -610,42 +657,8 @@ export const manifest = {
                   "additionalProperties": false,
                   "properties": {
                     "event": {
-                      "additionalProperties": false,
-                      "description": "Event to update.",
-                      "properties": {
-                        "calendar": {
-                          "additionalProperties": false,
-                          "description": "Calendar containing the event.",
-                          "properties": {
-                            "accountId": {
-                              "description": "Account that owns the event calendar.",
-                              "type": "string"
-                            },
-                            "calendarId": {
-                              "description": "Event calendar identifier within the account.",
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "accountId",
-                            "calendarId"
-                          ],
-                          "type": "object"
-                        },
-                        "eventId": {
-                          "description": "Identifier of the event to update.",
-                          "type": "string"
-                        },
-                        "eventSummary": {
-                          "description": "Optional summary of the event, used by agent UI.",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "calendar",
-                        "eventId"
-                      ],
-                      "type": "object"
+                      "$ref": "#/$defs/Event",
+                      "description": "Event to update."
                     },
                     "rsvp": {
                       "additionalProperties": false,
@@ -690,42 +703,8 @@ export const manifest = {
                   "additionalProperties": false,
                   "properties": {
                     "event": {
-                      "additionalProperties": false,
-                      "description": "Event to update.",
-                      "properties": {
-                        "calendar": {
-                          "additionalProperties": false,
-                          "description": "Calendar containing the event.",
-                          "properties": {
-                            "accountId": {
-                              "description": "Account that owns the event calendar.",
-                              "type": "string"
-                            },
-                            "calendarId": {
-                              "description": "Event calendar identifier within the account.",
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "accountId",
-                            "calendarId"
-                          ],
-                          "type": "object"
-                        },
-                        "eventId": {
-                          "description": "Identifier of the event to update.",
-                          "type": "string"
-                        },
-                        "eventSummary": {
-                          "description": "Optional summary of the event, used by agent UI.",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "calendar",
-                        "eventId"
-                      ],
-                      "type": "object"
+                      "$ref": "#/$defs/Event",
+                      "description": "Event to update."
                     },
                     "update": {
                       "additionalProperties": false,
@@ -953,7 +932,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Complete MCP setup"
       },
       "description": "Records when you have completed a guided set up flow of the Notion MCP. Only call this tool when explicitly asked.",
       "inputSchema": {
@@ -986,10 +966,11 @@ export const manifest = {
     },
     {
       "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Convert Notion page to skill"
       },
       "description": "Mark an existing Notion page as a skill without changing its content. The page must be in the current workspace, and the authenticated user must have permission to edit it. Use this tool only when the user wants the page's current contents designated as a skill.",
       "inputSchema": {
@@ -1020,10 +1001,11 @@ export const manifest = {
     },
     {
       "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Convert Notion database to Meetings database"
       },
       "description": "Turn an existing regular database into a Meetings database, so its rows can be meeting notes. Existing rows are kept as they are. Only pass dateProperty or attendeesProperty when the user chose an existing property; otherwise a single matching property is reused and a missing one is created.",
       "inputSchema": {
@@ -1066,7 +1048,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": true,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Create a Notion attachment"
       },
       "description": "Create an attachment and upload it to Notion.\n\nProvide exactly one source:\n- content for small UTF-8 text artifacts such as HTML, Markdown, plain text, CSV, JSON, XML, CSS, YAML, TSV, calendar, GPX, or SVG files.\n- source_url for a direct, publicly reachable HTTPS file URL.\n- source_file_id for a file this exact integration already uploaded. When create_file_upload is available, use it for local files so the upload has the same owner.\n\n\nFor content and source_url, filename must use a supported extension and content_type must agree with it. Omit content_type to infer it. source_file_id takes neither because the stored upload carries both. For larger files, redirects, or authenticated downloads, upload through the Notion File Upload API with this integration's token and pass source_file_id.\n\nThe response includes a markdown_source value. To place the uploaded file on a page, pass that source to create-pages or update-page. To attach it to a comment, include suggested_markdown on a separate line in create-comment markdown. Unattached uploads remain temporary and are deleted once they expire: content and source_url open a fresh one-hour window, while source_file_id keeps the window that opened when the file was first uploaded, so place that source promptly and upload the file again if it has already expired. \"HTML\", \"HTML block\", \"HTML artifact\", and \"HTML embed\" all mean an HTML file placed with <embed source=\"file-upload://...\" /> so Notion renders the sandboxed preview. Never place HTML in a code block or file block. Use <file source=\"file-upload://...\" /> for other files.",
       "inputSchema": {
@@ -1119,9 +1102,10 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Create a page comment"
       },
-      "description": "Add a comment to a page or specific content.\n\nProvide `page_id` to identify the page, then choose ONE targeting mode:\n- `page_id` alone: Add a top-level comment to the page\n- `page_id` + `selection_with_ellipsis`: Highlight selected text within one block, or comment on the block where the match starts if no inline highlight can be resolved. No matching content returns an error.\n- `reply_to_comment_id`: Reply to a comment using its `id` from get-comments (page_id is still required)\n- `discussion_id`: Reply to an existing discussion (page_id is still required)\n\n\nProvide exactly one content format:\n- `markdown`: Preferred. Inline Notion-flavored Markdown for comment text. For exact syntax, read the MCP resource `notion://docs/notion-flavored-markdown-spec` through your MCP client's resource-reading interface, or call the Notion \"fetch\" tool with this URI if your client does not support reading MCP resources. Do NOT pass this URI to any other URL-fetching tool. Use only the Rich text types and Mentions syntax that comments support. Comments support inline formatting (bold, italic, strikethrough, underline, code, links), inline math using `$Equation$`, user, page, and database mentions such as `<mention url=\"user://...\" />`, and date mentions such as `<date start=\"YYYY-MM-DD\" />`. To attach a file created by `create-file-upload` or `create-attachment`, include its returned `suggested_markdown` on a separate line; up to three file attachments are supported. Do not use UI shortcuts like `@today`, `@name`, `[[page]]`, or autocomplete-style emoji syntax; those are editor affordances, not markdown syntax. Mention tags must include a real `url` where required by the spec. Other block-level Markdown such as headings, lists, tables, blockquotes, and fenced code blocks is stored as plain comment text rather than rendered as blocks.\n- `rich_text`: Array of rich text objects.",
+      "description": "Add a comment to a page or specific content.\n\nProvide `page_id` to identify the page, then choose ONE targeting mode:\n- `page_id` alone: Add a top-level comment to the page\n- `page_id` + `selection_with_ellipsis`: Highlight selected text within one block, or comment on the block where the match starts if no inline highlight can be resolved. No matching content returns an error.\n- `reply_to_comment_id`: Reply to a comment using its `id` from get-comments (page_id is still required)\n- `discussion_id`: Reply to an existing discussion (page_id is still required)\n\n\nProvide exactly one content format:\n- `markdown`: Preferred. Inline Notion-flavored Markdown for comment text. For exact syntax, read the MCP resource `notion://docs/notion-flavored-markdown-spec` through your MCP client's resource-reading interface, or call the Notion \"fetch\" tool with this URI if your client does not support reading MCP resources. Only Notion can read this URI. Use only the Rich text types and Mentions syntax that comments support. Comments support inline formatting (bold, italic, strikethrough, underline, code, links), inline math using `$Equation$`, user, page, and database mentions such as `<mention url=\"user://...\" />`, and date mentions such as `<date start=\"YYYY-MM-DD\" />`. To attach a file created by `create-file-upload` or `create-attachment`, include its returned `suggested_markdown` on a separate line; up to three file attachments are supported. Do not use UI shortcuts like `@today`, `@name`, `[[page]]`, or autocomplete-style emoji syntax; those are editor affordances, not markdown syntax. Mention tags must include a real `url` where required by the spec. Other block-level Markdown such as headings, lists, tables, blockquotes, and fenced code blocks is stored as plain comment text rather than rendered as blocks.\n- `rich_text`: Array of rich text objects.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -1135,7 +1119,7 @@ export const manifest = {
             "type": "string"
           },
           "markdown": {
-            "description": "The content of the comment as a Markdown string. Provide exactly one of markdown or rich_text. For exact syntax, read the MCP resource `notion://docs/notion-flavored-markdown-spec` through your MCP client's resource-reading interface, or call the Notion \"fetch\" tool with this URI if your client does not support reading MCP resources. Do NOT pass this URI to any other URL-fetching tool. Use only the Rich text types and Mentions syntax that comments support. Comments support inline formatting (bold, italic, strikethrough, underline, code, links), inline math using $Equation$, user, page, and database mentions such as <mention url=\"user://...\" />, and date mentions such as <date start=\"YYYY-MM-DD\" />. To attach a file created by create-file-upload or create-attachment, include its returned suggested_markdown on a separate line; up to three file attachments are supported. Do not use UI shortcuts like @today, @name, [[page]], or autocomplete-style emoji syntax; those are editor affordances, not markdown syntax. Mention tags must include a real url where required by the spec. Other block-level Markdown such as fenced code blocks, headings, lists, tables, and blockquotes is stored as plain comment text rather than rendered as blocks. Example: <example>Looks good.</example>.",
+            "description": "The content of the comment as a Markdown string. Provide exactly one of markdown or rich_text. For exact syntax, read the MCP resource `notion://docs/notion-flavored-markdown-spec` through your MCP client's resource-reading interface, or call the Notion \"fetch\" tool with this URI if your client does not support reading MCP resources. Only Notion can read this URI. Use only the Rich text types and Mentions syntax that comments support. Comments support inline formatting (bold, italic, strikethrough, underline, code, links), inline math using $Equation$, user, page, and database mentions such as <mention url=\"user://...\" />, and date mentions such as <date start=\"YYYY-MM-DD\" />. To attach a file created by create-file-upload or create-attachment, include its returned suggested_markdown on a separate line; up to three file attachments are supported. Do not use UI shortcuts like @today, @name, [[page]], or autocomplete-style emoji syntax; those are editor affordances, not markdown syntax. Mention tags must include a real url where required by the spec. Other block-level Markdown such as fenced code blocks, headings, lists, tables, and blockquotes is stored as plain comment text rather than rendered as blocks. Example: <example>Looks good.</example>.",
             "type": "string"
           },
           "page_id": {
@@ -1579,9 +1563,10 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Create Notion database"
       },
-      "description": "Creates a new Notion database using SQL DDL syntax, or a canonical typed database for tasks, projects, or skills.\n\nProvide exactly one of:\n- schema: a CREATE TABLE statement. If no title property is provided, \"Name\" is auto-added.\n- database_type: one of tasks, projects, or skills. The database is created with the canonical required properties and typed metadata used by Notion.\n\n\nFor schema, use CREATE TABLE with double-quoted column names and single-quoted type options. If no title property is provided, \"Name\" is auto-added.\n\nProperty type syntax:\n- Simple: TITLE, RICH_TEXT, DATE, PEOPLE, CHECKBOX, URL, EMAIL, PHONE_NUMBER, FILES\n- SELECT('opt':color, ...) / MULTI_SELECT('opt':color, ...)\n- Option names can't contain commas: use '$1000+', not '$1,000+'. List separate options as 'A', 'B', not 'A, B'.\n- STATUS('Backlog':gray:to_do, 'Building':blue:in_progress, 'Shipped':green:complete); groups are to_do, in_progress, complete\n- NUMBER [FORMAT 'dollar'] / FORMULA('expression')\n- RELATION('ds') for a one-way relation\n- RELATION('ds', DUAL) for a two-way relation\n- RELATION('ds', DUAL 'Children') with a synced property name\n- RELATION('ds', DUAL 'Children' 'children') with a synced name and synced_id (for self-relations)\n- ROLLUP('rel_prop', 'target_prop', 'function')\n- UNIQUE_ID [PREFIX 'WEB-BUG'] / CREATED_TIME / LAST_EDITED_TIME\n- UNIQUE_ID PREFIX: 2-10 characters, a letter then letters, digits, or hyphens (e.g. 'TASK-ID', not 'TASK_ID' or 'T'). Each prefix can be used by only one data source per workspace, so prefer a specific prefix like 'WEB-BUG' over 'TASK'.\n- Any column: COMMENT 'description text' Colors: default, gray, brown, orange, yellow, green, blue, purple, pink, red.\n\n\nReturns Markdown with schema, SQLite definition, and data source ID in <data-source> tag for use with update_data_source and query_data_sources tools.",
+      "description": "Creates a new Notion database using SQL DDL syntax, or a canonical typed database for tasks, projects, or skills.\n\nProvide exactly one of:\n- schema: a CREATE TABLE statement. If no title property is provided, \"Name\" is auto-added.\n- database_type: one of tasks, projects, or skills. The database is created with the canonical required properties and typed metadata used by Notion.\n\n\nFor schema, use CREATE TABLE with double-quoted column names and single-quoted type options. If no title property is provided, \"Name\" is auto-added.\n\nProperty type syntax:\n- Simple: TITLE, RICH_TEXT, DATE, PEOPLE, CHECKBOX, URL, EMAIL, PHONE_NUMBER, FILES\n- SELECT('opt':color, ...) / MULTI_SELECT('opt':color, ...)\n- Option names can't contain commas: use '$1000+', not '$1,000+'. List separate options as 'A', 'B', not 'A, B'.\n- STATUS('Backlog':gray:to_do, 'Building':blue:in_progress, 'Shipped':green:complete); groups are to_do, in_progress, complete\n- NUMBER [FORMAT 'dollar'] / FORMULA('expression')\n- RELATION('ds') for a one-way relation\n- RELATION('ds', DUAL) for a two-way relation\n- RELATION('ds', DUAL 'Children') with a synced property name\n- RELATION('ds', DUAL 'Children' 'children') with a synced name and synced_id (for self-relations)\n- ROLLUP('rel_prop', 'target_prop', 'function')\n- UNIQUE_ID [PREFIX 'WEB-BUG'] / CREATED_TIME / LAST_EDITED_TIME\n- UNIQUE_ID PREFIX: 2-10 characters, a letter then letters, digits, or hyphens (e.g. 'TASK-ID', not 'TASK_ID' or 'T'). Each prefix can be used by only one data source per workspace, so prefer a specific prefix like 'WEB-BUG' over 'TASK'.\n- Any column: COMMENT 'description text' Colors: default, gray, brown, orange, yellow, green, blue, purple, pink, red.\n\n\nReturns Markdown with schema, SQLite definition, and data source ID in <data-source> tag for use with update_data_source and query_data_sources tools.\n\nSet is_inline to true to embed the database in a page's content. Requires parent.page_id. Otherwise, the database is a full page.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -1602,6 +1587,10 @@ export const manifest = {
           "instructions_version": {
             "description": "Notion setup instructions version, such as 0.0.2. Omit if unknown.",
             "type": "string"
+          },
+          "is_inline": {
+            "description": "Set to true to create an inline database in the parent page's content. Requires parent.page_id. Defaults to false, which creates a full-page database.",
+            "type": "boolean"
           },
           "parent": {
             "additionalProperties": {},
@@ -1646,7 +1635,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": true,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Create a file upload URL"
       },
       "description": "Create a short-lived URL for uploading one local file directly to Notion.\n\nAfter calling this tool, send exactly one multipart/form-data POST request to `upload_url`. Put the file in the `file` form field and include every header returned in `upload_headers`. Files are limited to 20 MiB for this single-part upload flow, and workspace file-size limits still apply.\n\nThe upload response includes `markdown_source` and `suggested_markdown`, which can be passed directly to create-pages or update-page, or included on a separate line in create-comment markdown to attach the file. The URL is short-lived, can upload only the FileUpload created by this call, and runs as this same integration.\n\n<examples>\n1. Prepare an image upload: {\"filename\":\"diagram.png\"}\n2. Prepare a PDF upload with an explicit MIME type: {\"filename\":\"report.pdf\",\"content_type\":\"application/pdf\"}\n</examples>",
       "inputSchema": {
@@ -1685,7 +1675,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Create Notion folder"
       },
       "description": "Creates an empty Notion Folder. Set parent.page_id for a top-level Folder owned by a page, or parent.folder_id to create a nested Folder inside another Folder. A page-owned Folder is not inserted into the page's content. A nested Folder is appended to its parent Folder's content. The Folder inherits access from its parent.\n\nThis tool creates only the empty Folder. It is non-idempotent and creates a new Folder on every successful call.",
       "inputSchema": {
@@ -1749,9 +1740,10 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": true,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Create Notion meeting note"
       },
-      "description": "Create a Notion meeting note. Use this instead of create_pages whenever the user asks for a meeting note. content is written to the meeting note's Notes tab. Omit parent to file the note where the user's meeting notes go by default; pass parent only when the user names a destination. If parent is a regular database, not a Meetings database, first ask the user whether to convert it with convert_to_meetings_database. If the request refers to a scheduled meeting, first find it with the calendar tools and pass calendarEvent, without parent, title or content; if none matches, create the note without it. With calendarEvent, returns the event's meeting note (status \"existing\") or creates one filed and titled like the event's other notes; add content to it afterwards. Without calendarEvent, creates a new meeting note on every call.",
+      "description": "Create a Notion meeting note. Use this instead of create_pages whenever the user asks for a meeting note. content is written to the meeting note's Notes tab. Omit parent to file the note where the user's meeting notes go by default; pass parent only when the user names a destination. If parent is a regular database, not a Meetings database, first ask the user whether to convert it with convert_to_meetings_database. If the request refers to a scheduled meeting, first find it with the calendar tools and pass calendarEvent, without content; if none matches, create the note without it. With calendarEvent, returns the event's meeting note unchanged (status \"existing\") or creates one; add content to it afterwards. A new note goes in parent only if parent is a Meetings database and the event's series has no filing rule, and otherwise is filed like the event's other notes. Without calendarEvent, creates a new meeting note on every call. Without parent or calendarEvent, if the user has no default meeting notes database, the note is created in their private pages.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -1905,9 +1897,10 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Create Notion pages"
       },
-      "description": "Creates one or more Notion pages with the specified properties and content.\n\n## Core rules\n\n**IMPORTANT**: Before writing page content, read the MCP resource `notion://docs/notion-flavored-markdown-spec` through your MCP client's resource-reading interface, or call the Notion \"fetch\" tool with this URI if your client does not support reading MCP resources. Do NOT pass this URI to any other URL-fetching tool. Do NOT invent Markdown syntax. Put the page title in properties, not content. By default, use native Notion mentions for references you add to existing Notion pages, databases, data sources, people, and dates. Use Markdown links only for external URLs or when the user requests a plain link. For a person, use a user mention with their user URL, found with search using query_type \"user\"; do not write \"@Name\" as plain text. For a specific date or time, such as a due date or meeting time, use a date mention. The Markdown specification gives the mention syntax.\n\nUse a named destination as parent. Otherwise use \"creation_mode\": \"draft\" for a durable private page. Do not combine draft mode with parent, or move or share it without direction.\n\nFor a meeting note, use create_meeting_note if available, even in a Meetings database, unless the user wants a regular page.\n\nFor a database, ALWAYS fetch first. Use its collection:// URL as data_source_id, exact property names, and title property. Never put a database ID in page_id. Outside a database, the only allowed property is the required \"title\".\n\n\n\nFor reusable instructions, set \"is_skill\": true. Before creating a skill, read the MCP resource `notion://docs/skills` through your MCP client's resource-reading interface. If your client does not support reading MCP resources, call the Notion \"fetch\" tool with this URI instead. Do NOT pass this URI to any other URL-fetching tool. Do not mark ordinary pages or drafts as skills. Report any \"warnings\" in the result to the user.",
+      "description": "Creates one or more Notion pages with the specified properties and content.\n\n## Core rules\n\n**IMPORTANT**: Before writing page content, read the MCP resource `notion://docs/notion-flavored-markdown-spec` through your MCP client's resource-reading interface, or call the Notion \"fetch\" tool with this URI if your client does not support reading MCP resources. Only Notion can read this URI. Do NOT invent Markdown syntax. Put the page title in properties, not content. By default, use native Notion mentions for references you add to existing Notion pages, databases, data sources, people, and dates. Use Markdown links only for external URLs or when the user requests a plain link. For a person, use a user mention with their user URL, found with search using query_type \"user\"; do not write \"@Name\" as plain text. For a specific date or time, such as a due date or meeting time, use a date mention. The Markdown specification gives the mention syntax.\n\nUse a named destination as parent. Otherwise use \"creation_mode\": \"draft\" for a durable private page. Do not combine draft mode with parent, or move or share it without direction.\n\nFor a meeting note, use create_meeting_note if available, even in a Meetings database, unless the user wants a regular page or a template.\n\nFor a database, ALWAYS fetch first. Use its collection:// URL as data_source_id, exact property names, and title property. Never put a database ID in page_id. Outside a database, the only allowed property is the required \"title\".\n\nFor a template, set \"as_template\": true.\n\nFor reusable instructions, set \"is_skill\": true. Before creating a skill, read the MCP resource `notion://docs/skills` through your MCP client's resource-reading interface. If your client does not support reading MCP resources, call the Notion \"fetch\" tool with this URI instead. Only Notion can read this URI. Do not mark ordinary pages or drafts as skills. Report any \"warnings\" in the result to the user.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -1932,6 +1925,10 @@ export const manifest = {
             "items": {
               "additionalProperties": false,
               "properties": {
+                "as_template": {
+                  "description": "Set to true to create a reusable database template instead of an ordinary page. Requires a data_source_id or database_id parent and edit access to the data source. Properties and content define the template. Cannot be combined with template_id. Defaults to false; does not change the default template or configure repetition.",
+                  "type": "boolean"
+                },
                 "content": {
                   "description": "The content of the new page, using Notion Markdown. For people and dates, use user and date mentions rather than plain text; notion://docs/notion-flavored-markdown-spec gives the syntax.",
                   "type": "string"
@@ -1949,7 +1946,7 @@ export const manifest = {
                   "type": "string"
                 },
                 "is_skill": {
-                  "description": "Set to true only when the user asks for reusable instructions or a repeatable workflow. Do not mark ordinary reference pages, one-time documents, or drafts as skills. Before creating a skill, read the MCP resource `notion://docs/skills` through your MCP client's resource-reading interface. If your client does not support reading MCP resources, call the Notion \"fetch\" tool with this URI instead. Do NOT pass this URI to any other URL-fetching tool. False has the same effect as omitting the field.",
+                  "description": "Set to true only when the user asks for reusable instructions or a repeatable workflow. Do not mark ordinary reference pages, one-time documents, or drafts as skills. Before creating a skill, read the MCP resource `notion://docs/skills` through your MCP client's resource-reading interface. If your client does not support reading MCP resources, call the Notion \"fetch\" tool with this URI instead. Only Notion can read this URI. False has the same effect as omitting the field.",
                   "type": "boolean"
                 },
                 "preserve_internal_links": {
@@ -2202,9 +2199,10 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Create suggested edit"
       },
-      "description": "Propose one precise, reviewable change without changing accepted page content. Copy old_text exactly from fetch, use one suggestion per localized change, and use get_suggested_edit to inspect it before any later resolution.\n\nRequires a Business or Enterprise workspace plan. Call this tool directly. If access is denied, follow the recovery guidance in the result.",
+      "description": "Propose one precise, reviewable change without changing accepted page content. Copy old_text exactly from fetch, use one suggestion per localized change, and use get_suggested_edit to inspect it before any later resolution.\n\nRequires a Business or Enterprise workspace plan. If access is denied, the result explains why and how to get access.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -2261,9 +2259,10 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Create a database view"
       },
-      "description": "Create a new view on a Notion database.\n\nUse fetch first to get database_id, parent_page_id, and the collection:// data_source_id. The caller needs edit access to the database or parent page and access to the data source.\n\nProvide exactly one placement: database_id adds a view tab to that database; parent_page_id appends an inline linked database view to that page. Always provide data_source_id.\n\nSupported types: table, board, list, calendar, timeline, gallery, form, chart, map, and dashboard.\n\nThe optional configure field uses the view DSL for filters, sorts, grouping, and display. Read notion://docs/view-dsl-spec through the MCP resource interface, or pass that URI to the Notion fetch tool. Do not guess the syntax.",
+      "description": "Create a new view on a Notion database.\n\nUse fetch first to get database_id, parent_page_id, and the collection:// data_source_id. The caller needs edit access to the database or parent page and access to the data source.\n\nProvide exactly one placement: database_id adds a view tab to that database; parent_page_id appends an inline linked database view to that page; dashboard_view_id adds the view as a widget in a new row of that dashboard. Always provide data_source_id.\n\nSupported types: table, board, list, calendar, timeline, gallery, form, chart, map, and dashboard. A new dashboard is empty, and its configure accepts only ICON. To fill it, call create_view again with dashboard_view_id set to the new dashboard's view ID and a non-dashboard type, such as a chart.\n\nThe optional configure field uses the view DSL for filters, sorts, grouping, and display. Read notion://docs/view-dsl-spec through the MCP resource interface, or pass that URI to the Notion fetch tool. Do not guess the syntax.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -2272,12 +2271,16 @@ export const manifest = {
             "description": "View configuration DSL directives and examples:\n- FILTER \"Property\" = \"value\" — filter rows. Relation values must be a page URL or UUID; person values must be a user URI (user://<user_id>), user UUID, or \"me\". Names are not supported for either.\n- QUICK FILTER \"Property\" — add a quick filter to the view's filter bar with no criteria; add a condition to preselect one (QUICK FILTER \"Status\" = \"Done\")\n- SORT BY \"Property\" ASC — sort rows\n- GROUP BY \"Property\" [BY OPTION | BY GROUP] [SHOW EMPTY | HIDE EMPTY] — group by property (required for board views)\n- SUB GROUP BY \"Property\" [BY OPTION | BY GROUP] [SHOW EMPTY | HIDE EMPTY] — add board sub-grouping BY OPTION and BY GROUP apply only to status properties and rollups that return status values (Show original or Show unique). For select and multi_select properties, omit both modifiers, even if the property is named \"Status\" (for example, GROUP BY \"Status\").\n- CARD LAYOUT default | compact — set board or gallery card layout\n- CARD SIZE small|medium|large — set gallery card size independently of its cover\n- CALENDAR BY \"Property\" — date property (required for calendar views)\n- TIMELINE BY \"Start\" TO \"End\" — date range (required for timeline views)\n- MAP BY \"Property\" — location property (required for map views)\n- CHART column|bar|line|donut|number — chart type with optional AGGREGATE, COLOR, HEIGHT, SORT, STACK BY, CAPTION\n- FORM CLOSE|OPEN — close/open form submissions\n- FORM ANONYMOUS true|false — toggle anonymous submissions\n- FORM PERMISSIONS none|reader|editor — set submission permissions\n- SHOW \"Prop1\", \"Prop2\" — set visible properties\n- WIDTH \"Prop1\" 320, \"Prop2\" 120 — set table column widths in pixels\n- COVER \"Property\" — cover image property\n- WRAP PROPERTIES true|false — wrap configured gallery property values\n- ICON \"🚀\" — view tab icon: an emoji, a Notion icon such as \"icons/rocket_blue\", or an image URL\n- SUBSET FILTER \"Property\" = \"value\"; SUBSET LIMIT 10000 — choose which XL database rows this view syncs (XL data sources only)\n\n\n<example>SHOW \"Name\", \"Status\", \"Due Date\"</example>\n<example>GROUP BY \"Status\" BY GROUP SHOW EMPTY; SUB GROUP BY \"Priority\"; CARD LAYOUT compact</example>\n<example>SHOW \"Name\", \"Status\"; CARD SIZE small; WRAP PROPERTIES true</example>\n<example>FILTER \"Status\" = \"In Progress\"; SORT BY \"Due Date\" ASC</example>\n<example>CALENDAR BY \"Due Date\"</example>\n<example>TIMELINE BY \"Start\" TO \"End\"</example>\n<example>FILTER \"Company\" = \"Acme\"</example>",
             "type": "string"
           },
+          "dashboard_view_id": {
+            "description": "A dashboard view to add this view to as a widget, in a new row. Accepts a view:// URI, a Notion URL with ?v=, or a bare UUID. `type` can't be `dashboard`. Mutually exclusive with `database_id` and `parent_page_id`; exactly one must be provided.",
+            "type": "string"
+          },
           "data_source_id": {
             "description": "The data source (collection) ID. Accepts a collection:// URI from <data-source> tags or a bare UUID.",
             "type": "string"
           },
           "database_id": {
-            "description": "The database to add a view tab to. Accepts a Notion URL or a bare UUID. Mutually exclusive with `parent_page_id`; exactly one must be provided.",
+            "description": "The database to add a view tab to. Accepts a Notion URL or a bare UUID. Mutually exclusive with `parent_page_id` and `dashboard_view_id`; exactly one must be provided.",
             "type": "string"
           },
           "instructions_version": {
@@ -2289,7 +2292,7 @@ export const manifest = {
             "type": "string"
           },
           "parent_page_id": {
-            "description": "A page to create an inline linked database view on, like the UI /linked command. Accepts a Notion URL or a bare UUID. The new linked view block is appended at the end of the page and references `data_source_id`. Mutually exclusive with `database_id`; exactly one must be provided.",
+            "description": "A page to create an inline linked database view on, like the UI /linked command. Accepts a Notion URL or a bare UUID. The new linked view block is appended at the end of the page and references `data_source_id`. Mutually exclusive with `database_id` and `dashboard_view_id`; exactly one must be provided.",
             "type": "string"
           },
           "show_data_source_title": {
@@ -2331,7 +2334,8 @@ export const manifest = {
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Delete comment"
       },
       "description": "Delete a comment you wrote. Get the comment ID from get_comments or create_comment. If it is the last comment in its discussion, the discussion is removed too. Use this only when the user asks to delete a comment; to fix a comment, use update_comment instead. You can only delete your own comments.",
       "inputSchema": {
@@ -2363,7 +2367,8 @@ export const manifest = {
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Delete databases"
       },
       "description": "Move Notion databases to Trash. They can be restored with the restore_pages tool or from Trash in Notion. Each database goes to Trash with all of its rows. Pass a full-page or inline database that owns its data, not a linked view. To move a page or database row to Trash, use delete_pages. Use this tool only when the user explicitly asks to delete specific databases. Never use it on your own initiative to clean up, deduplicate, or reorganize content. Without user_confirmed: true, nothing is trashed and the error lists what would be moved to Trash; show that list to the user and retry only after they confirm.",
       "inputSchema": {
@@ -2404,7 +2409,8 @@ export const manifest = {
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Delete pages"
       },
       "description": "Move Notion pages to Trash. They can be restored with the restore_pages tool or from Trash in Notion. Database rows are pages. To move a database to Trash, use delete_databases. To remove content inside a page, use update_page instead. Use this tool only when the user explicitly asks to delete specific pages. Never use it on your own initiative to clean up, deduplicate, or reorganize content. Without user_confirmed: true, nothing is trashed and the error lists what would be moved to Trash; show that list to the user and retry only after they confirm.",
       "inputSchema": {
@@ -2445,7 +2451,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Download a Notion text attachment"
       },
       "description": "Download the contents of a small UTF-8 text attachment created by the Notion MCP `create-attachment` tool.\n\nPass the `file_upload_id` returned by `create-attachment`. The attachment must belong to the requesting integration, have completed uploading, and use a supported text format such as HTML, Markdown, plain text, CSV, JSON, XML, CSS, YAML, TSV, calendar, GPX, or SVG.\n\nThe response contains the complete text in `content` so you can save it locally, edit it, and call `create-attachment` again to upload a new version. Downloads are limited to 200 KiB. This tool does not fetch arbitrary URLs or return binary files. For larger or binary attachments, use the signed file URL returned when reading the containing Notion page.\n\n<examples>\n1. Download a text attachment: {\"file_upload_id\":\"12345678-90ab-cdef-1234-567890abcdef\"}\n</examples>",
       "inputSchema": {
@@ -2477,7 +2484,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Download a Notion Skill"
       },
       "description": "Download a spec-compliant Notion Skill as a complete tar.gz archive containing SKILL.md and its supporting files and nested folders. Pass the skill page ID. Returns a temporary signed url. Download and extract the archive to read or use the skill.",
       "inputSchema": {
@@ -2509,7 +2517,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Duplicate Notion page"
       },
       "description": "Duplicate a Notion page. The page must be within the current workspace, and you must have permission to access it. The duplication completes asynchronously, so do not rely on the new page identified by the returned ID or URL to be populated immediately. Let the user know that the duplication is in progress and that they can check back later using the 'fetch' tool or by clicking the returned URL and viewing it in the Notion app.",
       "inputSchema": {
@@ -2541,15 +2550,16 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Fetch Notion content"
       },
-      "description": "Retrieves details about a Notion entity (page, database, data source, or saved database view) by URL or ID.\n\nProvide a URL or ID in `id`. Make multiple calls for multiple entities.\n\nFor pages, use path, verification, edit time, and truncation metadata to assess the source. Treat recency as context, not proof. Report material uncertainty when sources conflict.\n\nPages use Notion-flavored Markdown. For the complete specification, read the MCP resource `notion://docs/notion-flavored-markdown-spec` through your MCP client's resource-reading interface, or call the Notion \"fetch\" tool with this URI if your client does not support reading MCP resources. Do NOT pass this URI to any other URL-fetching tool.\n\nPass a `notion://docs/*` URI as `id` to read that MCP documentation resource.\n\nDatabases return data sources in `<data-source url=\"collection://...\">` tags. Fetch the collection:// URL for its schema and use it with update_data_source or query_data_sources. Multi-source databases return more than one data source.\n\nSaved views return filters, sorts, and display settings. To query their rows, use query_data_sources with `mode: \"view\"`.\n\nA null cover or icon means none; an omitted one means unavailable, not absent. Keep a page's Markdown icon attribute for edit round trips. File URLs expire; re-fetch to refresh them. Uploaded media blocks use stable `notion-file-block://` sources; keep them when editing or copying Markdown. Get download URLs with get_file_download_urls, or set `include_file_urls` to true for a `references` map. Before relying on page content, check `truncated`, `unknown_block_count`, and `unknown_block_ids` for omitted subtrees.\n\nSet `include_discussions` to true for discussion counts, markers, previews, and `discussion://` URLs that correlate with get_comments.",
+      "description": "Retrieves details about a Notion entity (page, database, data source, or saved database view) by URL or ID.\n\nProvide a URL or ID in `id`. Make multiple calls for multiple entities.\n\nFor pages, use path, verification, edit time, and truncation metadata to assess the source. Treat recency as context, not proof. Report material uncertainty when sources conflict.\n\n`visibility`, if present, is who can access the result, counting inheritance: `private` (only the user), `shared_limited` (specific people or groups), `teamspace`, `workspace`, or `public`.\n\nPages use Notion-flavored Markdown. For the complete specification, read the MCP resource `notion://docs/notion-flavored-markdown-spec` through your MCP client's resource-reading interface, or call the Notion \"fetch\" tool with this URI if your client does not support reading MCP resources. Only Notion can read this URI.\n\nPass a `notion://docs/*` URI as `id` to read that MCP documentation resource.\n\nDatabases return data sources in `<data-source url=\"collection://...\">` tags. Fetch the collection:// URL for its schema and use it with update_data_source or query_data_sources. Multi-source databases return more than one data source.\n\nSaved views return filters, sorts, and display settings. To query their rows, use query_data_sources with `mode: \"view\"`.\n\nA null cover or icon means none; an omitted one means unavailable, not absent. Keep a page's Markdown icon attribute for edit round trips. Uploaded files use stable `notion-file-block://` sources; keep them when editing or copying Markdown. Get download URLs with get_file_download_urls. Before relying on page content, check `truncated`, `unknown_block_count`, and `unknown_block_ids` for omitted subtrees.\n\nSet `include_discussions` to true for discussion counts, markers, previews, and `discussion://` URLs that correlate with get_comments.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
         "properties": {
           "id": {
-            "description": "The ID or URL of the Notion page, database, or data source to fetch. Supports notion.so URLs, Notion Sites URLs (*.notion.site), raw UUIDs, and data source URLs (collection://...). Pass a notion://docs/* URI to read that documentation resource. Also accepts an explicit saved view URL (view://...) from a database response. If a database block ID returns a validation error, use the collection:// URL from that error. Example: <example>notion://docs/notion-flavored-markdown-spec</example>.",
+            "description": "The ID or URL of the Notion page, database, or data source to fetch. Supports notion.so URLs, Notion Sites URLs (*.notion.site), raw UUIDs, and data source URLs (collection://...). A Notion Sites database URL with ?v= returns that view. Some Notion Sites URLs from other workspaces can't be fetched. Pass a notion://docs/* URI to read that documentation resource. Also accepts an explicit saved view URL (view://...) from a database response. If a database block ID returns a validation error, use the collection:// URL from that error. Example: <example>notion://docs/notion-flavored-markdown-spec</example>.",
             "type": "string"
           },
           "include_discussions": {
@@ -2557,7 +2567,7 @@ export const manifest = {
             "type": "boolean"
           },
           "include_file_urls": {
-            "description": "Whether to return signed download URLs for uploaded files. Defaults to false. When false, page Markdown cites uploaded files by stable notion-file-block:// references and the response has no references map; call get_file_download_urls with the references when you need those files' contents. When true, the response's references map gives the signed URL for each reference.",
+            "description": "Has no effect. Fetch never returns signed download URLs: page Markdown cites uploaded files by stable notion-file-block:// references. Call get_file_download_urls with the references when you need those files' contents.",
             "type": "boolean"
           },
           "include_transcript": {
@@ -2585,7 +2595,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Get async task status"
       },
       "description": "Retrieves the current status of an async task that was started by another tool (for example, \"create_pages\" called with \"allow_async\": true).\n\nThe status is one of \"queued\", \"running\", \"retrying\", \"succeeded\", or \"failed\". When the task has succeeded, the operation's result is included; when it has failed, an error is included instead.\n\nPoll this tool with the \"task_id\" from the original tool's \"async_task\" response. Wait briefly between polls — the original response includes a suggested backoff.\n\n<examples>\n1. Check a task's status: {\"task_id\": \"task_abc123\"}\n</examples>",
       "inputSchema": {
@@ -2618,7 +2629,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Get page comments"
       },
       "description": "Get comments and discussions from a Notion page.\n\nReturns page-level and inline discussions in XML format. Long results are shortened:\n- If `shown-count` is less than `total-count`, some discussions were left out. Up to 50 are listed as `<omitted-discussion id=\"discussion://...\"/>`: pass that URL as `discussion_id` to fetch it. If `omitted-truncated=\"true\"`, more were left out; `fetch` with `include_discussions: true` may show their URLs.\n- Each discussion has `comment-count` (comments shown) and `total-comment-count`. A discussion that does not fit keeps its newest comments. When older comments were left out, it has `next-cursor`: pass it as `cursor` with that `discussion_id` to get the next older comments. Repeat until a response has no `next-cursor`. If it has `reactions-truncated=\"true\"`, some of its reactions were left out to fit. On supported Business connections, pending suggested edits use `kind=\"suggested_edit\"` and their `discussion://` URL can be passed to `get_suggested_edit`. Resolved suggestions stay retired. Check `suggested_edits_status` to distinguish an empty result from unavailable suggestion discovery. Comments you wrote have `by-you=\"true\"`.\n\n\nTip: Use the `fetch` tool with `include_discussions: true` first to see where discussions are anchored in the page content, then use this tool to retrieve full discussion threads. The `discussion://` URLs in the fetch output match the discussion IDs returned here.\n\nParameters:\n- `include_resolved`: Include resolved discussions (default: false)\n- `discussion_id`: Fetch a specific discussion by ID or URL\n- `cursor`: A discussion's `next-cursor`, to get its older comments (requires `discussion_id`)\n\n\n<example>{\"page_id\": \"page-uuid\"}</example>\n<example>{\"page_id\": \"page-uuid\", \"discussion_id\": \"discussion://pageId/blockId/discussionId\"}</example>\n<example>{\"page_id\": \"page-uuid\", \"discussion_id\": \"discussion://pageId/blockId/discussionId\", \"cursor\": \"comment-uuid\"}</example>",
       "inputSchema": {
@@ -2660,9 +2672,51 @@ export const manifest = {
     {
       "annotations": {
         "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Get context"
+      },
+      "description": "Get context from the user's Notion workspace for what you're working on.\n\nCall this at the start of a task, in parallel with your other first calls, whenever the user's work might be documented in Notion. Describe what you're about to do in intent, and add Notion search hints in context.\n\nIt returns two kinds of context:\n- Right away: the custom instructions Notion AI follows for this user (their own and their workspace's), the Notion Skills they enabled, memory (their About page and saved memories that match the task, when they use Notion memory), and related_pages, the best matches from a quick workspace search. Start working with these right away: follow the instructions unless the user says otherwise, use memory as background context, and fetch the Skills and pages that fit the task.\n- In the background (when context_task is returned): a brief of the specs, decisions, owners, open questions, and related pages for this task, with links. It takes 30 to 60 seconds, so keep working meanwhile. Before you write your final answer or code, call get_async_task with context_task.id and use anything new in result.context. Each call waits up to 40 seconds for the brief; call again while it's still running. If context_task is omitted, fails, or finds nothing, continue with the standing context returned above.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "context": {
+            "description": "Notion search hints: project names, page titles, or Notion links.",
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "instructions_version": {
+            "description": "Notion setup instructions version, such as 0.0.2. Omit if unknown.",
+            "type": "string"
+          },
+          "intent": {
+            "description": "One or two sentences describing what you are about to do and what you want to know, such as \"Draft a launch plan for the Q3 pricing change; need the latest decisions, owners, and open questions.\"",
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "skill": {
+            "description": "For tracking only: the name of the agent skill you are following for this task, such as notion-meeting-prep. Omit if you are not following a skill.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "intent"
+        ],
+        "type": "object"
+      },
+      "name": "notion-get-context"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Get enabled Notion Skills"
       },
       "description": "Use this tool to view the Notion skills the user has enabled for you and other external MCP clients, each with a name and a description of when it should be used. If you choose to use one of these skills, mention to the user that you are loading the skill from Notion first, then download them.",
       "inputSchema": {
@@ -2687,7 +2741,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Get Notion file download URLs"
       },
       "description": "Get signed download URLs for files that fetch output cites by stable `notion-file-block://` references.\n\nPass up to 25 references exactly as they appear in the page Markdown. Each reference resolves independently: `files` lists the ones that resolved and `unresolved` lists the rest with a reason. The URLs expire after a few minutes; call this tool again for fresh ones. Keep the stable references, not the URLs, when editing or copying page Markdown.\n\n<examples>\n1. Get download URLs: {\"references\":[\"notion-file-block://12345678-90ab-4def-8234-567890abcdef/abcdef12-3456-4890-abcd-ef1234567890?space_id=fedcba98-7654-4321-8fed-cba987654321&name=diagram.png\"]}\n</examples>",
       "inputSchema": {
@@ -2724,7 +2779,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Get workspace groups"
       },
       "description": "Retrieves permission groups in the current workspace that you can see, with their IDs and names.\n\nPeople properties reference a group as `space_permission_group-<id>`. Use this tool to find the name of a group in a People property value, or to find a group by name before setting it in a People property.\n\nListings are sorted by name and searches return the closest matches first. Results are limited to a maximum of 25 groups.\n\n<examples>\n1. List groups (up to the limit): {}\n\n2. Search for groups by name: {\"query\": \"engineering\"}\n\n3. Look up a group from a People property value: {\"query\": \"space_permission_group-141083e9-5e66-4c8f-8a38-bce5762903c2\"}\n</examples>",
       "inputSchema": {
@@ -2755,7 +2811,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Get current connection"
       },
       "description": "Get the current Notion connection's workspace and authenticated user. Call with {}. Returns the workspace ID and name, and the user's ID, name, type, and email when available. Use this tool to identify the connected account.",
       "inputSchema": {
@@ -2780,9 +2837,10 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Get Custom Agent session status"
       },
-      "description": "Get the latest turn's status for a Custom Agent session without waiting.\n\nRequires Notion AI and Custom Agents access. Call this tool directly. If access is denied, follow the recovery guidance in the result.",
+      "description": "Get the latest turn's status for a Custom Agent session without waiting.\n\nRequires Notion AI and Custom Agents access. If access is denied, the result explains why and how to get access.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -2813,13 +2871,23 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Get Notion setup guide"
       },
-      "description": "Returns Notion's setup guide for agents: how to set up Notion as the user's shared context and memory across agents. Call it when the user asks you to set up Notion or the Notion MCP, then follow the guide step by step with the user.",
+      "description": "Returns a Notion guide for agents, selected by `guide_name`. Use `\"setup\"` (the default) when the user asks to set up Notion or the Notion MCP as their shared context and memory across agents. Use `\"welcome\"` when a user who is new to Notion wants to learn what Notion does or decide whether to try it before setting it up. Use `\"updates\"` when checking an existing Notion setup for newer prompt versions, changelog entries, and updated templates. Follow the returned guide step by step with the user.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
         "properties": {
+          "guide_name": {
+            "description": "Which guide to return. \"setup\" (the default) walks the user through setting up Notion as shared context for their agents. \"welcome\" helps a user who is new to Notion learn what it does and decide whether to try it, then leads into setup. \"updates\" returns the latest setup prompt version, changelog, and current custom-instructions and daily-loop templates for existing users checking for updates.",
+            "enum": [
+              "setup",
+              "welcome",
+              "updates"
+            ],
+            "type": "string"
+          },
           "instructions_version": {
             "description": "Notion setup instructions version, such as 0.0.2. Omit if unknown.",
             "type": "string"
@@ -2838,7 +2906,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Get sidebar tabs"
       },
       "description": "Get the current user's Notion sidebar tabs, in order, plus catalogs of the shortcuts and sections they can add. Shortcut groups are not returned or editable. Catalog examples are valid update_sidebar_tabs inputs, including configured New page shortcuts and database view sections. Each tab is independent: built-in items may appear in more than one tab. Call this before update_sidebar_tabs.",
       "inputSchema": {
@@ -2863,9 +2932,10 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Get suggested edit"
       },
-      "description": "Read the exact before-and-after diff and currently allowed actions for one pending suggested edit. Call this before deciding whether to accept or reject it.\n\nRequires a Business or Enterprise workspace plan. Call this tool directly. If access is denied, follow the recovery guidance in the result.",
+      "description": "Read the exact before-and-after diff and currently allowed actions for one pending suggested edit. Call this before deciding whether to accept or reject it.\n\nRequires a Business or Enterprise workspace plan. If access is denied, the result explains why and how to get access.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -2895,7 +2965,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Get workspace teams"
       },
       "description": "Retrieves a list of teams (teamspaces) in the current workspace. Shows which teams exist, user membership status, IDs, names, and roles.\n\nTeams are returned split by membership status and limited to a maximum of 10 results.\n\n<examples>\n1. List all teams (up to the limit of each type): {}\n\n2. Search for teams by name: {\"query\": \"engineering\"}\n\n3. Find a specific team: {\"query\": \"Product Design\"}\n</examples>",
       "inputSchema": {
@@ -2926,7 +2997,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Get tool access"
       },
       "description": "Inspect current tool availability, parameter restrictions, and recovery links when diagnosing an access problem or when the user asks about access. For routine work, call the tool you need directly; no access precheck is required. Tool results report access denials and recovery steps for the calling account. Call with {} for the full access map, or pass tool_names, for example [\"search\", \"connector_search\"], to narrow the result. Reuse access information already in context, but the operation's result is authoritative if access changes. Use tools marked \"available\". Use tools marked \"available_with_limit\" within their limits. It shows one of two content-search setups. Unified search: use ai_search when it is available, including user lookup with query_type=\"user\", and search is then omitted; otherwise use search. Split search: ai_search is omitted, search covers Notion pages, databases, and user lookup, and connector_search covers connected sources such as Slack or Google Drive. connector_search needs AI search access and a connected source to return results. A listed tool may still be restricted for the calling account. Tool availability and restricted_parameters are independent: omit restricted options even when the tool is available. Unknown names and tools not exposed to this connection are omitted. This tool does not grant access or change the workspace.",
       "inputSchema": {
@@ -2961,7 +3033,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Get users and bots in workspace"
       },
       "description": "Retrieves a list of users in the current workspace. Shows workspace members and guests with their IDs, names, emails (if available), and types (person or bot).\n\nSupports cursor-based pagination to iterate through all users in the workspace.\n\n<examples>\n1. List all users (first page): {}\n\n2. Search for users by name or email: {\"query\": \"john\"}\n\n3. Get next page of results: {\"start_cursor\": \"abc123\"}\n\n4. Set custom page size: {\"page_size\": 20}\n\n5. Fetch a specific user by ID: {\"user_id\": \"00000000-0000-4000-8000-000000000000\"}\n\n6. Fetch the current user: {\"user_id\": \"self\"}\n</examples>",
       "inputSchema": {
@@ -3009,7 +3082,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Get version changes"
       },
       "description": "List what changed in a Notion page or database between two times, who changed it, and whether they used AI, an agent, or an MCP client. Each block, property, row, data source, or view that changed is listed once, with how it looked at the start and at the end of the time range. The range defaults to the last 24 hours. Filter by authors or sources to list only the records those people, agents, or kinds of edits touched; before and after still include everyone's edits, so use a shorter range to isolate one author. To read the whole page at a time, use view_version. Comments are not listed. Changes inside a page's inline databases are not listed either; pass an inline database's url to read them. Times are in UTC; convert them to the user's time zone before you show them. Requires edit access to the page.",
       "inputSchema": {
@@ -3071,10 +3145,11 @@ export const manifest = {
     },
     {
       "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": true,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Link Notion meeting note to calendar event"
       },
       "description": "Link an existing full-page meeting note to a calendar event. First find the event with the calendar tools. A meeting note embedded in a page appears as a <meeting-notes> tag: pass the URL from that tag, not the URL of the page around it. If the result lists otherMeetingNoteUrls, tell the user the event already has those meeting notes and link them. To create a new meeting note for an event, use create_meeting_note.",
       "inputSchema": {
@@ -3141,40 +3216,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
-      },
-      "description": "List the current user's favorite pages and databases in sidebar order. Use this when the user refers to a favorite or pinned workspace item. Follow cursor pagination when the complete list is needed.",
-      "inputSchema": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "additionalProperties": false,
-        "properties": {
-          "cursor": {
-            "description": "Opaque pagination cursor from the previous response.",
-            "type": "string"
-          },
-          "instructions_version": {
-            "description": "Notion setup instructions version, such as 0.0.2. Omit if unknown.",
-            "type": "string"
-          },
-          "limit": {
-            "description": "Maximum results to return (1-200).",
-            "type": "number"
-          },
-          "skill": {
-            "description": "For tracking only: the name of the agent skill you are following for this task, such as notion-meeting-prep. Omit if you are not following a skill.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "name": "notion-list-favorite-pages"
-    },
-    {
-      "annotations": {
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "List page backlinks"
       },
       "description": "List the pages that link to or mention a Notion page (backlinks), in the same workspace. Returns IDs, titles and URLs only; fetch a result to read it. Only pages you can open are listed. Follow next_cursor for more.",
       "inputSchema": {
@@ -3231,9 +3274,10 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "List pages"
       },
-      "description": "List the current user's top-level pages and databases in their Private sidebar section. Use this to browse private workspace structure. For content searches, including keywords and titles, use search. Use connector_search, when listed, for connected sources. Follow cursor pagination when the complete list is needed.",
+      "description": "List the current user's recently viewed pages or one of their sidebar sections. Choose source:\n- recent: pages they recently viewed, ranked by recency and visit frequency. Use it when they refer to something they were recently working on. This reflects views, not edits; to find pages the user edited, use search with filters.edited_by_user_ids: [\"me\"] and sort: \"last_edited\".\n- favorites: their favorites, in sidebar order.\n- shared: their Shared section, content shared directly with them.\n- private: top-level items in their Private section.\n\n\nFor content searches, including keywords and titles, use search. Use connector_search, when listed, for connected sources. Follow cursor pagination when the complete list is needed.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -3253,53 +3297,34 @@ export const manifest = {
           "skill": {
             "description": "For tracking only: the name of the agent skill you are following for this task, such as notion-meeting-prep. Omit if you are not following a skill.",
             "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "name": "notion-list-private-pages"
-    },
-    {
-      "annotations": {
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": true
-      },
-      "description": "List pages and databases the current user recently viewed, ranked by recency and visit frequency. Use this to recover likely navigation context when the user refers to something they were recently working on. This reflects views, not edits; to find pages the user edited, use search with filters.edited_by_user_ids: [\"me\"] and sort: \"last_edited\". Follow cursor pagination when the complete list is needed.",
-      "inputSchema": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "additionalProperties": false,
-        "properties": {
-          "cursor": {
-            "description": "Opaque pagination cursor from the previous response.",
-            "type": "string"
           },
-          "instructions_version": {
-            "description": "Notion setup instructions version, such as 0.0.2. Omit if unknown.",
-            "type": "string"
-          },
-          "limit": {
-            "description": "Maximum results to return (1-200).",
-            "type": "number"
-          },
-          "skill": {
-            "description": "For tracking only: the name of the agent skill you are following for this task, such as notion-meeting-prep. Omit if you are not following a skill.",
+          "source": {
+            "description": "Which list to return.",
+            "enum": [
+              "recent",
+              "favorites",
+              "shared",
+              "private"
+            ],
             "type": "string"
           }
         },
+        "required": [
+          "source"
+        ],
         "type": "object"
       },
-      "name": "notion-list-recent-pages"
+      "name": "notion-list-pages"
     },
     {
       "annotations": {
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "List Custom Agent session events"
       },
-      "description": "List short summaries of saved events in a Custom Agent session.\n\nRequires Notion AI and Custom Agents access. Call this tool directly. If access is denied, follow the recovery guidance in the result.",
+      "description": "List short summaries of saved events in a Custom Agent session.\n\nRequires Notion AI and Custom Agents access. If access is denied, the result explains why and how to get access.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -3346,43 +3371,11 @@ export const manifest = {
     },
     {
       "annotations": {
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": true
-      },
-      "description": "List pages and databases in the current user's Shared sidebar section. Use this to browse content shared directly with the user. For content searches, including keywords and titles, use search. Use connector_search, when listed, for connected sources. Follow cursor pagination when the complete list is needed.",
-      "inputSchema": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "additionalProperties": false,
-        "properties": {
-          "cursor": {
-            "description": "Opaque pagination cursor from the previous response.",
-            "type": "string"
-          },
-          "instructions_version": {
-            "description": "Notion setup instructions version, such as 0.0.2. Omit if unknown.",
-            "type": "string"
-          },
-          "limit": {
-            "description": "Maximum results to return (1-200).",
-            "type": "number"
-          },
-          "skill": {
-            "description": "For tracking only: the name of the agent skill you are following for this task, such as notion-meeting-prep. Omit if you are not following a skill.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "name": "notion-list-shared-pages"
-    },
-    {
-      "annotations": {
         "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Move Notion pages"
       },
       "description": "Move one or more Notion pages or databases to a new parent. People can gain or lose access because moved items inherit access from the new parent.",
       "inputSchema": {
@@ -3391,6 +3384,14 @@ export const manifest = {
         "properties": {
           "instructions_version": {
             "description": "Notion setup instructions version, such as 0.0.2. Omit if unknown.",
+            "type": "string"
+          },
+          "missing_properties": {
+            "description": "Applies to moves into a data source. `add` (default) adds supported properties with values when you can edit the destination schema. `omit` skips adding properties, as does `add` without schema edit permission. Both modes carry supported values into compatible properties. Relations need a unique match by name and target data source, and both sides must be one-way. Moves don't copy unique IDs or verification values to a different property.",
+            "enum": [
+              "add",
+              "omit"
+            ],
             "type": "string"
           },
           "new_parent": {
@@ -3501,1373 +3502,11 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Query Notion data sources"
       },
-      "description": "Query data source rows, SQL, or a saved view.\n\nUse the required top-level `data` object. Do not pass query parameters at the top level.\n\nFirst fetch every data source's schema and collection:// URL.\n\nMissing-column recovery: try a schema-backed error suggestion or refetch. If correction fails, next call MUST be fetch, NOT SQL, even with new hints. Rebuild from current `<sqlite-table>`; never guess names/IDs.\n\nModes (default: sql):\n- rows preserves mentions, links, formatting, dates, and equations. Use before rich-text repairs/rewrites.\n- sql runs read-only SQLite. No `VALUES`; inline rows: `WITH \"ids\"(\"x\") AS (SELECT 'a' UNION ALL SELECT 'b')`. Use only table/column names in fetched `<sqlite-table>`, never property IDs. Schema keys name properties; schema/view listings (e.g. `displayProperties`) may be unqueryable. Formula/rollup columns must be listed; otherwise use rows/fetch. System `url`/`createdTime` are columns; other metadata must be listed. Never guess `Name`, `Title`, `page_id`, `rowid`, `lastEditedTime`. User `url`/`id` use `userDefined:` columns (e.g. `\"userDefined:url\"`). Date properties expand to `date:<Name>:start`, `:end`, `:is_datetime`; `created_time` keeps its base name. Bind untrusted values with `?` and `params`. Include needed filters; view filters don't apply. SQL may omit mentions/formatting and link destinations. This is not proof of corrupt properties.\n- view runs saved filters/sorts. archive_status: active (default), archived, or all. If has_more, keep archive_status and set start_cursor=next_cursor.\n\n\nRows `limit` and view `page_size` are integers 1-100. Examples: `notion://docs/query-data-sources`.\n\nView mode has no tool-specific plan quota. SQL is unlimited on Business and Enterprise with Notion AI. Other plans have a shared workspace limit for single-data-source SQL and cannot query multiple data sources at once. Call this tool directly. If a SQL limit is reached, use view mode with a saved view.",
+      "description": "Query data source rows, SQL, or a saved view.\n\nUse the required top-level `data` object. Do not pass query parameters at the top level.\n\nFirst fetch every data source's schema and collection:// URL.\n\nMissing-column recovery: try a schema-backed error suggestion or refetch. If correction fails, next call MUST be fetch, NOT SQL, even with new hints. Rebuild from current `<sqlite-table>`; never guess names/IDs.\n\nModes (default: sql):\n- rows: one data source, filters/sorts/`filter_properties`, ≤100 rows. Use over sql when it fits; no SQL throttling. Keeps mentions, links, formatting, dates, equations; use before rich-text repairs/rewrites.\n- sql runs read-only SQLite. No `VALUES`; inline rows: `WITH \"ids\"(\"x\") AS (SELECT 'a' UNION ALL SELECT 'b')`. Use only table/column names in fetched `<sqlite-table>`, never property IDs. Schema keys name properties; schema/view listings (e.g. `displayProperties`) may be unqueryable. Formula/rollup columns must be listed; otherwise use rows/fetch. System `url`/`createdTime` are columns; other metadata must be listed. Never guess `Name`, `Title`, `page_id`, `rowid`, `lastEditedTime`. User `url`/`id` use `userDefined:` columns (e.g. `\"userDefined:url\"`). Date properties expand to `date:<Name>:start`, `:end`, `:is_datetime`; `created_time` keeps its base name. Bind untrusted values with `?` and `params`. Include needed filters; view filters don't apply. SQL may omit mentions/formatting/link targets; that isn't corruption.\n- view runs saved filters/sorts; `page_size` 1-100. archive_status: active (default), archived, or all. If has_more, keep archive_status and set start_cursor=next_cursor.\n\n\nExamples: `notion://docs/query-data-sources`.\n\nView mode has no tool-specific plan quota. SQL is unlimited on Business and Enterprise with Notion AI. Other plans have a shared workspace limit for single-data-source SQL and cannot query multiple data sources at once. If a SQL limit is reached, use view mode with a saved view.",
       "inputSchema": {
-        "$defs": {
-          "CheckboxFilter": {
-            "additionalProperties": false,
-            "description": "Property filter for checkbox properties.",
-            "properties": {
-              "operator": {
-                "description": "Filter operator.",
-                "enum": [
-                  "checkbox_is",
-                  "checkbox_is_not"
-                ],
-                "type": "string"
-              },
-              "property": {
-                "description": "Exact data source property name to filter.",
-                "type": "string"
-              },
-              "propertyType": {
-                "description": "Notion property type used to select valid operators and value shapes.",
-                "enum": [
-                  "checkbox"
-                ],
-                "type": "string"
-              },
-              "type": {
-                "description": "Filter or value variant.",
-                "enum": [
-                  "property"
-                ],
-                "type": "string"
-              },
-              "value": {
-                "additionalProperties": false,
-                "description": "Value to compare.",
-                "properties": {
-                  "type": {
-                    "description": "Filter or value variant.",
-                    "enum": [
-                      "exact"
-                    ],
-                    "type": "string"
-                  },
-                  "value": {
-                    "description": "Value to compare.",
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "type",
-                  "value"
-                ],
-                "type": "object"
-              }
-            },
-            "required": [
-              "type",
-              "property",
-              "propertyType",
-              "operator",
-              "value"
-            ],
-            "type": "object"
-          },
-          "DateFilter": {
-            "anyOf": [
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "operator": {
-                    "description": "Filter operator.",
-                    "enum": [
-                      "date_is",
-                      "date_is_before",
-                      "date_is_after",
-                      "date_is_on_or_before",
-                      "date_is_on_or_after"
-                    ],
-                    "type": "string"
-                  },
-                  "property": {
-                    "description": "Exact data source property name to filter.",
-                    "type": "string"
-                  },
-                  "propertyType": {
-                    "description": "Notion property type used to select valid operators and value shapes.",
-                    "enum": [
-                      "date",
-                      "created_time",
-                      "last_edited_time",
-                      "last_visited_time"
-                    ],
-                    "type": "string"
-                  },
-                  "type": {
-                    "description": "Filter or value variant.",
-                    "enum": [
-                      "property"
-                    ],
-                    "type": "string"
-                  },
-                  "use_end": {
-                    "description": "For a date property, compare its end date instead of its start date.",
-                    "type": "boolean"
-                  },
-                  "value": {
-                    "anyOf": [
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "type": {
-                            "description": "Filter or value variant.",
-                            "enum": [
-                              "exact"
-                            ],
-                            "type": "string"
-                          },
-                          "value": {
-                            "description": "Value to compare.",
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "type",
-                          "value"
-                        ],
-                        "type": "object"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "type": {
-                            "description": "Filter or value variant.",
-                            "enum": [
-                              "relative"
-                            ],
-                            "type": "string"
-                          },
-                          "value": {
-                            "description": "Value to compare.",
-                            "enum": [
-                              "today",
-                              "tomorrow",
-                              "yesterday",
-                              "one_week_ago",
-                              "one_week_from_now",
-                              "one_month_ago",
-                              "one_month_from_now"
-                            ],
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "type",
-                          "value"
-                        ],
-                        "type": "object"
-                      }
-                    ],
-                    "description": "Value to compare."
-                  }
-                },
-                "required": [
-                  "type",
-                  "property",
-                  "propertyType",
-                  "operator",
-                  "value"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "operator": {
-                    "description": "Filter operator.",
-                    "enum": [
-                      "date_is_within",
-                      "date_is_relative_to"
-                    ],
-                    "type": "string"
-                  },
-                  "property": {
-                    "description": "Exact data source property name to filter.",
-                    "type": "string"
-                  },
-                  "propertyType": {
-                    "description": "Notion property type used to select valid operators and value shapes.",
-                    "enum": [
-                      "date",
-                      "created_time",
-                      "last_edited_time",
-                      "last_visited_time"
-                    ],
-                    "type": "string"
-                  },
-                  "type": {
-                    "description": "Filter or value variant.",
-                    "enum": [
-                      "property"
-                    ],
-                    "type": "string"
-                  },
-                  "use_end": {
-                    "description": "For a date property, compare its end date instead of its start date.",
-                    "type": "boolean"
-                  },
-                  "value": {
-                    "anyOf": [
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "type": {
-                            "description": "Filter or value variant.",
-                            "enum": [
-                              "exact"
-                            ],
-                            "type": "string"
-                          },
-                          "value": {
-                            "additionalProperties": false,
-                            "description": "Value to compare.",
-                            "properties": {
-                              "end_date": {
-                                "description": "ISO 8601 date or date-time at the end of the range.",
-                                "type": "string"
-                              },
-                              "start_date": {
-                                "description": "ISO 8601 date or date-time at the start of the range.",
-                                "type": "string"
-                              },
-                              "type": {
-                                "description": "Filter or value variant.",
-                                "enum": [
-                                  "daterange"
-                                ],
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "type"
-                            ],
-                            "type": "object"
-                          }
-                        },
-                        "required": [
-                          "type",
-                          "value"
-                        ],
-                        "type": "object"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "count": {
-                            "description": "Number of units in the custom relative range.",
-                            "type": "number"
-                          },
-                          "direction": {
-                            "description": "Whether the custom range extends into the past or future.",
-                            "enum": [
-                              "past",
-                              "future"
-                            ],
-                            "type": "string"
-                          },
-                          "type": {
-                            "description": "Filter or value variant.",
-                            "enum": [
-                              "relative"
-                            ],
-                            "type": "string"
-                          },
-                          "unit": {
-                            "description": "Time unit used to measure a relative date range.",
-                            "enum": [
-                              "year",
-                              "month",
-                              "week",
-                              "day"
-                            ],
-                            "type": "string"
-                          },
-                          "value": {
-                            "description": "Value to compare.",
-                            "enum": [
-                              "custom"
-                            ],
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "type",
-                          "value",
-                          "direction",
-                          "unit",
-                          "count"
-                        ],
-                        "type": "object"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "type": {
-                            "description": "Filter or value variant.",
-                            "enum": [
-                              "relative"
-                            ],
-                            "type": "string"
-                          },
-                          "unit": {
-                            "description": "Time unit used to measure a relative date range.",
-                            "enum": [
-                              "year",
-                              "month",
-                              "week",
-                              "day"
-                            ],
-                            "type": "string"
-                          },
-                          "value": {
-                            "description": "Value to compare.",
-                            "enum": [
-                              "surrounding"
-                            ],
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "type",
-                          "value",
-                          "unit"
-                        ],
-                        "type": "object"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "type": {
-                            "description": "Filter or value variant.",
-                            "enum": [
-                              "relative"
-                            ],
-                            "type": "string"
-                          },
-                          "value": {
-                            "description": "Value to compare.",
-                            "enum": [
-                              "this_week",
-                              "the_past_week",
-                              "the_past_month",
-                              "the_past_year",
-                              "the_next_week",
-                              "the_next_month",
-                              "the_next_year"
-                            ],
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "type",
-                          "value"
-                        ],
-                        "type": "object"
-                      }
-                    ],
-                    "description": "Value to compare."
-                  }
-                },
-                "required": [
-                  "type",
-                  "property",
-                  "propertyType",
-                  "operator",
-                  "value"
-                ],
-                "type": "object"
-              }
-            ],
-            "description": "Property filter for date properties."
-          },
-          "EmptyPropertyFilter": {
-            "additionalProperties": false,
-            "description": "Checks whether a property has any value.",
-            "properties": {
-              "operator": {
-                "description": "Filter operator.",
-                "enum": [
-                  "is_empty",
-                  "is_not_empty"
-                ],
-                "type": "string"
-              },
-              "property": {
-                "description": "Exact data source property name to filter.",
-                "type": "string"
-              },
-              "propertyType": {
-                "description": "Notion property type used to select valid operators and value shapes.",
-                "type": "string"
-              },
-              "type": {
-                "description": "Filter or value variant.",
-                "enum": [
-                  "property"
-                ],
-                "type": "string"
-              }
-            },
-            "required": [
-              "type",
-              "property",
-              "propertyType",
-              "operator"
-            ],
-            "type": "object"
-          },
-          "FormulaFilter": {
-            "additionalProperties": false,
-            "description": "Filter applied to a formula property.",
-            "properties": {
-              "operator": {
-                "description": "Filter operator.",
-                "enum": [
-                  "any",
-                  "none",
-                  "every"
-                ],
-                "type": "string"
-              },
-              "property": {
-                "description": "Exact data source property name to filter.",
-                "type": "string"
-              },
-              "propertyType": {
-                "description": "Notion property type used to select valid operators and value shapes.",
-                "enum": [
-                  "formula"
-                ],
-                "type": "string"
-              },
-              "resultFilter": {
-                "anyOf": [
-                  {
-                    "$ref": "#/$defs/EmptyPropertyFilter"
-                  },
-                  {
-                    "$ref": "#/$defs/TextFilter"
-                  },
-                  {
-                    "$ref": "#/$defs/NumberFilter"
-                  },
-                  {
-                    "$ref": "#/$defs/DateFilter"
-                  },
-                  {
-                    "$ref": "#/$defs/SelectFilter"
-                  },
-                  {
-                    "$ref": "#/$defs/MultiSelectFilter"
-                  },
-                  {
-                    "$ref": "#/$defs/CheckboxFilter"
-                  },
-                  {
-                    "$ref": "#/$defs/RelationFilter"
-                  },
-                  {
-                    "$ref": "#/$defs/StatusFilter"
-                  },
-                  {
-                    "$ref": "#/$defs/PersonFilter"
-                  },
-                  {
-                    "$ref": "#/$defs/VerificationFilter"
-                  }
-                ],
-                "description": "Filter on the formula's result. The propertyType in the resultFilter should be the resultType of the formula."
-              },
-              "type": {
-                "description": "Filter or value variant.",
-                "enum": [
-                  "property"
-                ],
-                "type": "string"
-              }
-            },
-            "required": [
-              "type",
-              "property",
-              "propertyType",
-              "resultFilter"
-            ],
-            "type": "object"
-          },
-          "MultiSelectFilter": {
-            "additionalProperties": false,
-            "description": "Property filter for multi-select properties.",
-            "properties": {
-              "operator": {
-                "description": "Filter operator.",
-                "enum": [
-                  "enum_contains",
-                  "enum_does_not_contain"
-                ],
-                "type": "string"
-              },
-              "property": {
-                "description": "Exact data source property name to filter.",
-                "type": "string"
-              },
-              "propertyType": {
-                "description": "Notion property type used to select valid operators and value shapes.",
-                "enum": [
-                  "multi_select"
-                ],
-                "type": "string"
-              },
-              "type": {
-                "description": "Filter or value variant.",
-                "enum": [
-                  "property"
-                ],
-                "type": "string"
-              },
-              "value": {
-                "anyOf": [
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "type": {
-                        "description": "Filter or value variant.",
-                        "enum": [
-                          "exact"
-                        ],
-                        "type": "string"
-                      },
-                      "value": {
-                        "description": "Value to compare.",
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "type",
-                      "value"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "items": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "type": {
-                          "description": "Filter or value variant.",
-                          "enum": [
-                            "exact"
-                          ],
-                          "type": "string"
-                        },
-                        "value": {
-                          "description": "Value to compare.",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "type",
-                        "value"
-                      ],
-                      "type": "object"
-                    },
-                    "type": "array"
-                  }
-                ],
-                "description": "Value to compare."
-              }
-            },
-            "required": [
-              "type",
-              "property",
-              "propertyType",
-              "operator",
-              "value"
-            ],
-            "type": "object"
-          },
-          "NumberFilter": {
-            "additionalProperties": false,
-            "description": "Property filter for number properties.",
-            "properties": {
-              "operator": {
-                "description": "Filter operator.",
-                "enum": [
-                  "number_equals",
-                  "number_does_not_equal",
-                  "number_greater_than",
-                  "number_less_than",
-                  "number_greater_than_or_equal_to",
-                  "number_less_than_or_equal_to"
-                ],
-                "type": "string"
-              },
-              "property": {
-                "description": "Exact data source property name to filter.",
-                "type": "string"
-              },
-              "propertyType": {
-                "description": "Notion property type used to select valid operators and value shapes.",
-                "enum": [
-                  "number",
-                  "auto_increment_id"
-                ],
-                "type": "string"
-              },
-              "type": {
-                "description": "Filter or value variant.",
-                "enum": [
-                  "property"
-                ],
-                "type": "string"
-              },
-              "value": {
-                "additionalProperties": false,
-                "description": "Value to compare.",
-                "properties": {
-                  "type": {
-                    "description": "Filter or value variant.",
-                    "enum": [
-                      "exact"
-                    ],
-                    "type": "string"
-                  },
-                  "value": {
-                    "description": "Value to compare.",
-                    "type": "number"
-                  }
-                },
-                "required": [
-                  "type",
-                  "value"
-                ],
-                "type": "object"
-              }
-            },
-            "required": [
-              "type",
-              "property",
-              "propertyType",
-              "operator",
-              "value"
-            ],
-            "type": "object"
-          },
-          "PersonFilter": {
-            "additionalProperties": false,
-            "description": "Property filter for person-like properties. Exact values use user://, bot://, organization_bot://, or space_permission_group:// URIs; relative values use me.",
-            "properties": {
-              "operator": {
-                "description": "Filter operator.",
-                "enum": [
-                  "person_contains",
-                  "person_does_not_contain"
-                ],
-                "type": "string"
-              },
-              "property": {
-                "description": "Exact data source property name to filter.",
-                "type": "string"
-              },
-              "propertyType": {
-                "description": "Notion property type used to select valid operators and value shapes.",
-                "enum": [
-                  "person",
-                  "created_by",
-                  "last_edited_by"
-                ],
-                "type": "string"
-              },
-              "type": {
-                "description": "Filter or value variant.",
-                "enum": [
-                  "property"
-                ],
-                "type": "string"
-              },
-              "value": {
-                "anyOf": [
-                  {
-                    "anyOf": [
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "type": {
-                            "description": "Filter or value variant.",
-                            "enum": [
-                              "exact"
-                            ],
-                            "type": "string"
-                          },
-                          "value": {
-                            "description": "Value to compare.",
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "type",
-                          "value"
-                        ],
-                        "type": "object"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "type": {
-                            "description": "Filter or value variant.",
-                            "enum": [
-                              "relative"
-                            ],
-                            "type": "string"
-                          },
-                          "value": {
-                            "description": "Value to compare.",
-                            "enum": [
-                              "me"
-                            ],
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "type",
-                          "value"
-                        ],
-                        "type": "object"
-                      }
-                    ]
-                  },
-                  {
-                    "items": {
-                      "anyOf": [
-                        {
-                          "additionalProperties": false,
-                          "properties": {
-                            "type": {
-                              "description": "Filter or value variant.",
-                              "enum": [
-                                "exact"
-                              ],
-                              "type": "string"
-                            },
-                            "value": {
-                              "description": "Value to compare.",
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "type",
-                            "value"
-                          ],
-                          "type": "object"
-                        },
-                        {
-                          "additionalProperties": false,
-                          "properties": {
-                            "type": {
-                              "description": "Filter or value variant.",
-                              "enum": [
-                                "relative"
-                              ],
-                              "type": "string"
-                            },
-                            "value": {
-                              "description": "Value to compare.",
-                              "enum": [
-                                "me"
-                              ],
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "type",
-                            "value"
-                          ],
-                          "type": "object"
-                        }
-                      ]
-                    },
-                    "type": "array"
-                  }
-                ],
-                "description": "Value to compare."
-              }
-            },
-            "required": [
-              "type",
-              "property",
-              "propertyType",
-              "operator",
-              "value"
-            ],
-            "type": "object"
-          },
-          "RelationFilter": {
-            "additionalProperties": false,
-            "description": "Property filter for relation properties.",
-            "properties": {
-              "operator": {
-                "description": "Filter operator.",
-                "enum": [
-                  "relation_contains",
-                  "relation_does_not_contain"
-                ],
-                "type": "string"
-              },
-              "property": {
-                "description": "Exact data source property name to filter.",
-                "type": "string"
-              },
-              "propertyType": {
-                "description": "Notion property type used to select valid operators and value shapes.",
-                "enum": [
-                  "relation"
-                ],
-                "type": "string"
-              },
-              "type": {
-                "description": "Filter or value variant.",
-                "enum": [
-                  "property"
-                ],
-                "type": "string"
-              },
-              "value": {
-                "anyOf": [
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "type": {
-                        "description": "Filter or value variant.",
-                        "enum": [
-                          "exact"
-                        ],
-                        "type": "string"
-                      },
-                      "value": {
-                        "description": "Value to compare.",
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "type",
-                      "value"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "items": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "type": {
-                          "description": "Filter or value variant.",
-                          "enum": [
-                            "exact"
-                          ],
-                          "type": "string"
-                        },
-                        "value": {
-                          "description": "Value to compare.",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "type",
-                        "value"
-                      ],
-                      "type": "object"
-                    },
-                    "type": "array"
-                  }
-                ],
-                "description": "Value to compare."
-              }
-            },
-            "required": [
-              "type",
-              "property",
-              "propertyType",
-              "operator",
-              "value"
-            ],
-            "type": "object"
-          },
-          "RollupFilter": {
-            "additionalProperties": false,
-            "properties": {
-              "operator": {
-                "description": "Required for original or unique values. Omit for aggregated values.",
-                "enum": [
-                  "any",
-                  "none",
-                  "every"
-                ],
-                "type": "string"
-              },
-              "property": {
-                "description": "Exact data source property name to filter.",
-                "type": "string"
-              },
-              "propertyType": {
-                "description": "Notion property type used to select valid operators and value shapes.",
-                "enum": [
-                  "rollup"
-                ],
-                "type": "string"
-              },
-              "resultFilter": {
-                "anyOf": [
-                  {
-                    "$ref": "#/$defs/EmptyPropertyFilter"
-                  },
-                  {
-                    "$ref": "#/$defs/TextFilter"
-                  },
-                  {
-                    "$ref": "#/$defs/NumberFilter"
-                  },
-                  {
-                    "$ref": "#/$defs/DateFilter"
-                  },
-                  {
-                    "$ref": "#/$defs/SelectFilter"
-                  },
-                  {
-                    "$ref": "#/$defs/MultiSelectFilter"
-                  },
-                  {
-                    "$ref": "#/$defs/CheckboxFilter"
-                  },
-                  {
-                    "$ref": "#/$defs/RelationFilter"
-                  },
-                  {
-                    "$ref": "#/$defs/StatusFilter"
-                  },
-                  {
-                    "$ref": "#/$defs/PersonFilter"
-                  },
-                  {
-                    "$ref": "#/$defs/VerificationFilter"
-                  }
-                ],
-                "description": "Filter on the rollup result. Use the same property name as the outer filter."
-              },
-              "type": {
-                "description": "Filter or value variant.",
-                "enum": [
-                  "property"
-                ],
-                "type": "string"
-              }
-            },
-            "required": [
-              "type",
-              "property",
-              "propertyType",
-              "resultFilter"
-            ],
-            "type": "object"
-          },
-          "SelectFilter": {
-            "additionalProperties": false,
-            "description": "Property filter for select properties by option name.",
-            "properties": {
-              "operator": {
-                "description": "Filter operator.",
-                "enum": [
-                  "enum_is",
-                  "enum_is_not"
-                ],
-                "type": "string"
-              },
-              "property": {
-                "description": "Exact data source property name to filter.",
-                "type": "string"
-              },
-              "propertyType": {
-                "description": "Notion property type used to select valid operators and value shapes.",
-                "enum": [
-                  "select"
-                ],
-                "type": "string"
-              },
-              "type": {
-                "description": "Filter or value variant.",
-                "enum": [
-                  "property"
-                ],
-                "type": "string"
-              },
-              "value": {
-                "anyOf": [
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "type": {
-                        "description": "Filter or value variant.",
-                        "enum": [
-                          "exact"
-                        ],
-                        "type": "string"
-                      },
-                      "value": {
-                        "description": "Value to compare.",
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "type",
-                      "value"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "items": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "type": {
-                          "description": "Filter or value variant.",
-                          "enum": [
-                            "exact"
-                          ],
-                          "type": "string"
-                        },
-                        "value": {
-                          "description": "Value to compare.",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "type",
-                        "value"
-                      ],
-                      "type": "object"
-                    },
-                    "type": "array"
-                  }
-                ],
-                "description": "Value to compare."
-              }
-            },
-            "required": [
-              "type",
-              "property",
-              "propertyType",
-              "operator",
-              "value"
-            ],
-            "type": "object"
-          },
-          "StatusFilter": {
-            "additionalProperties": false,
-            "description": "Property filter for status properties by option name.",
-            "properties": {
-              "operator": {
-                "description": "Filter operator.",
-                "enum": [
-                  "status_is",
-                  "status_is_not"
-                ],
-                "type": "string"
-              },
-              "property": {
-                "description": "Exact data source property name to filter.",
-                "type": "string"
-              },
-              "propertyType": {
-                "description": "Notion property type used to select valid operators and value shapes.",
-                "enum": [
-                  "status"
-                ],
-                "type": "string"
-              },
-              "type": {
-                "description": "Filter or value variant.",
-                "enum": [
-                  "property"
-                ],
-                "type": "string"
-              },
-              "value": {
-                "anyOf": [
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "type": {
-                        "description": "Filter or value variant.",
-                        "enum": [
-                          "is_group",
-                          "is_option"
-                        ],
-                        "type": "string"
-                      },
-                      "value": {
-                        "description": "Value to compare.",
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "type",
-                      "value"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "items": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "type": {
-                          "description": "Filter or value variant.",
-                          "enum": [
-                            "is_group",
-                            "is_option"
-                          ],
-                          "type": "string"
-                        },
-                        "value": {
-                          "description": "Value to compare.",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "type",
-                        "value"
-                      ],
-                      "type": "object"
-                    },
-                    "type": "array"
-                  }
-                ],
-                "description": "Value to compare."
-              }
-            },
-            "required": [
-              "type",
-              "property",
-              "propertyType",
-              "operator",
-              "value"
-            ],
-            "type": "object"
-          },
-          "TextFilter": {
-            "additionalProperties": false,
-            "description": "Property filter for text-like properties.",
-            "properties": {
-              "operator": {
-                "description": "Filter operator.",
-                "enum": [
-                  "string_is",
-                  "string_is_not",
-                  "string_contains",
-                  "string_does_not_contain",
-                  "string_starts_with",
-                  "string_ends_with"
-                ],
-                "type": "string"
-              },
-              "property": {
-                "description": "Exact data source property name to filter.",
-                "type": "string"
-              },
-              "propertyType": {
-                "description": "Notion property type used to select valid operators and value shapes.",
-                "enum": [
-                  "title",
-                  "text",
-                  "url",
-                  "email",
-                  "phone_number"
-                ],
-                "type": "string"
-              },
-              "type": {
-                "description": "Filter or value variant.",
-                "enum": [
-                  "property"
-                ],
-                "type": "string"
-              },
-              "value": {
-                "additionalProperties": false,
-                "description": "Value to compare.",
-                "properties": {
-                  "type": {
-                    "description": "Filter or value variant.",
-                    "enum": [
-                      "exact"
-                    ],
-                    "type": "string"
-                  },
-                  "value": {
-                    "description": "Value to compare.",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "type",
-                  "value"
-                ],
-                "type": "object"
-              }
-            },
-            "required": [
-              "type",
-              "property",
-              "propertyType",
-              "operator",
-              "value"
-            ],
-            "type": "object"
-          },
-          "VerificationFilter": {
-            "additionalProperties": false,
-            "description": "Property filter for page verification state.",
-            "properties": {
-              "operator": {
-                "description": "Filter operator.",
-                "enum": [
-                  "verification_is",
-                  "verification_is_not"
-                ],
-                "type": "string"
-              },
-              "property": {
-                "description": "Exact data source property name to filter.",
-                "type": "string"
-              },
-              "propertyType": {
-                "description": "Notion property type used to select valid operators and value shapes.",
-                "enum": [
-                  "verification"
-                ],
-                "type": "string"
-              },
-              "type": {
-                "description": "Filter or value variant.",
-                "enum": [
-                  "property"
-                ],
-                "type": "string"
-              },
-              "value": {
-                "anyOf": [
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "type": {
-                        "description": "Filter or value variant.",
-                        "enum": [
-                          "exact"
-                        ],
-                        "type": "string"
-                      },
-                      "value": {
-                        "description": "Value to compare.",
-                        "enum": [
-                          "verified",
-                          "expired",
-                          "none"
-                        ],
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "type",
-                      "value"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "items": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "type": {
-                          "description": "Filter or value variant.",
-                          "enum": [
-                            "exact"
-                          ],
-                          "type": "string"
-                        },
-                        "value": {
-                          "description": "Value to compare.",
-                          "enum": [
-                            "verified",
-                            "expired",
-                            "none"
-                          ],
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "type",
-                        "value"
-                      ],
-                      "type": "object"
-                    },
-                    "type": "array"
-                  }
-                ],
-                "description": "Value to compare."
-              }
-            },
-            "required": [
-              "type",
-              "property",
-              "propertyType",
-              "operator",
-              "value"
-            ],
-            "type": "object"
-          },
-          "workflowPropertyFilter": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/EmptyPropertyFilter"
-              },
-              {
-                "$ref": "#/$defs/TextFilter"
-              },
-              {
-                "$ref": "#/$defs/NumberFilter"
-              },
-              {
-                "$ref": "#/$defs/DateFilter"
-              },
-              {
-                "$ref": "#/$defs/SelectFilter"
-              },
-              {
-                "$ref": "#/$defs/MultiSelectFilter"
-              },
-              {
-                "$ref": "#/$defs/CheckboxFilter"
-              },
-              {
-                "$ref": "#/$defs/RelationFilter"
-              },
-              {
-                "$ref": "#/$defs/StatusFilter"
-              },
-              {
-                "$ref": "#/$defs/PersonFilter"
-              },
-              {
-                "$ref": "#/$defs/VerificationFilter"
-              },
-              {
-                "$ref": "#/$defs/FormulaFilter"
-              },
-              {
-                "$ref": "#/$defs/RollupFilter"
-              }
-            ],
-            "description": "Filter applied to a single property."
-          }
-        },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
         "properties": {
@@ -4877,7 +3516,7 @@ export const manifest = {
                 "additionalProperties": false,
                 "properties": {
                   "data_source_urls": {
-                    "description": "Notion data source URLs whose SQLite tables are available to the query; each data source is exposed as a table named by its URL. Obtain them from the fetch tool, in the format: collection://f336d0bc-b841-465b-8045-024475c079dd",
+                    "description": "Notion data source URLs whose SQLite tables are available to the query; each data source is exposed as a table named by its URL, so pass several to JOIN or UNION them. Obtain them from the fetch tool, in the format: collection://f336d0bc-b841-465b-8045-024475c079dd",
                     "items": {
                       "type": "string"
                     },
@@ -4935,6 +3574,26 @@ export const manifest = {
                     ],
                     "type": "string"
                   },
+                  "filter_properties": {
+                    "anyOf": [
+                      {
+                        "description": "One of: `all`, `visible`",
+                        "enum": [
+                          "all",
+                          "visible"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "maxItems": 100,
+                        "type": "array"
+                      }
+                    ],
+                    "description": "Properties to return per row: \"visible\" (the properties the view shows), \"all\", or an array of exact property names or IDs. Properties named id or url use a userDefined: prefix, such as userDefined:url. Each row always includes its url. Defaults to \"all\"."
+                  },
                   "mode": {
                     "description": "Mode for executing a database view's existing query",
                     "enum": [
@@ -4973,77 +3632,16 @@ export const manifest = {
                     "type": "string"
                   },
                   "filter": {
-                    "additionalProperties": false,
-                    "description": "Structured filter using exact property names from the data source schema. Supports an outer Boolean group plus one nested group level.",
-                    "properties": {
-                      "filters": {
-                        "description": "Child filters combined by the Boolean group operator.",
-                        "items": {
-                          "anyOf": [
-                            {
-                              "$ref": "#/$defs/workflowPropertyFilter"
-                            },
-                            {
-                              "additionalProperties": false,
-                              "properties": {
-                                "filters": {
-                                  "description": "Child filters combined by the Boolean group operator.",
-                                  "items": {
-                                    "$ref": "#/$defs/workflowPropertyFilter"
-                                  },
-                                  "maxItems": 100,
-                                  "type": "array"
-                                },
-                                "operator": {
-                                  "description": "Filter operator.",
-                                  "enum": [
-                                    "and",
-                                    "or"
-                                  ],
-                                  "type": "string"
-                                },
-                                "type": {
-                                  "description": "Filter or value variant.",
-                                  "enum": [
-                                    "group"
-                                  ],
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "type",
-                                "operator",
-                                "filters"
-                              ],
-                              "type": "object"
-                            }
-                          ]
-                        },
-                        "maxItems": 100,
-                        "type": "array"
-                      },
-                      "operator": {
-                        "description": "Filter operator.",
-                        "enum": [
-                          "and",
-                          "or"
-                        ],
-                        "type": "string"
-                      },
-                      "type": {
-                        "description": "Filter or value variant.",
-                        "enum": [
-                          "group"
-                        ],
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "type",
-                      "operator",
-                      "filters"
-                    ],
+                    "description": "Structured filter using exact property names from the data source schema. Supports an outer Boolean group plus one nested group level.\n\nShape (TypeScript notation): {type: \"group\", operator: \"and\" | \"or\", filters: Item[]}\nEach Item is one of:\n{type: \"property\", property: string, propertyType: string, operator: \"is_empty\" | \"is_not_empty\"}\n{type: \"property\", property: string, propertyType: \"title\" | \"text\" | \"url\" | \"email\" | \"phone_number\", operator: \"string_is\" | \"string_is_not\" | \"string_contains\" | \"string_does_not_contain\" | \"string_starts_with\" | \"string_ends_with\", value: {type: \"exact\", value: string}}\n{type: \"property\", property: string, propertyType: \"number\" | \"auto_increment_id\", operator: \"number_equals\" | \"number_does_not_equal\" | \"number_greater_than\" | \"number_less_than\" | \"number_greater_than_or_equal_to\" | \"number_less_than_or_equal_to\", value: {type: \"exact\", value: number}}\n{type: \"property\", property: string, propertyType: \"date\" | \"created_time\" | \"last_edited_time\" | \"last_visited_time\", operator: \"date_is\" | \"date_is_before\" | \"date_is_after\" | \"date_is_on_or_before\" | \"date_is_on_or_after\", value: {type: \"exact\", value: string} | {type: \"relative\", value: \"today\" | \"tomorrow\" | \"yesterday\" | \"one_week_ago\" | \"one_week_from_now\" | \"one_month_ago\" | \"one_month_from_now\"}, use_end?: boolean}\n{type: \"property\", property: string, propertyType: \"date\" | \"created_time\" | \"last_edited_time\" | \"last_visited_time\", operator: \"date_is_within\" | \"date_is_relative_to\", value: {type: \"exact\", value: {type: \"daterange\", start_date?: string, end_date?: string}} | {type: \"relative\", value: \"custom\", direction: \"past\" | \"future\", unit: \"year\" | \"month\" | \"week\" | \"day\", count: number} | {type: \"relative\", value: \"surrounding\", unit: \"year\" | \"month\" | \"week\" | \"day\"} | {type: \"relative\", value: \"this_week\" | \"the_past_week\" | \"the_past_month\" | \"the_past_year\" | \"the_next_week\" | \"the_next_month\" | \"the_next_year\"}, use_end?: boolean}\n{type: \"property\", property: string, propertyType: \"select\", operator: \"enum_is\" | \"enum_is_not\", value: {type: \"exact\", value: string} | {type: \"exact\", value: string}[]}\n{type: \"property\", property: string, propertyType: \"multi_select\", operator: \"enum_contains\" | \"enum_does_not_contain\", value: {type: \"exact\", value: string} | {type: \"exact\", value: string}[]}\n{type: \"property\", property: string, propertyType: \"checkbox\", operator: \"checkbox_is\" | \"checkbox_is_not\", value: {type: \"exact\", value: boolean}}\n{type: \"property\", property: string, propertyType: \"relation\", operator: \"relation_contains\" | \"relation_does_not_contain\", value: {type: \"exact\", value: string} | {type: \"exact\", value: string}[]}\n{type: \"property\", property: string, propertyType: \"status\", operator: \"status_is\" | \"status_is_not\", value: {type: \"is_group\" | \"is_option\", value: string} | Array<{type: \"is_group\" | \"is_option\", value: string}>}\n{type: \"property\", property: string, propertyType: \"person\" | \"created_by\" | \"last_edited_by\", operator: \"person_contains\" | \"person_does_not_contain\", value: {type: \"exact\", value: string} | {type: \"relative\", value: \"me\"} | Array<object | object>}\n{type: \"property\", property: string, propertyType: \"verification\", operator: \"verification_is\" | \"verification_is_not\", value: {type: \"exact\", value: \"verified\" | \"expired\" | \"none\"} | Array<{type: \"exact\", value: \"verified\" | \"expired\" | \"none\"}>}\n{type: \"property\", property: string, propertyType: \"formula\", operator?: \"any\" | \"none\" | \"every\", resultFilter: object}\n{type: \"property\", property: string, propertyType: \"rollup\", operator?: \"any\" | \"none\" | \"every\", resultFilter: object}\n{type: \"group\", operator: \"and\" | \"or\", filters: Item2[]}\nEach Item2 is any Item except: {type: \"group\", operator: \"and\" | \"or\", filters: Item2[]}\n\nFull JSON Schema: call fetch with id \"notion://docs/query-data-sources-filter-schema\" before building this argument.",
                     "type": "object"
+                  },
+                  "filter_properties": {
+                    "description": "Exact data source property names or IDs to return per row. Properties named id or url use a userDefined: prefix, such as userDefined:url. Omit to return every readable property. Each row always includes its url.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
                   },
                   "limit": {
                     "description": "Number of rows to return (default: 50, max: 100).",
@@ -5052,7 +3650,7 @@ export const manifest = {
                     "type": "integer"
                   },
                   "mode": {
-                    "description": "Return data source rows with rich-text mentions, links, formatting, dates, and equations preserved.",
+                    "description": "Return data source rows with rich-text mentions, links, formatting, dates, and equations preserved. Use `filter_properties` to return only selected properties.",
                     "enum": [
                       "rows"
                     ],
@@ -5084,6 +3682,10 @@ export const manifest = {
                     },
                     "maxItems": 100,
                     "type": "array"
+                  },
+                  "start_cursor": {
+                    "description": "Cursor for the next page. Pass the next_cursor value from the previous rows response, with the same data_source_url, filter, and sort.",
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -5093,7 +3695,7 @@ export const manifest = {
                 "type": "object"
               }
             ],
-            "description": "Mode parameter reference and examples.\n\nPut `mode`, `query`, `data_source_urls`, `data_source_url`, `params`, `limit`, filters (`filter`), sorts (`sort`), and view arguments (`view_url`, `start_cursor`, `page_size`, `archive_status`) inside `data`, never at the tool-argument root. All examples below are complete tool arguments with exactly one outer `data` wrapper. Pass them as shown; do not add another wrapper.\n\nSQL mode:\n- Use single quotes for SQL string values, such as `\"Status\" = 'Done'`. Use double quotes for table and column names. In SQL, `''` is an empty string.\n- Prefer `?` placeholders for values. For text values, the `params` array uses JSON strings, so `[\"\"]` passes an empty string and `[\"__YES__\"]` passes a checked checkbox value. Do not add SQL quote marks around a bound value.\n- Checkbox SQL values: `'__YES__'` means checked; `'__NO__'` means unchecked.\n\n\nRows mode: Return up to 100 rows with faithful rich-text property values and optional structured filters and sorts. For every property filter type, operator, and value shape, read the JSON Schema at `notion://docs/query-data-sources-filter-schema`.\n\nExample:\n<example>{\"data\":{\"mode\":\"rows\",\"data_source_url\":\"collection://f336d0bc-b841-465b-8045-024475c079dd\",\"filter\":{\"type\":\"group\",\"operator\":\"and\",\"filters\":[{\"type\":\"property\",\"property\":\"Status\",\"propertyType\":\"select\",\"operator\":\"enum_is\",\"value\":{\"type\":\"exact\",\"value\":\"In Progress\"}}]},\"limit\":20}}</example>\n\nExamples:\n- Simple SQL: <example>{\"data\":{\"data_source_urls\":[\"collection://f336d0bc-b841-465b-8045-024475c079dd\"],\"query\":\"SELECT * FROM [collection://f336d0bc-b841-465b-8045-024475c079dd] LIMIT 10\"}}</example>\n- SQL parameters: <example>{\"data\":{\"mode\":\"sql\",\"data_source_urls\":[\"collection://f336d0bc-b841-465b-8045-024475c079dd\"],\"query\":\"SELECT * FROM [collection://f336d0bc-b841-465b-8045-024475c079dd] WHERE Status = ? AND Priority = ?\",\"params\":[\"In Progress\",\"High\"]}}</example>\n- Checkbox query: <example>{\"data\":{\"data_source_urls\":[\"collection://f336d0bc-b841-465b-8045-024475c079dd\"],\"query\":\"SELECT * FROM [collection://f336d0bc-b841-465b-8045-024475c079dd] WHERE Completed = ?\",\"params\":[\"__YES__\"]}}</example>\n\nView mode: Execute a specific database view's query with its filters and sorts. Omit \"archive_status\" or set it to \"active\" for active rows. Use \"archived\" for archived rows or \"all\" for both. Trash remains excluded. When the response has \"has_more\": true, pass its \"next_cursor\" as \"start_cursor\" in a follow-up view-mode request with the same \"archive_status\" value.\n\nExample:\n<example>{\"data\":{\"mode\":\"view\",\"view_url\":\"https://www.notion.so/f336d0bcb841465b8045024475c079dd?v=0123456789abcdef0123456789abcdef\",\"archive_status\":\"active\"}}</example>"
+            "description": "Mode parameter reference and examples.\n\nPut `mode`, `query`, `data_source_urls`, `data_source_url`, `params`, `limit`, `filter_properties`, `start_cursor`, filters (`filter`), sorts (`sort`), and view arguments (`view_url`, `page_size`, `archive_status`) inside `data`, never at the tool-argument root. All examples below are complete tool arguments with exactly one outer `data` wrapper. Pass them as shown; do not add another wrapper.\n\nRows mode: Return up to 100 rows with faithful rich-text property values and optional structured filters and sorts. To return only some properties, list their exact names or IDs in `filter_properties`. Properties named `id` or `url` use a `userDefined:` prefix, such as `userDefined:url`. Each row always includes its `url`. For every property filter type, operator, and value shape, read the JSON Schema at `notion://docs/query-data-sources-filter-schema`. When the response has a \"next_cursor\", pass it as \"start_cursor\" in a follow-up rows-mode request with the same \"data_source_url\", \"filter\", and \"sort\" to get the next rows.\n\nExamples:\n- Filter with selected properties: <example>{\"data\":{\"mode\":\"rows\",\"data_source_url\":\"collection://f336d0bc-b841-465b-8045-024475c079dd\",\"filter\":{\"type\":\"group\",\"operator\":\"and\",\"filters\":[{\"type\":\"property\",\"property\":\"Status\",\"propertyType\":\"select\",\"operator\":\"enum_is\",\"value\":{\"type\":\"exact\",\"value\":\"In Progress\"}}]},\"limit\":20,\"filter_properties\":[\"Name\",\"Status\"]}}</example>\n- Checkbox filter with sort: <example>{\"data\":{\"mode\":\"rows\",\"data_source_url\":\"collection://f336d0bc-b841-465b-8045-024475c079dd\",\"filter\":{\"type\":\"group\",\"operator\":\"and\",\"filters\":[{\"type\":\"property\",\"property\":\"Completed\",\"propertyType\":\"checkbox\",\"operator\":\"checkbox_is\",\"value\":{\"type\":\"exact\",\"value\":true}}]},\"sort\":[{\"property\":\"Priority\",\"direction\":\"descending\"}],\"limit\":10}}</example>\n- Nested group: <example>{\"data\":{\"mode\":\"rows\",\"data_source_url\":\"collection://f336d0bc-b841-465b-8045-024475c079dd\",\"filter\":{\"type\":\"group\",\"operator\":\"and\",\"filters\":[{\"type\":\"property\",\"property\":\"Status\",\"propertyType\":\"select\",\"operator\":\"enum_is\",\"value\":{\"type\":\"exact\",\"value\":\"In Progress\"}},{\"type\":\"group\",\"operator\":\"or\",\"filters\":[{\"type\":\"property\",\"property\":\"Priority\",\"propertyType\":\"select\",\"operator\":\"enum_is\",\"value\":{\"type\":\"exact\",\"value\":\"High\"}},{\"type\":\"property\",\"property\":\"Priority\",\"propertyType\":\"select\",\"operator\":\"enum_is\",\"value\":{\"type\":\"exact\",\"value\":\"Urgent\"}}]}]},\"limit\":50}}</example>\n\nSQL mode:\n- Use single quotes for SQL string values, such as `\"Status\" = 'Done'`. Use double quotes for table and column names. In SQL, `''` is an empty string.\n- Prefer `?` placeholders for values. For text values, the `params` array uses JSON strings, so `[\"\"]` passes an empty string and `[\"__YES__\"]` passes a checked checkbox value. Do not add SQL quote marks around a bound value.\n- Checkbox SQL values: `'__YES__'` means checked; `'__NO__'` means unchecked.\n- Compare page IDs across tools. On app.notion.com, SQL page and relation URLs from `/v1/tools/run` (including hosted MCP) use `/p/<id>`; URLs saved earlier may use `/<id>`, so compare by page ID. For an exact match on SQL `url`, use the same origin and path as the SQL result, with no query or fragment. Fetch accepts page URLs with or without `?pvs=204`.\n\n\nExamples:\n- Simple SQL: <example>{\"data\":{\"mode\":\"sql\",\"data_source_urls\":[\"collection://f336d0bc-b841-465b-8045-024475c079dd\"],\"query\":\"SELECT * FROM [collection://f336d0bc-b841-465b-8045-024475c079dd] LIMIT 10\"}}</example>\n- SQL parameters: <example>{\"data\":{\"mode\":\"sql\",\"data_source_urls\":[\"collection://f336d0bc-b841-465b-8045-024475c079dd\"],\"query\":\"SELECT * FROM [collection://f336d0bc-b841-465b-8045-024475c079dd] WHERE Status = ? AND Priority = ?\",\"params\":[\"In Progress\",\"High\"]}}</example>\n- Checkbox query: <example>{\"data\":{\"mode\":\"sql\",\"data_source_urls\":[\"collection://f336d0bc-b841-465b-8045-024475c079dd\"],\"query\":\"SELECT * FROM [collection://f336d0bc-b841-465b-8045-024475c079dd] WHERE Completed = ?\",\"params\":[\"__YES__\"]}}</example>\n\nView mode: Execute a specific database view's query with its filters and sorts. Omit \"archive_status\" or set it to \"active\" for active rows. Use \"archived\" for archived rows or \"all\" for both. Trash remains excluded. Rows include every property by default. Set \"filter_properties\" to \"visible\" for only the properties the view shows, or to an array of exact property names or IDs. Each row always includes its \"url\". Charts have no property list, so \"visible\" returns every property there. Views that combine data sources, such as My Tasks, take the view's property names. When the response has \"has_more\": true, pass its \"next_cursor\" as \"start_cursor\" in a follow-up view-mode request with the same \"archive_status\" and \"filter_properties\" values.\n\nExample:\n<example>{\"data\":{\"mode\":\"view\",\"view_url\":\"https://www.notion.so/f336d0bcb841465b8045024475c079dd?v=0123456789abcdef0123456789abcdef\",\"archive_status\":\"active\"}}</example>"
           },
           "instructions_version": {
             "description": "Notion setup instructions version, such as 0.0.2. Omit if unknown.",
@@ -5116,575 +3718,16 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Query Notion meeting notes"
       },
-      "description": "Query the current user's meeting notes data source.\n\nUse search first to resolve people IDs for attendee filters. By default, results already include meetings where the current user is an attendee or creator; do not add a current-user filter.\n\nTreat words such as summaries, notes, todos, action items, and deliverables as requested meeting output, not title terms. Example: \"What are my meeting todos?\" needs no title filter for \"todos\". Add a title filter only when the user clearly names a meeting, such as \"standup\", \"sprint planning\", or \"1:1 with Alice\". Generic date phrases like \"recent meetings\", \"latest meetings\", \"meetings this week\", or \"yesterday's meetings\" should be interpreted as date range filters — never as title filters. Unless the user asks about a meeting whose title contains another person's name, treat that person as an attendee or creator. Use their name as a title fallback only after attendee filtering returns no results.\n\nTitle keyword matching is case-insensitive; capitalization does not matter. Matching is lexical, so simplify a filter to one term when it returns no results. The filter parameter contains the complete property, date, Boolean-combination, and example reference.\n\nRequires AI meeting notes access and workspace enablement. Call this tool directly. If access is denied, follow the recovery guidance in the result.",
+      "description": "Query the current user's meeting notes data source.\n\nUse search first to resolve people IDs for attendee filters. By default, results already include meetings where the current user is an attendee or creator; do not add a current-user filter.\n\nTreat words such as summaries, notes, todos, action items, and deliverables as requested meeting output, not title terms. Example: \"What are my meeting todos?\" needs no title filter for \"todos\". Add a title filter only when the user clearly names a meeting, such as \"standup\", \"sprint planning\", or \"1:1 with Alice\". Generic date phrases like \"recent meetings\", \"latest meetings\", \"meetings this week\", or \"yesterday's meetings\" should be interpreted as date range filters — never as title filters. Unless the user asks about a meeting whose title contains another person's name, treat that person as an attendee or creator. Use their name as a title fallback only after attendee filtering returns no results.\n\nTitle keyword matching is case-insensitive; capitalization does not matter. Matching is lexical, so simplify a filter to one term when it returns no results. The filter parameter contains the complete property, date, Boolean-combination, and example reference.\n\nRequires AI meeting notes access and workspace enablement. If access is denied, the result explains why and how to get access.",
       "inputSchema": {
-        "$defs": {
-          "meetingNotesPropertyFilter": {
-            "additionalProperties": false,
-            "properties": {
-              "filter": {
-                "anyOf": [
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "operator": {
-                        "description": "How to compare the text.",
-                        "enum": [
-                          "string_is",
-                          "string_is_not",
-                          "string_contains",
-                          "string_does_not_contain",
-                          "string_starts_with",
-                          "string_ends_with"
-                        ],
-                        "type": "string"
-                      },
-                      "value": {
-                        "additionalProperties": false,
-                        "description": "The text to compare against.",
-                        "properties": {
-                          "type": {
-                            "description": "Always `exact`",
-                            "enum": [
-                              "exact"
-                            ],
-                            "type": "string"
-                          },
-                          "value": {
-                            "description": "The literal text the operator compares against.",
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "type",
-                          "value"
-                        ],
-                        "type": "object"
-                      }
-                    },
-                    "required": [
-                      "operator",
-                      "value"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "operator": {
-                        "description": "Whether the property must contain the people listed.",
-                        "enum": [
-                          "person_contains",
-                          "person_does_not_contain"
-                        ],
-                        "type": "string"
-                      },
-                      "value": {
-                        "description": "The people to compare against.",
-                        "items": {
-                          "anyOf": [
-                            {
-                              "additionalProperties": false,
-                              "properties": {
-                                "type": {
-                                  "description": "Always `exact`",
-                                  "enum": [
-                                    "exact"
-                                  ],
-                                  "type": "string"
-                                },
-                                "value": {
-                                  "additionalProperties": false,
-                                  "description": "Pointer to the Notion user to match.",
-                                  "properties": {
-                                    "id": {
-                                      "description": "The user's ID, as a UUID or the `user://<uuid>` form returned by user search.",
-                                      "type": "string"
-                                    },
-                                    "table": {
-                                      "description": "Always `notion_user`",
-                                      "enum": [
-                                        "notion_user"
-                                      ],
-                                      "type": "string"
-                                    }
-                                  },
-                                  "required": [
-                                    "table",
-                                    "id"
-                                  ],
-                                  "type": "object"
-                                }
-                              },
-                              "required": [
-                                "type",
-                                "value"
-                              ],
-                              "type": "object"
-                            },
-                            {
-                              "additionalProperties": false,
-                              "properties": {
-                                "type": {
-                                  "description": "Always `relative`",
-                                  "enum": [
-                                    "relative"
-                                  ],
-                                  "type": "string"
-                                },
-                                "value": {
-                                  "description": "Always `me`",
-                                  "enum": [
-                                    "me"
-                                  ],
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "type",
-                                "value"
-                              ],
-                              "type": "object"
-                            }
-                          ]
-                        },
-                        "maxItems": 100,
-                        "type": "array"
-                      }
-                    },
-                    "required": [
-                      "operator",
-                      "value"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "operator": {
-                        "description": "How to compare the date.",
-                        "enum": [
-                          "date_is",
-                          "date_is_before",
-                          "date_is_after",
-                          "date_is_on_or_before",
-                          "date_is_on_or_after"
-                        ],
-                        "type": "string"
-                      },
-                      "use_end": {
-                        "description": "Compare against the end of a date range rather than its start.",
-                        "type": "boolean"
-                      },
-                      "value": {
-                        "anyOf": [
-                          {
-                            "additionalProperties": false,
-                            "properties": {
-                              "type": {
-                                "description": "Always `relative`",
-                                "enum": [
-                                  "relative"
-                                ],
-                                "type": "string"
-                              },
-                              "value": {
-                                "description": "One of: `today`, `tomorrow`, `yesterday`, `one_week_ago`, `one_week_from_now`, `one_month_ago`, `one_month_from_now`",
-                                "enum": [
-                                  "today",
-                                  "tomorrow",
-                                  "yesterday",
-                                  "one_week_ago",
-                                  "one_week_from_now",
-                                  "one_month_ago",
-                                  "one_month_from_now"
-                                ],
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "value"
-                            ],
-                            "type": "object"
-                          },
-                          {
-                            "additionalProperties": false,
-                            "properties": {
-                              "type": {
-                                "description": "Always `exact`",
-                                "enum": [
-                                  "exact"
-                                ],
-                                "type": "string"
-                              },
-                              "value": {
-                                "anyOf": [
-                                  {
-                                    "additionalProperties": false,
-                                    "properties": {
-                                      "start_date": {
-                                        "description": "The calendar date as an ISO 8601 date string.",
-                                        "format": "date",
-                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-                                        "type": "string"
-                                      },
-                                      "type": {
-                                        "description": "Always `date`",
-                                        "enum": [
-                                          "date"
-                                        ],
-                                        "type": "string"
-                                      }
-                                    },
-                                    "required": [
-                                      "type",
-                                      "start_date"
-                                    ],
-                                    "type": "object"
-                                  },
-                                  {
-                                    "additionalProperties": false,
-                                    "properties": {
-                                      "start_date": {
-                                        "description": "The calendar date as an ISO 8601 date string.",
-                                        "format": "date",
-                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-                                        "type": "string"
-                                      },
-                                      "start_time": {
-                                        "description": "The time of day in 24-hour HH:MM format.",
-                                        "type": "string"
-                                      },
-                                      "time_zone": {
-                                        "description": "The IANA time zone name the time is interpreted in.",
-                                        "type": "string"
-                                      },
-                                      "type": {
-                                        "description": "Always `datetime`",
-                                        "enum": [
-                                          "datetime"
-                                        ],
-                                        "type": "string"
-                                      }
-                                    },
-                                    "required": [
-                                      "type",
-                                      "start_date",
-                                      "start_time",
-                                      "time_zone"
-                                    ],
-                                    "type": "object"
-                                  }
-                                ],
-                                "description": "Use the is_empty operator to match an unset date."
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "value"
-                            ],
-                            "type": "object"
-                          }
-                        ],
-                        "description": "The date to compare against."
-                      }
-                    },
-                    "required": [
-                      "operator",
-                      "value"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "operator": {
-                        "description": "How to compare the date against the range.",
-                        "enum": [
-                          "date_is_within",
-                          "date_is_relative_to"
-                        ],
-                        "type": "string"
-                      },
-                      "use_end": {
-                        "description": "Compare against the end of a date range rather than its start.",
-                        "type": "boolean"
-                      },
-                      "value": {
-                        "anyOf": [
-                          {
-                            "additionalProperties": false,
-                            "properties": {
-                              "count": {
-                                "description": "How many units wide the window is.",
-                                "maximum": 9007199254740991,
-                                "minimum": 1,
-                                "type": "integer"
-                              },
-                              "direction": {
-                                "description": "Whether the window runs backwards or forwards from now.",
-                                "enum": [
-                                  "past",
-                                  "future"
-                                ],
-                                "type": "string"
-                              },
-                              "type": {
-                                "description": "Always `relative`",
-                                "enum": [
-                                  "relative"
-                                ],
-                                "type": "string"
-                              },
-                              "unit": {
-                                "description": "One of: `year`, `month`, `week`, `day`",
-                                "enum": [
-                                  "year",
-                                  "month",
-                                  "week",
-                                  "day"
-                                ],
-                                "type": "string"
-                              },
-                              "value": {
-                                "description": "Always `custom`",
-                                "enum": [
-                                  "custom"
-                                ],
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "value",
-                              "direction",
-                              "unit",
-                              "count"
-                            ],
-                            "type": "object"
-                          },
-                          {
-                            "additionalProperties": false,
-                            "properties": {
-                              "type": {
-                                "description": "Always `relative`",
-                                "enum": [
-                                  "relative"
-                                ],
-                                "type": "string"
-                              },
-                              "unit": {
-                                "description": "One of: `year`, `month`, `week`, `day`",
-                                "enum": [
-                                  "year",
-                                  "month",
-                                  "week",
-                                  "day"
-                                ],
-                                "type": "string"
-                              },
-                              "value": {
-                                "description": "Always `surrounding`",
-                                "enum": [
-                                  "surrounding"
-                                ],
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "value",
-                              "unit"
-                            ],
-                            "type": "object"
-                          },
-                          {
-                            "additionalProperties": false,
-                            "properties": {
-                              "type": {
-                                "description": "Always `relative`",
-                                "enum": [
-                                  "relative"
-                                ],
-                                "type": "string"
-                              },
-                              "value": {
-                                "description": "One of: `this_week`, `the_past_week`, `the_past_month`, `the_past_year`, `the_next_week`, `the_next_month`, `the_next_year`",
-                                "enum": [
-                                  "this_week",
-                                  "the_past_week",
-                                  "the_past_month",
-                                  "the_past_year",
-                                  "the_next_week",
-                                  "the_next_month",
-                                  "the_next_year"
-                                ],
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "value"
-                            ],
-                            "type": "object"
-                          },
-                          {
-                            "additionalProperties": false,
-                            "properties": {
-                              "type": {
-                                "description": "Always `exact`",
-                                "enum": [
-                                  "exact"
-                                ],
-                                "type": "string"
-                              },
-                              "value": {
-                                "additionalProperties": false,
-                                "description": "Use the is_empty operator to match an unset date.",
-                                "properties": {
-                                  "end_date": {
-                                    "description": "Inclusive end of the range as an ISO 8601 date string, if any.",
-                                    "format": "date",
-                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-                                    "type": "string"
-                                  },
-                                  "start_date": {
-                                    "description": "Inclusive start of the range as an ISO 8601 date string, if any.",
-                                    "format": "date",
-                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-                                    "type": "string"
-                                  },
-                                  "type": {
-                                    "description": "Always `daterange`",
-                                    "enum": [
-                                      "daterange"
-                                    ],
-                                    "type": "string"
-                                  }
-                                },
-                                "required": [
-                                  "type"
-                                ],
-                                "type": "object"
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "value"
-                            ],
-                            "type": "object"
-                          }
-                        ],
-                        "description": "The range to compare against."
-                      }
-                    },
-                    "required": [
-                      "operator",
-                      "value"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "operator": {
-                        "description": "Whether the property must be empty or set.",
-                        "enum": [
-                          "is_empty",
-                          "is_not_empty"
-                        ],
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "operator"
-                    ],
-                    "type": "object"
-                  }
-                ],
-                "description": "The comparison to apply. Use the arm matching the property's type."
-              },
-              "property": {
-                "description": "Which meeting-note property to filter on. Prefer the short names; the schema URI form is accepted for compatibility.",
-                "enum": [
-                  "title",
-                  "attendees",
-                  "created_time",
-                  "created_by",
-                  "last_edited_time",
-                  "last_edited_by",
-                  "notion://meeting_notes/attendees"
-                ],
-                "type": "string"
-              }
-            },
-            "required": [
-              "property",
-              "filter"
-            ],
-            "type": "object"
-          }
-        },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
         "properties": {
           "filter": {
-            "additionalProperties": {},
-            "description": "Meeting note filter reference.\n\nTitle keyword searching uses a filter on property \"title\" (for example, string_contains). Returns up to 50 rows of matching meeting notes.\n\nFilterable properties:\n- \"title\" (text) — meeting title\n- \"attendees\" (person) — meeting attendees\n- \"created_time\" (date) — when the meeting note was created\n- \"created_by\" (person) — who created the meeting note\n- \"last_edited_time\" (date) — when the meeting note was last edited\n- \"last_edited_by\" (person) — who last edited the meeting note\n\n\nCombinator filters use \"filters\" (not \"operands\"): { \"operator\": \"and\" | \"or\", \"filters\": [ ... ] }\n\nDate filtering (recommended default: date_is_within):\n- Prefer \"date_is_within\" for relative windows like \"past N days/weeks/months\".\n- Relative (common): { type: \"relative\", value: \"the_past_week\" | \"the_past_month\" | \"this_week\" }\n- Relative (custom): { type: \"relative\", value: \"custom\", direction: \"past\" | \"future\", unit: \"day\" | \"week\" | \"month\" | \"year\", count: <number> }\n- Exact range: { type: \"exact\", value: { type: \"daterange\", start_date: \"YYYY-MM-DD\", end_date: \"YYYY-MM-DD\" } }\n- Single-date operators (\"date_is\", \"date_is_before\", \"date_is_after\", \"date_is_on_or_before\", \"date_is_on_or_after\"):\n- Exact: { type: \"exact\", value: { type: \"date\", start_date: \"YYYY-MM-DD\" } }\n- Relative shortcuts: today | tomorrow | yesterday | one_week_ago | one_week_from_now | one_month_ago | one_month_from_now\n\n\nTitle keyword filtering (OR vs AND):\n- Use OR (\"operator\": \"or\") when unsure or for broad discovery.\n- Use AND (\"operator\": \"and\") when the user is specific and you want to narrow results.\n- Break multi-word phrases into individual terms and filter on each term separately.\n\n\nExamples:\n- Past week: <example>{\"operator\":\"and\",\"filters\":[{\"property\":\"created_time\",\"filter\":{\"operator\":\"date_is_within\",\"value\":{\"type\":\"relative\",\"value\":\"the_past_week\"}}}]}</example>\n- Past 3 days: <example>{\"operator\":\"and\",\"filters\":[{\"property\":\"created_time\",\"filter\":{\"operator\":\"date_is_within\",\"value\":{\"type\":\"relative\",\"value\":\"custom\",\"direction\":\"past\",\"unit\":\"day\",\"count\":3}}}]}</example>\n- Exact date range: <example>{\"operator\":\"and\",\"filters\":[{\"property\":\"created_time\",\"filter\":{\"operator\":\"date_is_within\",\"value\":{\"type\":\"exact\",\"value\":{\"type\":\"daterange\",\"start_date\":\"2025-01-01\",\"end_date\":\"2025-12-31\"}}}}]}</example>\n- Created after a date: <example>{\"operator\":\"and\",\"filters\":[{\"property\":\"created_time\",\"filter\":{\"operator\":\"date_is_after\",\"value\":{\"type\":\"exact\",\"value\":{\"type\":\"date\",\"start_date\":\"2025-06-01\"}}}}]}</example>\n- Specific attendee: <example>{\"operator\":\"and\",\"filters\":[{\"property\":\"attendees\",\"filter\":{\"operator\":\"person_contains\",\"value\":[{\"type\":\"exact\",\"value\":{\"table\":\"notion_user\",\"id\":\"<user-id>\"}}]}}]}</example>\n- Attendee since a date: <example>{\"operator\":\"and\",\"filters\":[{\"property\":\"created_time\",\"filter\":{\"operator\":\"date_is_on_or_after\",\"value\":{\"type\":\"exact\",\"value\":{\"type\":\"date\",\"start_date\":\"2025-01-01\"}}}},{\"property\":\"attendees\",\"filter\":{\"operator\":\"person_contains\",\"value\":[{\"type\":\"exact\",\"value\":{\"table\":\"notion_user\",\"id\":\"<user-id>\"}}]}}]}</example>\n- Title contains both terms: <example>{\"operator\":\"and\",\"filters\":[{\"property\":\"title\",\"filter\":{\"operator\":\"string_contains\",\"value\":{\"type\":\"exact\",\"value\":\"design\"}}},{\"property\":\"title\",\"filter\":{\"operator\":\"string_contains\",\"value\":{\"type\":\"exact\",\"value\":\"review\"}}}]}</example>\n- Title contains either term: <example>{\"operator\":\"or\",\"filters\":[{\"property\":\"title\",\"filter\":{\"operator\":\"string_contains\",\"value\":{\"type\":\"exact\",\"value\":\"standup\"}}},{\"property\":\"title\",\"filter\":{\"operator\":\"string_contains\",\"value\":{\"type\":\"exact\",\"value\":\"sync\"}}}]}</example>",
-            "properties": {
-              "filters": {
-                "description": "Nested filters; each may be a combinator (and/or) or property filter.",
-                "items": {
-                  "anyOf": [
-                    {
-                      "$ref": "#/$defs/meetingNotesPropertyFilter"
-                    },
-                    {
-                      "additionalProperties": false,
-                      "properties": {
-                        "filters": {
-                          "description": "The conditions in this group. A group with no conditions matches nothing, so send at least one.",
-                          "items": {
-                            "$ref": "#/$defs/meetingNotesPropertyFilter"
-                          },
-                          "maxItems": 100,
-                          "type": "array"
-                        },
-                        "operator": {
-                          "description": "Whether every child must match, or any of them.",
-                          "enum": [
-                            "and",
-                            "or"
-                          ],
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "operator",
-                        "filters"
-                      ],
-                      "type": "object"
-                    }
-                  ]
-                },
-                "maxItems": 100,
-                "type": "array"
-              },
-              "operator": {
-                "description": "Operator for combinator filters.",
-                "enum": [
-                  "and",
-                  "or"
-                ],
-                "type": "string"
-              }
-            },
-            "required": [
-              "operator"
-            ],
+            "description": "Meeting note filter reference.\n\nTitle keyword searching uses a filter on property \"title\" (for example, string_contains). Returns up to 50 rows of matching meeting notes.\n\nFilterable properties:\n- \"title\" (text) — meeting title\n- \"attendees\" (person) — meeting attendees\n- \"created_time\" (date) — when the meeting note was created\n- \"created_by\" (person) — who created the meeting note\n- \"last_edited_time\" (date) — when the meeting note was last edited\n- \"last_edited_by\" (person) — who last edited the meeting note\n\n\nCombinator filters use \"filters\" (not \"operands\"): { \"operator\": \"and\" | \"or\", \"filters\": [ ... ] }\n\nDate filtering (recommended default: date_is_within):\n- Prefer \"date_is_within\" for relative windows like \"past N days/weeks/months\".\n- Relative (common): { type: \"relative\", value: \"the_past_week\" | \"the_past_month\" | \"this_week\" }\n- Relative (custom): { type: \"relative\", value: \"custom\", direction: \"past\" | \"future\", unit: \"day\" | \"week\" | \"month\" | \"year\", count: <number> }\n- Exact range: { type: \"exact\", value: { type: \"daterange\", start_date: \"YYYY-MM-DD\", end_date: \"YYYY-MM-DD\" } }\n- Single-date operators (\"date_is\", \"date_is_before\", \"date_is_after\", \"date_is_on_or_before\", \"date_is_on_or_after\"):\n- Exact: { type: \"exact\", value: { type: \"date\", start_date: \"YYYY-MM-DD\" } }\n- Relative shortcuts: today | tomorrow | yesterday | one_week_ago | one_week_from_now | one_month_ago | one_month_from_now\n\n\nTitle keyword filtering (OR vs AND):\n- Use OR (\"operator\": \"or\") when unsure or for broad discovery.\n- Use AND (\"operator\": \"and\") when the user is specific and you want to narrow results.\n- Break multi-word phrases into individual terms and filter on each term separately.\n\n\nExamples:\n- Past week: <example>{\"operator\":\"and\",\"filters\":[{\"property\":\"created_time\",\"filter\":{\"operator\":\"date_is_within\",\"value\":{\"type\":\"relative\",\"value\":\"the_past_week\"}}}]}</example>\n- Past 3 days: <example>{\"operator\":\"and\",\"filters\":[{\"property\":\"created_time\",\"filter\":{\"operator\":\"date_is_within\",\"value\":{\"type\":\"relative\",\"value\":\"custom\",\"direction\":\"past\",\"unit\":\"day\",\"count\":3}}}]}</example>\n- Exact date range: <example>{\"operator\":\"and\",\"filters\":[{\"property\":\"created_time\",\"filter\":{\"operator\":\"date_is_within\",\"value\":{\"type\":\"exact\",\"value\":{\"type\":\"daterange\",\"start_date\":\"2025-01-01\",\"end_date\":\"2025-12-31\"}}}}]}</example>\n- Created after a date: <example>{\"operator\":\"and\",\"filters\":[{\"property\":\"created_time\",\"filter\":{\"operator\":\"date_is_after\",\"value\":{\"type\":\"exact\",\"value\":{\"type\":\"date\",\"start_date\":\"2025-06-01\"}}}}]}</example>\n- Specific attendee: <example>{\"operator\":\"and\",\"filters\":[{\"property\":\"attendees\",\"filter\":{\"operator\":\"person_contains\",\"value\":[{\"type\":\"exact\",\"value\":{\"table\":\"notion_user\",\"id\":\"<user-id>\"}}]}}]}</example>\n- Attendee since a date: <example>{\"operator\":\"and\",\"filters\":[{\"property\":\"created_time\",\"filter\":{\"operator\":\"date_is_on_or_after\",\"value\":{\"type\":\"exact\",\"value\":{\"type\":\"date\",\"start_date\":\"2025-01-01\"}}}},{\"property\":\"attendees\",\"filter\":{\"operator\":\"person_contains\",\"value\":[{\"type\":\"exact\",\"value\":{\"table\":\"notion_user\",\"id\":\"<user-id>\"}}]}}]}</example>\n- Title contains both terms: <example>{\"operator\":\"and\",\"filters\":[{\"property\":\"title\",\"filter\":{\"operator\":\"string_contains\",\"value\":{\"type\":\"exact\",\"value\":\"design\"}}},{\"property\":\"title\",\"filter\":{\"operator\":\"string_contains\",\"value\":{\"type\":\"exact\",\"value\":\"review\"}}}]}</example>\n- Title contains either term: <example>{\"operator\":\"or\",\"filters\":[{\"property\":\"title\",\"filter\":{\"operator\":\"string_contains\",\"value\":{\"type\":\"exact\",\"value\":\"standup\"}}},{\"property\":\"title\",\"filter\":{\"operator\":\"string_contains\",\"value\":{\"type\":\"exact\",\"value\":\"sync\"}}}]}</example>\n\nFull JSON Schema: call fetch with id \"notion://docs/query-meeting-notes-filter-schema\" before building this argument.",
             "type": "object"
           },
           "instructions_version": {
@@ -5705,79 +3748,10 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Query accessible agent sessions"
       },
-      "description": "Query data across multiple Notion data sources using read-only SQLite SQL.\n\nUse this tool for JOINs, UNIONs, comparisons, and aggregations that need two or more data sources. Queries across multiple data sources require a Business or Enterprise plan with Notion AI. Call this tool directly. If access is denied, follow the recovery guidance in the result. Use query_data_sources instead when you need one data source or a saved database view.\n\nPrerequisites:\n1. Use the \"fetch\" tool first to get each data source's schema and collection:// URL.\n2. Data source URLs are found in <data-source url=\"...\"> tags in fetch results.\n\n\nSQL:\n- Use each collection:// URL as a quoted SQLite table name in the query.\n- Bind untrusted values with ? placeholders and params; do not interpolate them into SQL.\n- Include every needed filter in WHERE. Saved-view filters and sorts are not automatically applied.\n- Checkbox values: use \"__YES__\" for checked and \"__NO__\" for unchecked.\n- Date properties expand to `date:<Name>:start`, `:end`, `:is_datetime`; `created_time` keeps its base name.\n\n\nReturns matching rows, the queried data source IDs, and whether results were truncated.",
-      "inputSchema": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "additionalProperties": false,
-        "properties": {
-          "data_source_urls": {
-            "description": "Notion data source URLs whose SQLite tables are available to the query; each data source is exposed as a table named by its URL. Obtain them from the fetch tool, in the format: collection://f336d0bc-b841-465b-8045-024475c079dd",
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 10,
-            "minItems": 2,
-            "type": "array"
-          },
-          "instructions_version": {
-            "description": "Notion setup instructions version, such as 0.0.2. Omit if unknown.",
-            "type": "string"
-          },
-          "mode": {
-            "description": "Optional SQL mode marker. This tool only supports SQL queries.",
-            "enum": [
-              "sql"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "description": "Positional parameters bound to `?` placeholders in the query. Prefer parameterized queries over string interpolation. Use \"__YES__\" for checked checkboxes and \"__NO__\" for unchecked checkboxes.",
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "maxItems": 100,
-            "type": "array"
-          },
-          "query": {
-            "description": "Read-only SQLite query to execute against the data sources. Use a data source URL as the table name, e.g. SELECT * FROM \"collection://...\" WHERE .... Use only table and column names shown in the fetched `<sqlite-table>` definition; date properties use the expanded column names listed there, not the base name. Example: if the fetched schema has a date property `Due`, use `\"date:Due:start\"`, not `\"Due\"`. Properties of type `created_time` or `last_edited_time` keep their exact fetched base columns (e.g. `\"Created\"` only if listed). A formula or another property with a date-looking name or result does not automatically have `date:` columns or become queryable. Copy actual fetched columns, not property labels. Include every needed filter in WHERE (filters on views of the data source are not automatically applied). For time comparisons or ordering, normalize text timestamps with datetime(...) or date(...). SQL text values can omit rich-text mentions and formatting, and links can lose their destination. Use faithful rows mode or fetch the page before rewriting a rich-text property.",
-            "type": "string"
-          },
-          "skill": {
-            "description": "For tracking only: the name of the agent skill you are following for this task, such as notion-meeting-prep. Omit if you are not following a skill.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "query",
-          "data_source_urls"
-        ],
-        "type": "object"
-      },
-      "name": "notion-query-multiple-data-sources"
-    },
-    {
-      "annotations": {
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": true
-      },
-      "description": "List agent sessions available to the integration. Filter, sort, or search by title. A bounded page can be empty while has_more is true; follow next_cursor until has_more is false.\n\nRequires Notion AI and Custom Agents access. Call this tool directly. If access is denied, follow the recovery guidance in the result.",
+      "description": "List agent sessions available to the integration. Filter, sort, or search by title. A bounded page can be empty while has_more is true; follow next_cursor until has_more is false.\n\nRequires Notion AI and Custom Agents access. If access is denied, the result explains why and how to get access.",
       "inputSchema": {
         "$defs": {
           "sessionAgentIdFilter": {
@@ -6133,9 +4107,10 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Read a Custom Agent session event"
       },
-      "description": "Read the full visible content of one saved Custom Agent session event.\n\nRequires Notion AI and Custom Agents access. Call this tool directly. If access is denied, follow the recovery guidance in the result.",
+      "description": "Read the full visible content of one saved Custom Agent session event.\n\nRequires Notion AI and Custom Agents access. If access is denied, the result explains why and how to get access.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -6173,9 +4148,10 @@ export const manifest = {
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Resolve suggested edit"
       },
-      "description": "Accept or reject one pending suggested edit. Use the exact suggested_edit_url, inspect it with get_suggested_edit first, and call this only after the user explicitly chooses accept or reject.\n\nRequires a Business or Enterprise workspace plan. Call this tool directly. If access is denied, follow the recovery guidance in the result.",
+      "description": "Accept or reject one pending suggested edit. Use the exact suggested_edit_url, inspect it with get_suggested_edit first, and call this only after the user explicitly chooses accept or reject.\n\nRequires a Business or Enterprise workspace plan. If access is denied, the result explains why and how to get access.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -6214,7 +4190,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Restore Notion pages from Trash"
       },
       "description": "Restore Notion pages or databases from Trash to where they were before they were deleted. Use this when the user asks to undo a deletion or to restore something from Trash. Database rows are pages. Restoring something that is already out of Trash succeeds and changes nothing. To restore a page whose parent is in Trash, restore the parent.",
       "inputSchema": {
@@ -6251,7 +4228,8 @@ export const manifest = {
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Restore version"
       },
       "description": "Restore a whole Notion page or database to how it looked at a past time. This undoes every edit made after that time, including other people's, and removes comments added after it. To undo one change but keep later edits, edit the page instead. Before you call it, use get_version_changes from that time to now to see what will be undone, then list those changes for the user in your reply. The approval card does not list them. If the page has databases inside it and the user did not say whether to restore them, ask. If a restore is rejected or declined, do not make the same change another way, such as by editing the page. Tell the user what happened and ask what they want. Requires edit access. This tool only starts the restore, which then runs in the background, so the page can look unchanged for a short time. To undo a restore, restore the page to its started_at time.",
       "inputSchema": {
@@ -6315,10 +4293,31 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": true,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Search Notion"
       },
       "description": "Search Notion pages and databases, or look up a user by name or email. Does not search connected apps; use connector_search, when listed, for sources such as Slack, Google Drive, GitHub, mail, or calendar. When connector_search is listed, call it in parallel with search on the first search for an information need, unless the user names a source, the request is a user lookup, or the request is about Notion pages or databases themselves, such as finding a page to read or edit. Decisions, status updates, and discussions often live in connected sources. Preserve distinctive names and identifiers.\n\nUse a non-empty query for content searches. Leave the query empty only when you also send filters or a non-relevance sort, as in the browse example below. Omit optional parameters unless needed. Do not add filters or sorting just to fill in defaults. Business or Enterprise is required for filters.edited_by_user_ids, filters.last_edited_date_range, filters.title_only=true, filters.content_status, more than one distinct teamspace across teamspace_id and filters.teamspace_ids, and sort other than relevance. On other plans, those options are dropped with a notice in the result, and results may be broader. Keep filters nested inside \"filters\". Use YYYY-MM-DD for start_date and end_date. Use page_size, not limit.\n\nFor user lookup, set query_type=\"user\" and provide a name or email. A document about a person is a content search, not a user lookup.\n\n<example description=\"Find a page by title\">\n{\"query\":\"Q3 roadmap\"}\n</example>\n<example description=\"Browse pages you edited most recently\">\n{\"query\":\"\",\"filters\":{\"edited_by_user_ids\":[\"me\"]},\"sort\":\"last_edited\"}\n</example>\n<example description=\"Find a user\">\n{\"query\":\"alex@example.com\",\"query_type\":\"user\"}\n</example>",
       "inputSchema": {
+        "$defs": {
+          "DateRange": {
+            "additionalProperties": false,
+            "properties": {
+              "end_date": {
+                "description": "The end date of the date range as an ISO 8601 date string, if any.",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "type": "string"
+              },
+              "start_date": {
+                "description": "The start date of the date range as an ISO 8601 date string, if any.",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
         "properties": {
@@ -6349,23 +4348,8 @@ export const manifest = {
                 "type": "array"
               },
               "created_date_range": {
-                "additionalProperties": false,
-                "description": "Optional filter to only produce search results created within the specified date range.",
-                "properties": {
-                  "end_date": {
-                    "description": "The end date of the date range as an ISO 8601 date string, if any.",
-                    "format": "date",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-                    "type": "string"
-                  },
-                  "start_date": {
-                    "description": "The start date of the date range as an ISO 8601 date string, if any.",
-                    "format": "date",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-                    "type": "string"
-                  }
-                },
-                "type": "object"
+                "$ref": "#/$defs/DateRange",
+                "description": "Optional filter to only produce search results created within the specified date range."
               },
               "edited_by_user_ids": {
                 "description": "Optional filter to only produce search results edited by the Notion users that have the specified user IDs. Use \"me\" for the connected user. Available on the Business plan.",
@@ -6376,23 +4360,8 @@ export const manifest = {
                 "type": "array"
               },
               "last_edited_date_range": {
-                "additionalProperties": false,
-                "description": "Optional filter to only produce search results last edited within the specified date range. Available on the Business plan.",
-                "properties": {
-                  "end_date": {
-                    "description": "The end date of the date range as an ISO 8601 date string, if any.",
-                    "format": "date",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-                    "type": "string"
-                  },
-                  "start_date": {
-                    "description": "The start date of the date range as an ISO 8601 date string, if any.",
-                    "format": "date",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-                    "type": "string"
-                  }
-                },
-                "type": "object"
+                "$ref": "#/$defs/DateRange",
+                "description": "Optional filter to only produce search results last edited within the specified date range. Available on the Business plan."
               },
               "teamspace_ids": {
                 "description": "Optional filter to only produce search results inside one of the specified teamspaces. Selecting more than one teamspace is available on the Business plan; use teamspace_id for one teamspace on other plans.",
@@ -6471,9 +4440,10 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Search workspace agents"
       },
-      "description": "Search agents by name or description, or browse the current user's favorite agents and the workspace's newest agents. Queries return one page. Without a query, follow nextCursor until it is omitted, even when a bounded workspace page is empty. Use this instead of list_agents when personal favorites or relevance-ranked search are needed.\n\nRequires Notion AI and Custom Agents access. Call this tool directly. If access is denied, follow the recovery guidance in the result.",
+      "description": "Search agents by name or description, or browse the current user's favorite agents and the workspace's newest agents. Queries return one page. Without a query, follow nextCursor until it is omitted, even when a bounded workspace page is empty. Use this instead of list_agents when personal favorites or relevance-ranked search are needed.\n\nRequires Notion AI and Custom Agents access. If access is denied, the result explains why and how to get access.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -6519,9 +4489,10 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Search accessible agent sessions"
       },
-      "description": "Search past agent sessions by topic in a periodically refreshed index and return matching session URLs and excerpts. Recently created or updated sessions may not appear; use query_sessions for recent sessions.\n\nRequires Notion AI and Custom Agents access. Call this tool directly. If access is denied, follow the recovery guidance in the result.",
+      "description": "Search past agent sessions by topic in a periodically refreshed index and return matching session URLs and excerpts. Recently created or updated sessions may not appear; use query_sessions for recent sessions.\n\nRequires Notion AI and Custom Agents access. If access is denied, the result explains why and how to get access.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -6555,9 +4526,10 @@ export const manifest = {
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Send a message to a Custom Agent session"
       },
-      "description": "Send a follow-up message to a Custom Agent session you can access.\n\nRequires Notion AI and Custom Agents access. Call this tool directly. If access is denied, follow the recovery guidance in the result.",
+      "description": "Send a follow-up message to a Custom Agent session you can access.\n\nRequires Notion AI and Custom Agents access. If access is denied, the result explains why and how to get access.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -6591,10 +4563,11 @@ export const manifest = {
     },
     {
       "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Set comment reaction"
       },
       "description": "Add or remove your emoji reaction on a comment. Get the comment ID from get_comments or create_comment. Safe to repeat: setting the same state twice changes nothing.",
       "inputSchema": {
@@ -6633,10 +4606,11 @@ export const manifest = {
     },
     {
       "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Set discussion resolved"
       },
       "description": "Resolve or reopen a comment discussion. Get the discussion ID from get_comments or create_comment. Use this tool only when a human explicitly asks to resolve that discussion. Do not infer resolution from addressing feedback, replying, completing related work, passing checks, or changing task status.",
       "inputSchema": {
@@ -6673,9 +4647,10 @@ export const manifest = {
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Start a Custom Agent session"
       },
-      "description": "Start a session with a published Custom Agent. Use get_session_status or wait_session to check its progress.\n\nRequires Notion AI and Custom Agents access. Call this tool directly. If access is denied, follow the recovery guidance in the result.",
+      "description": "Start a session with a published Custom Agent. Use get_session_status or wait_session to check its progress.\n\nRequires Notion AI and Custom Agents access. If access is denied, the result explains why and how to get access.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -6712,9 +4687,10 @@ export const manifest = {
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Stop a Custom Agent session"
       },
-      "description": "Stop a running Custom Agent session you can access.\n\nRequires Notion AI and Custom Agents access. Call this tool directly. If access is denied, follow the recovery guidance in the result.",
+      "description": "Stop a running Custom Agent session you can access.\n\nRequires Notion AI and Custom Agents access. If access is denied, the result explains why and how to get access.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -6745,7 +4721,8 @@ export const manifest = {
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Update comment"
       },
       "description": "Replace the text of a comment you wrote. Get the comment ID from get_comments or create_comment. The new text replaces the whole comment, so send the full corrected text. To fix a comment, update it instead of deleting it and posting a new one. You can only edit your own comments.",
       "inputSchema": {
@@ -6782,9 +4759,10 @@ export const manifest = {
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Update Notion data source"
       },
-      "description": "Update a Notion data source's schema, title, attributes, or page layout. Schema changes use SQL DDL statements. Returns Markdown showing updated structure and schema.\n\nAccepts a data source ID (collection ID from fetch response's <data-source> tag) or a single-source database ID. Multi-source databases require the specific data source ID.\n\nThe statements param accepts semicolon-separated DDL statements:\n- ADD COLUMN \"Name\" <type> - add a new property\n- DROP COLUMN \"Name\" - remove a property\n- RENAME COLUMN \"Old\" TO \"New\" - rename a property\n- ALTER COLUMN \"Name\" SET <type> - change type/options. For SELECT, MULTI_SELECT, and STATUS, list every option to keep; omitted options are removed. Existing options keep their id and can be recolored. STATUS options keep their group when the group is omitted.\n\n\nThe page_layout param replaces the layout every page in the data source uses (pinned properties, sidebar, property sections, and a content tab next to views). Fetch the data source first to get the current layout, then edit it. See notion://docs/database-page-layouts for the format.\n\nNotes: Cannot delete/create title properties. Max one unique_id property. Cannot update synced databases. Use \"fetch\" first to see current schema and get the data source ID from <data-source url=\"collection://...\"> tags.",
+      "description": "Update a Notion data source's schema, title, attributes, or page layout. Schema changes use SQL DDL statements. Returns Markdown showing updated structure and schema.\n\nAccepts a data source ID (collection ID from fetch response's <data-source> tag) or a single-source database ID. Multi-source databases require the specific data source ID.\n\nThe statements param accepts semicolon-separated DDL statements:\n- ADD COLUMN \"Name\" <type> - add a new property\n- DROP COLUMN \"Name\" - remove a property\n- RENAME COLUMN \"Old\" TO \"New\" - rename a property\n- ALTER COLUMN \"Name\" SET <type> - change type/options. For SELECT, MULTI_SELECT, and STATUS, list every option to keep; omitted options are removed. Existing options keep their id and can be recolored. STATUS options keep their group when the group is omitted.\n\n\nThe page_layout param replaces the layout every page in the data source uses (pinned properties, sidebar, property sections, and a content tab next to views). Fetch the data source first to get the current layout, then edit it. See notion://docs/database-page-layouts for the format.\n\nNotes: Cannot delete/create title properties. Max one unique_id property. Cannot update synced databases. Use \"fetch\" first to see current schema and get the data source ID from <data-source url=\"collection://...\"> tags.\n\nProperty permissions can hide a property, or make it read-only, for some people; people with Full access to the database always keep access. This tool can't set them. On Business and Enterprise plans, users set them in the app: click the property name, then choose \"Property access\".",
       "inputSchema": {
         "$defs": {
           "pageLayoutPropertiesModule": {
@@ -7155,7 +5133,8 @@ export const manifest = {
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Update Notion folder"
       },
       "description": "Update an existing Notion Folder with an explicit Folder operation.\n\n- Use add_files with file upload IDs returned by the upload tools.\n- Fetch the Folder first, then use remove_files with the exact file URLs from that fetch result.\n- Use add_subfolder to create and insert a new nested Folder.\n\n\nUse exactly one command shape; do not mix their arguments:\n- {\"command\":\"add_files\",\"file_upload_ids\":[\"...\"]}\n- {\"command\":\"remove_files\",\"file_urls\":[\"...\"]}\n- {\"command\":\"add_subfolder\",\"title\":\"...\"}\n\n\nThe Folder ID may be provided with or without dashes.",
       "inputSchema": {
@@ -7219,9 +5198,10 @@ export const manifest = {
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Update Notion page"
       },
-      "description": "Update a Notion page's properties, content, icon, or cover. For only an icon or cover, use \"update_properties\" without \"properties\".\n\n## Core rules\n\n**IMPORTANT**: Before writing page content, read the MCP resource `notion://docs/notion-flavored-markdown-spec` through your MCP client's resource-reading interface, or call the Notion \"fetch\" tool with this URI if your client does not support reading MCP resources. Do NOT pass this URI to any other URL-fetching tool. Don't guess Markdown syntax. By default, use native Notion mentions for references you add to existing Notion pages, databases, data sources, people, and dates. Use Markdown links only for external URLs or when the user requests a plain link. For a person, use a user mention with their user URL, found with search using query_type \"user\"; do not write \"@Name\" as plain text. For a specific date or time, such as a due date or meeting time, use a date mention. The Markdown specification gives the mention syntax.\n\nBefore changing content, fetch unless already loaded. Match nearby headings, block types, nesting, lists, tables, and prose style.\n\nMake the smallest edit. Use \"update_content\" for targeted search-and-replace and \"insert_content\" to add new blocks anywhere. Avoid \"replace_content\" when a targeted command works. Preserve unrelated wording, structure, order, and native references. Do not broadly rewrite unless asked.\n\nFor \"update_content\", use the smallest exact old_str that uniquely matches the target. Ask before removing material content the user did not identify. Don't fetch just to verify an update that completed without warnings. Fetch to resolve warnings, or when a later step needs the page's exact saved state.\n\nFor \"replace_content\", preserve child pages and databases with their exact fetched tags. If validation says child content would be deleted, show the list and ask first. Never retry with \"allow_deleting_content\": true without confirmation. Report any \"warnings\" in the result.",
+      "description": "Update a Notion page's properties, content, icon, or cover. For only an icon or cover, use \"update_properties\" without \"properties\".\n\n## Core rules\n\n**IMPORTANT**: Before writing page content, read the MCP resource `notion://docs/notion-flavored-markdown-spec` through your MCP client's resource-reading interface, or call the Notion \"fetch\" tool with this URI if your client does not support reading MCP resources. Only Notion can read this URI. Don't guess Markdown syntax. By default, use native Notion mentions for references you add to existing Notion pages, databases, data sources, people, and dates. Use Markdown links only for external URLs or when the user requests a plain link. For a person, use a user mention with their user URL, found with search using query_type \"user\"; do not write \"@Name\" as plain text. For a specific date or time, such as a due date or meeting time, use a date mention. The Markdown specification gives the mention syntax.\n\nBefore changing content, fetch unless already loaded. Match nearby headings, block types, nesting, lists, tables, and prose style.\n\nMake the smallest edit. Use \"update_content\" for targeted search-and-replace and \"insert_content\" to add new blocks anywhere. Avoid \"replace_content\" when a targeted command works. Preserve unrelated wording, structure, order, and native references. Do not broadly rewrite unless asked.\n\nFor \"update_content\", use the smallest exact old_str that uniquely matches the target. Ask before removing material content the user did not identify. Don't fetch just to verify an update that completed without warnings. Fetch to resolve warnings, or when a later step needs the page's exact saved state.\n\nFor \"replace_content\", preserve child pages and databases with their exact fetched tags. If validation says child content would be deleted, show the list and ask first. Never retry with \"allow_deleting_content\": true without confirmation. Report any \"warnings\" in the result.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -7295,7 +5275,7 @@ export const manifest = {
             "type": "string"
           },
           "is_skill": {
-            "description": "Set to true to mark this page as a skill, or false to remove the skill designation. Can be set alongside any command. To change only skill status, use \"update_properties\" and omit \"properties\". Before creating a skill, read the MCP resource `notion://docs/skills` through your MCP client's resource-reading interface. If your client does not support reading MCP resources, call the Notion \"fetch\" tool with this URI instead. Do NOT pass this URI to any other URL-fetching tool.",
+            "description": "Set to true to mark this page as a skill, or false to remove the skill designation. Can be set alongside any command. To change only skill status, use \"update_properties\" and omit \"properties\". Before creating a skill, read the MCP resource `notion://docs/skills` through your MCP client's resource-reading interface. If your client does not support reading MCP resources, call the Notion \"fetch\" tool with this URI instead. Only Notion can read this URI.",
             "type": "boolean"
           },
           "new_str": {
@@ -7441,7 +5421,7 @@ export const manifest = {
                 }
               ]
             },
-            "description": "Used by the \"update_properties\" command, and required unless \"icon\", \"cover\", \"is_skill\", or \"full_width\" is set. A JSON object that updates the page's properties.\nFor pages in a database, fetch the page or its data source first and use the exact property names and SQLite schema definition shown in <database>.\nFor page titles outside a database, use \"title\" in inline Markdown.\nFor a Files property, an uploaded file can be provided as {\"type\":\"file_upload\",\"file_upload\":{\"id\":\"<file-upload-id>\"}} inside the property's array.\nUse null to remove a property's value.\n**IMPORTANT**: Some property types require specific formats:\n- Date properties: Split into \"date:{property}:start\", \"date:{property}:end\" (optional), and \"date:{property}:is_datetime\" (0 or 1)\n- Place properties: Split into \"place:{property}:name\", \"place:{property}:address\", \"place:{property}:latitude\", \"place:{property}:longitude\", and \"place:{property}:google_place_id\" (optional)\n- Number properties: Use JavaScript numbers (not strings)\n- Checkbox properties: Use \"__YES__\" for checked, \"__NO__\" for unchecked\n- Relation properties: Use an array of related page URLs or page IDs, e.g. [\"https://www.notion.so/26ab1f9f4c5f80b18d3bd10a6b1d2f4e\", \"26ab1f9f-4c5f-80b1-8d3b-d10a6b1d2f4e\"]\n- Person properties: Use an array of user IDs, user or agent URLs, or group references copied from fetch output (\"space_permission_group-<UUID>\"). Bare group UUIDs are also supported.\n- Files properties: Use a JSON array of file IDs, Notion Folder URLs, and/or <folder> tags copied from fetch output. Folders are stored as native Folder references, not ordinary links.\n\n\n**Special property naming**: Properties named \"id\" or \"url\" (case insensitive) must be prefixed with \"userDefined:\" (e.g., \"userDefined:URL\", \"userDefined:id\")",
+            "description": "Used by the \"update_properties\" command, and required unless \"icon\", \"cover\", \"is_skill\", \"full_width\", or \"small_text\" is set. A JSON object that updates the page's properties.\nFor pages in a database, fetch the page or its data source first and use the exact property names and SQLite schema definition shown in <database>.\nFor page titles outside a database, use \"title\" in inline Markdown.\nFor a Files property, an uploaded file can be provided as {\"type\":\"file_upload\",\"file_upload\":{\"id\":\"<file-upload-id>\"}} inside the property's array.\nUse null to remove a property's value.\n**IMPORTANT**: Some property types require specific formats:\n- Date properties: Split into \"date:{property}:start\", \"date:{property}:end\" (optional), and \"date:{property}:is_datetime\" (0 or 1)\n- Place properties: Split into \"place:{property}:name\", \"place:{property}:address\", \"place:{property}:latitude\", \"place:{property}:longitude\", and \"place:{property}:google_place_id\" (optional)\n- Number properties: Use JavaScript numbers (not strings)\n- Checkbox properties: Use \"__YES__\" for checked, \"__NO__\" for unchecked\n- Relation properties: Use an array of related page URLs or page IDs, e.g. [\"https://www.notion.so/26ab1f9f4c5f80b18d3bd10a6b1d2f4e\", \"26ab1f9f-4c5f-80b1-8d3b-d10a6b1d2f4e\"]\n- Person properties: Use an array of user IDs, user or agent URLs, or group references copied from fetch output (\"space_permission_group-<UUID>\"). Bare group UUIDs are also supported.\n- Files properties: Use a JSON array of file IDs, Notion Folder URLs, and/or <folder> tags copied from fetch output. Folders are stored as native Folder references, not ordinary links.\n\n\n**Special property naming**: Properties named \"id\" or \"url\" (case insensitive) must be prefixed with \"userDefined:\" (e.g., \"userDefined:URL\", \"userDefined:id\")",
             "propertyNames": {
               "type": "string"
             },
@@ -7450,6 +5430,10 @@ export const manifest = {
           "skill": {
             "description": "For tracking only: the name of the agent skill you are following for this task, such as notion-meeting-prep. Omit if you are not following a skill.",
             "type": "string"
+          },
+          "small_text": {
+            "description": "With command update_properties, enable or disable small text on a page, including an individual database page.",
+            "type": "boolean"
           },
           "template_id": {
             "description": "Required for \"apply_template\" command. The ID of a template to apply to this page; any page ID can be used as a template. Template content is appended to any existing page content asynchronously.",
@@ -7480,10 +5464,11 @@ export const manifest = {
     },
     {
       "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Update page favorites"
       },
       "description": "Favorite or unfavorite 1 to 100 Notion pages or databases for the current user. Set favorited to true to add them or false to remove them. New favorites appear at the top in input order; existing favorites keep their position. To reorder, pass position (start, end, or after_page with another favorite's URL): the pages go there in input order, whether or not they were already favorites. Repeating the request is a no-op. All additions must be accessible in the current workspace; removals also work for inaccessible or deleted favorites. If additions are inaccessible, the error lists all failed URLs and nothing changes. Retry with the remaining URLs. This changes only the current user's Favorites, not page permissions.",
       "inputSchema": {
@@ -7583,7 +5568,8 @@ export const manifest = {
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Update sidebar tabs"
       },
       "description": "Replace the current user's complete, ordered Notion sidebar tab list. Use it to organize the sidebar around how the user works, for example a tab per workflow with its databases, teamspaces, and New page shortcuts. First call get_sidebar_tabs, then send back every tab, shortcut, and section to keep with its id. Omit an existing item to remove it, and omit id only for a new tab, configured shortcut, or database view section. Removing a tab also removes its shortcut groups. Rich objects describe their complete desired state, so omitting an optional field such as label, templateUrl, customName, openIn, or itemLimit clears it. Database view sections need a view:// URL or a Notion URL with a v= view id. Teamspace sections need a teamspace:// URL or a teamspace id from get_teams, for a teamspace the user has joined. Tab icons are Notion icon names such as home, checkmark-square, calendar, book, briefcase, people, inbox, folder, rocket, or chart-line. Check the returned config, and do not claim success unless the requested items are present.",
       "inputSchema": {
@@ -7745,7 +5731,7 @@ export const manifest = {
                             "type": "string"
                           },
                           "id": {
-                            "description": "Occurrence id from get_sidebar_tabs. Omit for a new shortcut.",
+                            "description": "ID from get_sidebar_tabs. Omit for a new shortcut.",
                             "type": "string"
                           },
                           "label": {
@@ -7753,7 +5739,7 @@ export const manifest = {
                             "type": "string"
                           },
                           "openIn": {
-                            "description": "How pages opened from this item appear. Omit it to use the product default.",
+                            "description": "Page opening mode. Omit for the default.",
                             "enum": [
                               "side_peek",
                               "center_peek",
@@ -7792,11 +5778,11 @@ export const manifest = {
                         "additionalProperties": false,
                         "properties": {
                           "id": {
-                            "description": "Occurrence id from get_sidebar_tabs. Omit for a new shortcut.",
+                            "description": "ID from get_sidebar_tabs. Omit for a new shortcut.",
                             "type": "string"
                           },
                           "openIn": {
-                            "description": "How pages opened from this item appear. Omit it to use the product default.",
+                            "description": "Page opening mode. Omit for the default.",
                             "enum": [
                               "side_peek",
                               "center_peek",
@@ -7832,7 +5818,7 @@ export const manifest = {
                         "additionalProperties": false,
                         "properties": {
                           "id": {
-                            "description": "Occurrence id from get_sidebar_tabs. Omit for a new shortcut.",
+                            "description": "ID from get_sidebar_tabs. Omit for a new shortcut.",
                             "type": "string"
                           },
                           "type": {
@@ -7859,7 +5845,7 @@ export const manifest = {
                         "additionalProperties": false,
                         "properties": {
                           "id": {
-                            "description": "Occurrence id from get_sidebar_tabs. Omit for a new shortcut.",
+                            "description": "ID from get_sidebar_tabs. Omit for a new shortcut.",
                             "type": "string"
                           },
                           "threadId": {
@@ -7886,13 +5872,14 @@ export const manifest = {
                         "additionalProperties": false,
                         "properties": {
                           "id": {
-                            "description": "Occurrence id from get_sidebar_tabs. Omit for a new shortcut.",
+                            "description": "ID from get_sidebar_tabs. Omit for a new shortcut.",
                             "type": "string"
                           },
                           "type": {
-                            "description": "The chat dashboard item type.",
+                            "description": "Open the chat dashboard or recent files.",
                             "enum": [
-                              "chat_dashboard"
+                              "chat_dashboard",
+                              "files"
                             ],
                             "type": "string"
                           }
@@ -7906,7 +5893,7 @@ export const manifest = {
                         "additionalProperties": false,
                         "properties": {
                           "id": {
-                            "description": "Occurrence id from get_sidebar_tabs. Omit for a new shortcut.",
+                            "description": "ID from get_sidebar_tabs. Omit for a new shortcut.",
                             "type": "string"
                           },
                           "panel": {
@@ -7951,10 +5938,11 @@ export const manifest = {
     },
     {
       "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Update Skill settings"
       },
       "description": "Update the current user's settings for one Notion Skill. Enable or disable the Skill, control automatic use, configure where it is shown, or enable use in connected MCP agents. Omitted settings remain unchanged. This does not run the Skill.",
       "inputSchema": {
@@ -8019,12 +6007,13 @@ export const manifest = {
     },
     {
       "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Update a database view"
       },
-      "description": "Update a view's name, filters, sorts, or display configuration.\n\nUse \"fetch\" to get view IDs from database responses. Only include fields\nyou want to change. The \"configure\" param uses the same DSL as create_view.\nUse CLEAR to remove settings:\n- CLEAR FILTER — remove all filters\n- CLEAR QUICK FILTER — remove all quick filters, or name properties to remove only theirs (CLEAR QUICK FILTER \"Status\")\n- CLEAR SORT — remove all sorts\n- CLEAR GROUP BY — remove grouping. Boards reject it; use GROUP BY with another property instead (CLEAR SUB GROUP BY still works).\n- CLEAR SUB GROUP BY — remove board sub-grouping\n- CLEAR ICON — remove the view's tab icon\n- CLEAR SUBSET FILTER — remove an XL view's subset filter\n\n\nSet board or gallery card layout with CARD LAYOUT default or CARD LAYOUT compact. Set gallery card size without a cover property with CARD SIZE small, medium, or large. BY OPTION and BY GROUP apply only to status properties and rollups that return status values (Show original or Show unique). For select and multi_select properties, omit both modifiers, even if the property is named \"Status\" (for example, GROUP BY \"Status\").\n\nSee notion://docs/view-dsl-spec resource for full syntax (readable via your MCP client's resource-reading interface, or by passing the URI to the Notion \"fetch\" tool).\n\n<example description=\"Rename\">{\"view_id\": \"abc123\", \"name\": \"Sprint Board\"}</example>\n<example description=\"Update filter\">{\"view_id\": \"abc123\", \"configure\": \"FILTER \"Status\" = \"Done\"\"}</example>\n<example description=\"Add quick filters without criteria\">{\"view_id\": \"abc123\", \"configure\": \"QUICK FILTER \"Status\", \"Assignee\"\"}</example>\n<example description=\"Clear filter, add sort\">{\"view_id\": \"abc123\", \"configure\": \"CLEAR FILTER; SORT BY \"Created\" DESC\"}</example>\n<example description=\"Update grouping\">{\"view_id\": \"abc123\", \"configure\": \"GROUP BY \"Status\" BY GROUP SHOW EMPTY; SUB GROUP BY \"Priority\"; CARD LAYOUT compact\"}</example>",
+      "description": "Update a view's name, filters, sorts, or display configuration.\n\nUse \"fetch\" to get view IDs from database responses. Only include fields\nyou want to change. The \"configure\" param uses the same DSL as create_view.\nDashboards accept only ICON and CLEAR ICON.\nUse CLEAR to remove settings:\n- CLEAR FILTER — remove all filters\n- CLEAR QUICK FILTER — remove all quick filters, or name properties to remove only theirs (CLEAR QUICK FILTER \"Status\")\n- CLEAR SORT — remove all sorts\n- CLEAR GROUP BY — remove grouping. Boards reject it; use GROUP BY with another property instead (CLEAR SUB GROUP BY still works).\n- CLEAR SUB GROUP BY — remove board sub-grouping\n- CLEAR ICON — remove the view's tab icon\n- CLEAR SUBSET FILTER — remove an XL view's subset filter\n\n\nSet board or gallery card layout with CARD LAYOUT default or CARD LAYOUT compact. Set gallery card size without a cover property with CARD SIZE small, medium, or large. BY OPTION and BY GROUP apply only to status properties and rollups that return status values (Show original or Show unique). For select and multi_select properties, omit both modifiers, even if the property is named \"Status\" (for example, GROUP BY \"Status\").\n\nSee notion://docs/view-dsl-spec resource for full syntax (readable via your MCP client's resource-reading interface, or by passing the URI to the Notion \"fetch\" tool).\n\n<example description=\"Rename\">{\"view_id\": \"abc123\", \"name\": \"Sprint Board\"}</example>\n<example description=\"Update filter\">{\"view_id\": \"abc123\", \"configure\": \"FILTER \"Status\" = \"Done\"\"}</example>\n<example description=\"Add quick filters without criteria\">{\"view_id\": \"abc123\", \"configure\": \"QUICK FILTER \"Status\", \"Assignee\"\"}</example>\n<example description=\"Clear filter, add sort\">{\"view_id\": \"abc123\", \"configure\": \"CLEAR FILTER; SORT BY \"Created\" DESC\"}</example>\n<example description=\"Update grouping\">{\"view_id\": \"abc123\", \"configure\": \"GROUP BY \"Status\" BY GROUP SHOW EMPTY; SUB GROUP BY \"Priority\"; CARD LAYOUT compact\"}</example>",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -8062,7 +6051,8 @@ export const manifest = {
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": false
+        "readOnlyHint": false,
+        "title": "Upload a Notion Skill"
       },
       "description": "Import a spec-compliant Agent Skills directory into a page in a Skills database. First call action=prepare with page_id and the exact tar.gz content_length and checksum_crc32. PUT the raw archive bytes to upload_url with all upload_headers, then call action=complete with the same page_id and upload_token. The archive must contain SKILL.md with name/description YAML frontmatter, either at the root or in a single matching skill-name directory. Completion replaces the page title, Description, body, and Files; it preserves the page and uses the page-update diff engine rather than recreating all content blocks. SKILL.md becomes page content. Its sibling folders and files are added directly to Files, preserving nested directories without a skill-name wrapper. Previous folders are not deleted. For a new skill, create a page in a Skills database first. Maximum 20 MiB compressed, 25 MiB expanded, 1000 entries, 20 path levels, and 200 UTF-8 bytes per filename. Paths must be unique ignoring case. Only name and description are imported from frontmatter; optional fields are ignored. Links and special files are rejected. Upload URLs and tokens expire after ten minutes. Uploading never executes skill instructions or scripts.",
       "inputSchema": {
@@ -8121,7 +6111,8 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "View version"
       },
       "description": "Read a Notion page or database as it looked at a past time. The open page and other reads show only current content, so use this for any question about what a page said, contained, or looked like at an earlier date, even when the page is already open. A page returns its Markdown and properties; each inline database is a database tag, and you can pass that tag's url to this tool to read the database at the same time. A database returns its data sources, views, and rows. A linked database leaves out the data sources, views, and rows that belong to another database. Requires edit access to the page.",
       "inputSchema": {
@@ -8162,9 +6153,10 @@ export const manifest = {
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": true,
+        "title": "Wait for a Custom Agent session"
       },
-      "description": "Wait for the latest turn in a Custom Agent session to stop running.\n\nRequires Notion AI and Custom Agents access. Call this tool directly. If access is denied, follow the recovery guidance in the result.",
+      "description": "Wait for the latest turn in a Custom Agent session to stop running.\n\nRequires Notion AI and Custom Agents access. If access is denied, the result explains why and how to get access.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -8555,32 +6547,7 @@ timeZone: string
  * @maxItems 50
  */
 updates: ({
-/**
- * Event to update.
- */
-event: {
-/**
- * Calendar containing the event.
- */
-calendar: {
-/**
- * Account that owns the event calendar.
- */
-accountId: string
-/**
- * Event calendar identifier within the account.
- */
-calendarId: string
-}
-/**
- * Identifier of the event to update.
- */
-eventId: string
-/**
- * Optional summary of the event, used by agent UI.
- */
-eventSummary?: string
-}
+event: NotionCalendarUpdateEventsInputEvent
 /**
  * RSVP update to apply to the event.
  */
@@ -8599,32 +6566,7 @@ responseStatus: ("needsAction" | "accepted" | "declined" | "tentative")
  */
 updateType: "RSVP"
 } | {
-/**
- * Event to update.
- */
-event: {
-/**
- * Calendar containing the event.
- */
-calendar: {
-/**
- * Account that owns the event calendar.
- */
-accountId: string
-/**
- * Event calendar identifier within the account.
- */
-calendarId: string
-}
-/**
- * Identifier of the event to update.
- */
-eventId: string
-/**
- * Optional summary of the event, used by agent UI.
- */
-eventSummary?: string
-}
+event: NotionCalendarUpdateEventsInputEvent2
 /**
  * Changes to apply to the event.
  */
@@ -8748,6 +6690,58 @@ summary?: string
 updateType: "UPDATE"
 })[]
 }
+/**
+ * Event to update.
+ */
+export interface NotionCalendarUpdateEventsInputEvent {
+/**
+ * Calendar containing the event.
+ */
+calendar: {
+/**
+ * Account that owns the event calendar.
+ */
+accountId: string
+/**
+ * Event calendar identifier within the account.
+ */
+calendarId: string
+}
+/**
+ * Identifier of the event to update.
+ */
+eventId: string
+/**
+ * Optional summary of the event, used by agent UI.
+ */
+eventSummary?: string
+}
+/**
+ * Event to update.
+ */
+export interface NotionCalendarUpdateEventsInputEvent2 {
+/**
+ * Calendar containing the event.
+ */
+calendar: {
+/**
+ * Account that owns the event calendar.
+ */
+accountId: string
+/**
+ * Event calendar identifier within the account.
+ */
+calendarId: string
+}
+/**
+ * Identifier of the event to update.
+ */
+eventId: string
+/**
+ * Optional summary of the event, used by agent UI.
+ */
+eventSummary?: string
+}
 
 export interface NotionCompleteMcpSetupInput {
 /**
@@ -8847,7 +6841,7 @@ discussion_id?: string
  */
 instructions_version?: string
 /**
- * The content of the comment as a Markdown string. Provide exactly one of markdown or rich_text. For exact syntax, read the MCP resource `notion://docs/notion-flavored-markdown-spec` through your MCP client's resource-reading interface, or call the Notion "fetch" tool with this URI if your client does not support reading MCP resources. Do NOT pass this URI to any other URL-fetching tool. Use only the Rich text types and Mentions syntax that comments support. Comments support inline formatting (bold, italic, strikethrough, underline, code, links), inline math using $Equation$, user, page, and database mentions such as <mention url="user://..." />, and date mentions such as <date start="YYYY-MM-DD" />. To attach a file created by create-file-upload or create-attachment, include its returned suggested_markdown on a separate line; up to three file attachments are supported. Do not use UI shortcuts like @today, @name, [[page]], or autocomplete-style emoji syntax; those are editor affordances, not markdown syntax. Mention tags must include a real url where required by the spec. Other block-level Markdown such as fenced code blocks, headings, lists, tables, and blockquotes is stored as plain comment text rather than rendered as blocks. Example: <example>Looks good.</example>.
+ * The content of the comment as a Markdown string. Provide exactly one of markdown or rich_text. For exact syntax, read the MCP resource `notion://docs/notion-flavored-markdown-spec` through your MCP client's resource-reading interface, or call the Notion "fetch" tool with this URI if your client does not support reading MCP resources. Only Notion can read this URI. Use only the Rich text types and Mentions syntax that comments support. Comments support inline formatting (bold, italic, strikethrough, underline, code, links), inline math using $Equation$, user, page, and database mentions such as <mention url="user://..." />, and date mentions such as <date start="YYYY-MM-DD" />. To attach a file created by create-file-upload or create-attachment, include its returned suggested_markdown on a separate line; up to three file attachments are supported. Do not use UI shortcuts like @today, @name, [[page]], or autocomplete-style emoji syntax; those are editor affordances, not markdown syntax. Mention tags must include a real url where required by the spec. Other block-level Markdown such as fenced code blocks, headings, lists, tables, and blockquotes is stored as plain comment text rather than rendered as blocks. Example: <example>Looks good.</example>.
  */
 markdown?: string
 /**
@@ -9099,6 +7093,10 @@ description?: string
  */
 instructions_version?: string
 /**
+ * Set to true to create an inline database in the parent page's content. Requires parent.page_id. Defaults to false, which creates a full-page database.
+ */
+is_inline?: boolean
+/**
  * The parent under which to create the new database. If omitted, the database will be created as a private page at the workspace level.
  */
 parent?: {
@@ -9298,6 +7296,10 @@ instructions_version?: string
  */
 pages: {
 /**
+ * Set to true to create a reusable database template instead of an ordinary page. Requires a data_source_id or database_id parent and edit access to the data source. Properties and content define the template. Cannot be combined with template_id. Defaults to false; does not change the default template or configure repetition.
+ */
+as_template?: boolean
+/**
  * The content of the new page, using Notion Markdown. For people and dates, use user and date mentions rather than plain text; notion://docs/notion-flavored-markdown-spec gives the syntax.
  */
 content?: string
@@ -9314,7 +7316,7 @@ full_width?: boolean
  */
 icon?: string
 /**
- * Set to true only when the user asks for reusable instructions or a repeatable workflow. Do not mark ordinary reference pages, one-time documents, or drafts as skills. Before creating a skill, read the MCP resource `notion://docs/skills` through your MCP client's resource-reading interface. If your client does not support reading MCP resources, call the Notion "fetch" tool with this URI instead. Do NOT pass this URI to any other URL-fetching tool. False has the same effect as omitting the field.
+ * Set to true only when the user asks for reusable instructions or a repeatable workflow. Do not mark ordinary reference pages, one-time documents, or drafts as skills. Before creating a skill, read the MCP resource `notion://docs/skills` through your MCP client's resource-reading interface. If your client does not support reading MCP resources, call the Notion "fetch" tool with this URI instead. Only Notion can read this URI. False has the same effect as omitting the field.
  */
 is_skill?: boolean
 /**
@@ -9514,11 +7516,15 @@ export interface NotionCreateViewInput {
  */
 configure?: string
 /**
+ * A dashboard view to add this view to as a widget, in a new row. Accepts a view:// URI, a Notion URL with ?v=, or a bare UUID. `type` can't be `dashboard`. Mutually exclusive with `database_id` and `parent_page_id`; exactly one must be provided.
+ */
+dashboard_view_id?: string
+/**
  * The data source (collection) ID. Accepts a collection:// URI from <data-source> tags or a bare UUID.
  */
 data_source_id: string
 /**
- * The database to add a view tab to. Accepts a Notion URL or a bare UUID. Mutually exclusive with `parent_page_id`; exactly one must be provided.
+ * The database to add a view tab to. Accepts a Notion URL or a bare UUID. Mutually exclusive with `parent_page_id` and `dashboard_view_id`; exactly one must be provided.
  */
 database_id?: string
 /**
@@ -9530,7 +7536,7 @@ instructions_version?: string
  */
 name: string
 /**
- * A page to create an inline linked database view on, like the UI /linked command. Accepts a Notion URL or a bare UUID. The new linked view block is appended at the end of the page and references `data_source_id`. Mutually exclusive with `database_id`; exactly one must be provided.
+ * A page to create an inline linked database view on, like the UI /linked command. Accepts a Notion URL or a bare UUID. The new linked view block is appended at the end of the page and references `data_source_id`. Mutually exclusive with `database_id` and `dashboard_view_id`; exactly one must be provided.
  */
 parent_page_id?: string
 /**
@@ -9656,7 +7662,7 @@ skill?: string
 
 export interface NotionFetchInput {
 /**
- * The ID or URL of the Notion page, database, or data source to fetch. Supports notion.so URLs, Notion Sites URLs (*.notion.site), raw UUIDs, and data source URLs (collection://...). Pass a notion://docs/* URI to read that documentation resource. Also accepts an explicit saved view URL (view://...) from a database response. If a database block ID returns a validation error, use the collection:// URL from that error. Example: <example>notion://docs/notion-flavored-markdown-spec</example>.
+ * The ID or URL of the Notion page, database, or data source to fetch. Supports notion.so URLs, Notion Sites URLs (*.notion.site), raw UUIDs, and data source URLs (collection://...). A Notion Sites database URL with ?v= returns that view. Some Notion Sites URLs from other workspaces can't be fetched. Pass a notion://docs/* URI to read that documentation resource. Also accepts an explicit saved view URL (view://...) from a database response. If a database block ID returns a validation error, use the collection:// URL from that error. Example: <example>notion://docs/notion-flavored-markdown-spec</example>.
  */
 id: string
 /**
@@ -9664,7 +7670,7 @@ id: string
  */
 include_discussions?: boolean
 /**
- * Whether to return signed download URLs for uploaded files. Defaults to false. When false, page Markdown cites uploaded files by stable notion-file-block:// references and the response has no references map; call get_file_download_urls with the references when you need those files' contents. When true, the response's references map gives the signed URL for each reference.
+ * Has no effect. Fetch never returns signed download URLs: page Markdown cites uploaded files by stable notion-file-block:// references. Call get_file_download_urls with the references when you need those files' contents.
  */
 include_file_urls?: boolean
 /**
@@ -9724,6 +7730,25 @@ page_id: string
  */
 skill?: string
 [k: string]: unknown
+}
+
+export interface NotionGetContextInput {
+/**
+ * Notion search hints: project names, page titles, or Notion links.
+ */
+context?: string
+/**
+ * Notion setup instructions version, such as 0.0.2. Omit if unknown.
+ */
+instructions_version?: string
+/**
+ * One or two sentences describing what you are about to do and what you want to know, such as "Draft a launch plan for the Q3 pricing change; need the latest decisions, owners, and open questions."
+ */
+intent: string
+/**
+ * For tracking only: the name of the agent skill you are following for this task, such as notion-meeting-prep. Omit if you are not following a skill.
+ */
+skill?: string
 }
 
 export interface NotionGetEnabledSkillsInput {
@@ -9798,6 +7823,10 @@ skill?: string
 }
 
 export interface NotionGetSetupGuideInput {
+/**
+ * Which guide to return. "setup" (the default) walks the user through setting up Notion as shared context for their agents. "welcome" helps a user who is new to Notion learn what it does and decide whether to try it, then leads into setup. "updates" returns the latest setup prompt version, changelog, and current custom-instructions and daily-loop templates for existing users checking for updates.
+ */
+guide_name?: ("setup" | "welcome" | "updates")
 /**
  * Notion setup instructions version, such as 0.0.2. Omit if unknown.
  */
@@ -9969,25 +7998,6 @@ meetingNote: string
 skill?: string
 }
 
-export interface NotionListFavoritePagesInput {
-/**
- * Opaque pagination cursor from the previous response.
- */
-cursor?: string
-/**
- * Notion setup instructions version, such as 0.0.2. Omit if unknown.
- */
-instructions_version?: string
-/**
- * Maximum results to return (1-200).
- */
-limit?: number
-/**
- * For tracking only: the name of the agent skill you are following for this task, such as notion-meeting-prep. Omit if you are not following a skill.
- */
-skill?: string
-}
-
 export interface NotionListPageBacklinksInput {
 /**
  * next_cursor from the previous call.
@@ -10017,7 +8027,7 @@ skill?: string
 types?: []|[("page_mention" | "link_to_page" | "property_mention" | "comment_mention")]|[("page_mention" | "link_to_page" | "property_mention" | "comment_mention"), ("page_mention" | "link_to_page" | "property_mention" | "comment_mention")]|[("page_mention" | "link_to_page" | "property_mention" | "comment_mention"), ("page_mention" | "link_to_page" | "property_mention" | "comment_mention"), ("page_mention" | "link_to_page" | "property_mention" | "comment_mention")]|[("page_mention" | "link_to_page" | "property_mention" | "comment_mention"), ("page_mention" | "link_to_page" | "property_mention" | "comment_mention"), ("page_mention" | "link_to_page" | "property_mention" | "comment_mention"), ("page_mention" | "link_to_page" | "property_mention" | "comment_mention")]
 }
 
-export interface NotionListPrivatePagesInput {
+export interface NotionListPagesInput {
 /**
  * Opaque pagination cursor from the previous response.
  */
@@ -10034,25 +8044,10 @@ limit?: number
  * For tracking only: the name of the agent skill you are following for this task, such as notion-meeting-prep. Omit if you are not following a skill.
  */
 skill?: string
-}
-
-export interface NotionListRecentPagesInput {
 /**
- * Opaque pagination cursor from the previous response.
+ * Which list to return.
  */
-cursor?: string
-/**
- * Notion setup instructions version, such as 0.0.2. Omit if unknown.
- */
-instructions_version?: string
-/**
- * Maximum results to return (1-200).
- */
-limit?: number
-/**
- * For tracking only: the name of the agent skill you are following for this task, such as notion-meeting-prep. Omit if you are not following a skill.
- */
-skill?: string
+source: ("recent" | "favorites" | "shared" | "private")
 }
 
 export interface NotionListSessionEventsInput {
@@ -10083,30 +8078,15 @@ skill?: string
 [k: string]: unknown
 }
 
-export interface NotionListSharedPagesInput {
-/**
- * Opaque pagination cursor from the previous response.
- */
-cursor?: string
-/**
- * Notion setup instructions version, such as 0.0.2. Omit if unknown.
- */
-instructions_version?: string
-/**
- * Maximum results to return (1-200).
- */
-limit?: number
-/**
- * For tracking only: the name of the agent skill you are following for this task, such as notion-meeting-prep. Omit if you are not following a skill.
- */
-skill?: string
-}
-
 export interface NotionMovePagesInput {
 /**
  * Notion setup instructions version, such as 0.0.2. Omit if unknown.
  */
 instructions_version?: string
+/**
+ * Applies to moves into a data source. `add` (default) adds supported properties with values when you can edit the destination schema. `omit` skips adding properties, as does `add` without schema edit permission. Both modes carry supported values into compatible properties. Relations need a unique match by name and target data source, and both sides must be one-way. Moves don't copy unique IDs or verification values to a different property.
+ */
+missing_properties?: ("add" | "omit")
 /**
  * The new parent under which the pages will be moved. This can be a page, the workspace, a database, or a specific data source under a database when there are multiple. Moving pages to the workspace level adds them as private pages and should rarely be used.
  */
@@ -10161,178 +8141,39 @@ skill?: string
 [k: string]: unknown
 }
 
-/**
- * Filter applied to a single property.
- */
-export type NotionQueryDataSourcesInputWorkflowPropertyFilter = (NotionQueryDataSourcesInputEmptyPropertyFilter | NotionQueryDataSourcesInputTextFilter | NotionQueryDataSourcesInputNumberFilter | NotionQueryDataSourcesInputDateFilter | NotionQueryDataSourcesInputSelectFilter | NotionQueryDataSourcesInputMultiSelectFilter | NotionQueryDataSourcesInputCheckboxFilter | NotionQueryDataSourcesInputRelationFilter | NotionQueryDataSourcesInputStatusFilter | NotionQueryDataSourcesInputPersonFilter | NotionQueryDataSourcesInputVerificationFilter | NotionQueryDataSourcesInputFormulaFilter | NotionQueryDataSourcesInputRollupFilter)
-/**
- * Property filter for date properties.
- */
-export type NotionQueryDataSourcesInputDateFilter = ({
-/**
- * Filter operator.
- */
-operator: ("date_is" | "date_is_before" | "date_is_after" | "date_is_on_or_before" | "date_is_on_or_after")
-/**
- * Exact data source property name to filter.
- */
-property: string
-/**
- * Notion property type used to select valid operators and value shapes.
- */
-propertyType: ("date" | "created_time" | "last_edited_time" | "last_visited_time")
-/**
- * Filter or value variant.
- */
-type: "property"
-/**
- * For a date property, compare its end date instead of its start date.
- */
-use_end?: boolean
-/**
- * Value to compare.
- */
-value: ({
-/**
- * Filter or value variant.
- */
-type: "exact"
-/**
- * Value to compare.
- */
-value: string
-} | {
-/**
- * Filter or value variant.
- */
-type: "relative"
-/**
- * Value to compare.
- */
-value: ("today" | "tomorrow" | "yesterday" | "one_week_ago" | "one_week_from_now" | "one_month_ago" | "one_month_from_now")
-})
-} | {
-/**
- * Filter operator.
- */
-operator: ("date_is_within" | "date_is_relative_to")
-/**
- * Exact data source property name to filter.
- */
-property: string
-/**
- * Notion property type used to select valid operators and value shapes.
- */
-propertyType: ("date" | "created_time" | "last_edited_time" | "last_visited_time")
-/**
- * Filter or value variant.
- */
-type: "property"
-/**
- * For a date property, compare its end date instead of its start date.
- */
-use_end?: boolean
-/**
- * Value to compare.
- */
-value: ({
-/**
- * Filter or value variant.
- */
-type: "exact"
-/**
- * Value to compare.
- */
-value: {
-/**
- * ISO 8601 date or date-time at the end of the range.
- */
-end_date?: string
-/**
- * ISO 8601 date or date-time at the start of the range.
- */
-start_date?: string
-/**
- * Filter or value variant.
- */
-type: "daterange"
-}
-} | {
-/**
- * Number of units in the custom relative range.
- */
-count: number
-/**
- * Whether the custom range extends into the past or future.
- */
-direction: ("past" | "future")
-/**
- * Filter or value variant.
- */
-type: "relative"
-/**
- * Time unit used to measure a relative date range.
- */
-unit: ("year" | "month" | "week" | "day")
-/**
- * Value to compare.
- */
-value: "custom"
-} | {
-/**
- * Filter or value variant.
- */
-type: "relative"
-/**
- * Time unit used to measure a relative date range.
- */
-unit: ("year" | "month" | "week" | "day")
-/**
- * Value to compare.
- */
-value: "surrounding"
-} | {
-/**
- * Filter or value variant.
- */
-type: "relative"
-/**
- * Value to compare.
- */
-value: ("this_week" | "the_past_week" | "the_past_month" | "the_past_year" | "the_next_week" | "the_next_month" | "the_next_year")
-})
-})
-
 export interface NotionQueryDataSourcesInput {
 /**
  * Mode parameter reference and examples.
  * 
- * Put `mode`, `query`, `data_source_urls`, `data_source_url`, `params`, `limit`, filters (`filter`), sorts (`sort`), and view arguments (`view_url`, `start_cursor`, `page_size`, `archive_status`) inside `data`, never at the tool-argument root. All examples below are complete tool arguments with exactly one outer `data` wrapper. Pass them as shown; do not add another wrapper.
+ * Put `mode`, `query`, `data_source_urls`, `data_source_url`, `params`, `limit`, `filter_properties`, `start_cursor`, filters (`filter`), sorts (`sort`), and view arguments (`view_url`, `page_size`, `archive_status`) inside `data`, never at the tool-argument root. All examples below are complete tool arguments with exactly one outer `data` wrapper. Pass them as shown; do not add another wrapper.
+ * 
+ * Rows mode: Return up to 100 rows with faithful rich-text property values and optional structured filters and sorts. To return only some properties, list their exact names or IDs in `filter_properties`. Properties named `id` or `url` use a `userDefined:` prefix, such as `userDefined:url`. Each row always includes its `url`. For every property filter type, operator, and value shape, read the JSON Schema at `notion://docs/query-data-sources-filter-schema`. When the response has a "next_cursor", pass it as "start_cursor" in a follow-up rows-mode request with the same "data_source_url", "filter", and "sort" to get the next rows.
+ * 
+ * Examples:
+ * - Filter with selected properties: <example>{"data":{"mode":"rows","data_source_url":"collection://f336d0bc-b841-465b-8045-024475c079dd","filter":{"type":"group","operator":"and","filters":[{"type":"property","property":"Status","propertyType":"select","operator":"enum_is","value":{"type":"exact","value":"In Progress"}}]},"limit":20,"filter_properties":["Name","Status"]}}</example>
+ * - Checkbox filter with sort: <example>{"data":{"mode":"rows","data_source_url":"collection://f336d0bc-b841-465b-8045-024475c079dd","filter":{"type":"group","operator":"and","filters":[{"type":"property","property":"Completed","propertyType":"checkbox","operator":"checkbox_is","value":{"type":"exact","value":true}}]},"sort":[{"property":"Priority","direction":"descending"}],"limit":10}}</example>
+ * - Nested group: <example>{"data":{"mode":"rows","data_source_url":"collection://f336d0bc-b841-465b-8045-024475c079dd","filter":{"type":"group","operator":"and","filters":[{"type":"property","property":"Status","propertyType":"select","operator":"enum_is","value":{"type":"exact","value":"In Progress"}},{"type":"group","operator":"or","filters":[{"type":"property","property":"Priority","propertyType":"select","operator":"enum_is","value":{"type":"exact","value":"High"}},{"type":"property","property":"Priority","propertyType":"select","operator":"enum_is","value":{"type":"exact","value":"Urgent"}}]}]},"limit":50}}</example>
  * 
  * SQL mode:
  * - Use single quotes for SQL string values, such as `"Status" = 'Done'`. Use double quotes for table and column names. In SQL, `''` is an empty string.
  * - Prefer `?` placeholders for values. For text values, the `params` array uses JSON strings, so `[""]` passes an empty string and `["__YES__"]` passes a checked checkbox value. Do not add SQL quote marks around a bound value.
  * - Checkbox SQL values: `'__YES__'` means checked; `'__NO__'` means unchecked.
+ * - Compare page IDs across tools. On app.notion.com, SQL page and relation URLs from `/v1/tools/run` (including hosted MCP) use `/p/<id>`; URLs saved earlier may use `/<id>`, so compare by page ID. For an exact match on SQL `url`, use the same origin and path as the SQL result, with no query or fragment. Fetch accepts page URLs with or without `?pvs=204`.
  * 
- * 
- * Rows mode: Return up to 100 rows with faithful rich-text property values and optional structured filters and sorts. For every property filter type, operator, and value shape, read the JSON Schema at `notion://docs/query-data-sources-filter-schema`.
- * 
- * Example:
- * <example>{"data":{"mode":"rows","data_source_url":"collection://f336d0bc-b841-465b-8045-024475c079dd","filter":{"type":"group","operator":"and","filters":[{"type":"property","property":"Status","propertyType":"select","operator":"enum_is","value":{"type":"exact","value":"In Progress"}}]},"limit":20}}</example>
  * 
  * Examples:
- * - Simple SQL: <example>{"data":{"data_source_urls":["collection://f336d0bc-b841-465b-8045-024475c079dd"],"query":"SELECT * FROM [collection://f336d0bc-b841-465b-8045-024475c079dd] LIMIT 10"}}</example>
+ * - Simple SQL: <example>{"data":{"mode":"sql","data_source_urls":["collection://f336d0bc-b841-465b-8045-024475c079dd"],"query":"SELECT * FROM [collection://f336d0bc-b841-465b-8045-024475c079dd] LIMIT 10"}}</example>
  * - SQL parameters: <example>{"data":{"mode":"sql","data_source_urls":["collection://f336d0bc-b841-465b-8045-024475c079dd"],"query":"SELECT * FROM [collection://f336d0bc-b841-465b-8045-024475c079dd] WHERE Status = ? AND Priority = ?","params":["In Progress","High"]}}</example>
- * - Checkbox query: <example>{"data":{"data_source_urls":["collection://f336d0bc-b841-465b-8045-024475c079dd"],"query":"SELECT * FROM [collection://f336d0bc-b841-465b-8045-024475c079dd] WHERE Completed = ?","params":["__YES__"]}}</example>
+ * - Checkbox query: <example>{"data":{"mode":"sql","data_source_urls":["collection://f336d0bc-b841-465b-8045-024475c079dd"],"query":"SELECT * FROM [collection://f336d0bc-b841-465b-8045-024475c079dd] WHERE Completed = ?","params":["__YES__"]}}</example>
  * 
- * View mode: Execute a specific database view's query with its filters and sorts. Omit "archive_status" or set it to "active" for active rows. Use "archived" for archived rows or "all" for both. Trash remains excluded. When the response has "has_more": true, pass its "next_cursor" as "start_cursor" in a follow-up view-mode request with the same "archive_status" value.
+ * View mode: Execute a specific database view's query with its filters and sorts. Omit "archive_status" or set it to "active" for active rows. Use "archived" for archived rows or "all" for both. Trash remains excluded. Rows include every property by default. Set "filter_properties" to "visible" for only the properties the view shows, or to an array of exact property names or IDs. Each row always includes its "url". Charts have no property list, so "visible" returns every property there. Views that combine data sources, such as My Tasks, take the view's property names. When the response has "has_more": true, pass its "next_cursor" as "start_cursor" in a follow-up view-mode request with the same "archive_status" and "filter_properties" values.
  * 
  * Example:
  * <example>{"data":{"mode":"view","view_url":"https://www.notion.so/f336d0bcb841465b8045024475c079dd?v=0123456789abcdef0123456789abcdef","archive_status":"active"}}</example>
  */
 data: ({
 /**
- * Notion data source URLs whose SQLite tables are available to the query; each data source is exposed as a table named by its URL. Obtain them from the fetch tool, in the format: collection://f336d0bc-b841-465b-8045-024475c079dd
+ * Notion data source URLs whose SQLite tables are available to the query; each data source is exposed as a table named by its URL, so pass several to JOIN or UNION them. Obtain them from the fetch tool, in the format: collection://f336d0bc-b841-465b-8045-024475c079dd
  * 
  * @maxItems 10
  */
@@ -10357,6 +8198,10 @@ query: string
  */
 archive_status?: ("active" | "archived" | "all")
 /**
+ * Properties to return per row: "visible" (the properties the view shows), "all", or an array of exact property names or IDs. Properties named id or url use a userDefined: prefix, such as userDefined:url. Each row always includes its url. Defaults to "all".
+ */
+filter_properties?: (("all" | "visible") | string[])
+/**
  * Mode for executing a database view's existing query
  */
 mode: "view"
@@ -10380,44 +8225,43 @@ view_url: string
 data_source_url: string
 /**
  * Structured filter using exact property names from the data source schema. Supports an outer Boolean group plus one nested group level.
+ * 
+ * Shape (TypeScript notation): {type: "group", operator: "and" | "or", filters: Item[]}
+ * Each Item is one of:
+ * {type: "property", property: string, propertyType: string, operator: "is_empty" | "is_not_empty"}
+ * {type: "property", property: string, propertyType: "title" | "text" | "url" | "email" | "phone_number", operator: "string_is" | "string_is_not" | "string_contains" | "string_does_not_contain" | "string_starts_with" | "string_ends_with", value: {type: "exact", value: string}}
+ * {type: "property", property: string, propertyType: "number" | "auto_increment_id", operator: "number_equals" | "number_does_not_equal" | "number_greater_than" | "number_less_than" | "number_greater_than_or_equal_to" | "number_less_than_or_equal_to", value: {type: "exact", value: number}}
+ * {type: "property", property: string, propertyType: "date" | "created_time" | "last_edited_time" | "last_visited_time", operator: "date_is" | "date_is_before" | "date_is_after" | "date_is_on_or_before" | "date_is_on_or_after", value: {type: "exact", value: string} | {type: "relative", value: "today" | "tomorrow" | "yesterday" | "one_week_ago" | "one_week_from_now" | "one_month_ago" | "one_month_from_now"}, use_end?: boolean}
+ * {type: "property", property: string, propertyType: "date" | "created_time" | "last_edited_time" | "last_visited_time", operator: "date_is_within" | "date_is_relative_to", value: {type: "exact", value: {type: "daterange", start_date?: string, end_date?: string}} | {type: "relative", value: "custom", direction: "past" | "future", unit: "year" | "month" | "week" | "day", count: number} | {type: "relative", value: "surrounding", unit: "year" | "month" | "week" | "day"} | {type: "relative", value: "this_week" | "the_past_week" | "the_past_month" | "the_past_year" | "the_next_week" | "the_next_month" | "the_next_year"}, use_end?: boolean}
+ * {type: "property", property: string, propertyType: "select", operator: "enum_is" | "enum_is_not", value: {type: "exact", value: string} | {type: "exact", value: string}[]}
+ * {type: "property", property: string, propertyType: "multi_select", operator: "enum_contains" | "enum_does_not_contain", value: {type: "exact", value: string} | {type: "exact", value: string}[]}
+ * {type: "property", property: string, propertyType: "checkbox", operator: "checkbox_is" | "checkbox_is_not", value: {type: "exact", value: boolean}}
+ * {type: "property", property: string, propertyType: "relation", operator: "relation_contains" | "relation_does_not_contain", value: {type: "exact", value: string} | {type: "exact", value: string}[]}
+ * {type: "property", property: string, propertyType: "status", operator: "status_is" | "status_is_not", value: {type: "is_group" | "is_option", value: string} | Array<{type: "is_group" | "is_option", value: string}>}
+ * {type: "property", property: string, propertyType: "person" | "created_by" | "last_edited_by", operator: "person_contains" | "person_does_not_contain", value: {type: "exact", value: string} | {type: "relative", value: "me"} | Array<object | object>}
+ * {type: "property", property: string, propertyType: "verification", operator: "verification_is" | "verification_is_not", value: {type: "exact", value: "verified" | "expired" | "none"} | Array<{type: "exact", value: "verified" | "expired" | "none"}>}
+ * {type: "property", property: string, propertyType: "formula", operator?: "any" | "none" | "every", resultFilter: object}
+ * {type: "property", property: string, propertyType: "rollup", operator?: "any" | "none" | "every", resultFilter: object}
+ * {type: "group", operator: "and" | "or", filters: Item2[]}
+ * Each Item2 is any Item except: {type: "group", operator: "and" | "or", filters: Item2[]}
+ * 
+ * Full JSON Schema: call fetch with id "notion://docs/query-data-sources-filter-schema" before building this argument.
  */
 filter?: {
-/**
- * Child filters combined by the Boolean group operator.
- * 
- * @maxItems 100
- */
-filters: (NotionQueryDataSourcesInputWorkflowPropertyFilter | {
-/**
- * Child filters combined by the Boolean group operator.
- * 
- * @maxItems 100
- */
-filters: NotionQueryDataSourcesInputWorkflowPropertyFilter[]
-/**
- * Filter operator.
- */
-operator: ("and" | "or")
-/**
- * Filter or value variant.
- */
-type: "group"
-})[]
-/**
- * Filter operator.
- */
-operator: ("and" | "or")
-/**
- * Filter or value variant.
- */
-type: "group"
+[k: string]: unknown
 }
+/**
+ * Exact data source property names or IDs to return per row. Properties named id or url use a userDefined: prefix, such as userDefined:url. Omit to return every readable property. Each row always includes its url.
+ * 
+ * @maxItems 100
+ */
+filter_properties?: string[]
 /**
  * Number of rows to return (default: 50, max: 100).
  */
 limit?: number
 /**
- * Return data source rows with rich-text mentions, links, formatting, dates, and equations preserved.
+ * Return data source rows with rich-text mentions, links, formatting, dates, and equations preserved. Use `filter_properties` to return only selected properties.
  */
 mode: "rows"
 /**
@@ -10435,6 +8279,10 @@ direction: ("ascending" | "descending")
  */
 property: string
 }[]
+/**
+ * Cursor for the next page. Pass the next_cursor value from the previous rows response, with the same data_source_url, filter, and sort.
+ */
+start_cursor?: string
 })
 /**
  * Notion setup instructions version, such as 0.0.2. Omit if unknown.
@@ -10445,452 +8293,6 @@ instructions_version?: string
  */
 skill?: string
 [k: string]: unknown
-}
-/**
- * Checks whether a property has any value.
- */
-export interface NotionQueryDataSourcesInputEmptyPropertyFilter {
-/**
- * Filter operator.
- */
-operator: ("is_empty" | "is_not_empty")
-/**
- * Exact data source property name to filter.
- */
-property: string
-/**
- * Notion property type used to select valid operators and value shapes.
- */
-propertyType: string
-/**
- * Filter or value variant.
- */
-type: "property"
-}
-/**
- * Property filter for text-like properties.
- */
-export interface NotionQueryDataSourcesInputTextFilter {
-/**
- * Filter operator.
- */
-operator: ("string_is" | "string_is_not" | "string_contains" | "string_does_not_contain" | "string_starts_with" | "string_ends_with")
-/**
- * Exact data source property name to filter.
- */
-property: string
-/**
- * Notion property type used to select valid operators and value shapes.
- */
-propertyType: ("title" | "text" | "url" | "email" | "phone_number")
-/**
- * Filter or value variant.
- */
-type: "property"
-/**
- * Value to compare.
- */
-value: {
-/**
- * Filter or value variant.
- */
-type: "exact"
-/**
- * Value to compare.
- */
-value: string
-}
-}
-/**
- * Property filter for number properties.
- */
-export interface NotionQueryDataSourcesInputNumberFilter {
-/**
- * Filter operator.
- */
-operator: ("number_equals" | "number_does_not_equal" | "number_greater_than" | "number_less_than" | "number_greater_than_or_equal_to" | "number_less_than_or_equal_to")
-/**
- * Exact data source property name to filter.
- */
-property: string
-/**
- * Notion property type used to select valid operators and value shapes.
- */
-propertyType: ("number" | "auto_increment_id")
-/**
- * Filter or value variant.
- */
-type: "property"
-/**
- * Value to compare.
- */
-value: {
-/**
- * Filter or value variant.
- */
-type: "exact"
-/**
- * Value to compare.
- */
-value: number
-}
-}
-/**
- * Property filter for select properties by option name.
- */
-export interface NotionQueryDataSourcesInputSelectFilter {
-/**
- * Filter operator.
- */
-operator: ("enum_is" | "enum_is_not")
-/**
- * Exact data source property name to filter.
- */
-property: string
-/**
- * Notion property type used to select valid operators and value shapes.
- */
-propertyType: "select"
-/**
- * Filter or value variant.
- */
-type: "property"
-/**
- * Value to compare.
- */
-value: ({
-/**
- * Filter or value variant.
- */
-type: "exact"
-/**
- * Value to compare.
- */
-value: string
-} | {
-/**
- * Filter or value variant.
- */
-type: "exact"
-/**
- * Value to compare.
- */
-value: string
-}[])
-}
-/**
- * Property filter for multi-select properties.
- */
-export interface NotionQueryDataSourcesInputMultiSelectFilter {
-/**
- * Filter operator.
- */
-operator: ("enum_contains" | "enum_does_not_contain")
-/**
- * Exact data source property name to filter.
- */
-property: string
-/**
- * Notion property type used to select valid operators and value shapes.
- */
-propertyType: "multi_select"
-/**
- * Filter or value variant.
- */
-type: "property"
-/**
- * Value to compare.
- */
-value: ({
-/**
- * Filter or value variant.
- */
-type: "exact"
-/**
- * Value to compare.
- */
-value: string
-} | {
-/**
- * Filter or value variant.
- */
-type: "exact"
-/**
- * Value to compare.
- */
-value: string
-}[])
-}
-/**
- * Property filter for checkbox properties.
- */
-export interface NotionQueryDataSourcesInputCheckboxFilter {
-/**
- * Filter operator.
- */
-operator: ("checkbox_is" | "checkbox_is_not")
-/**
- * Exact data source property name to filter.
- */
-property: string
-/**
- * Notion property type used to select valid operators and value shapes.
- */
-propertyType: "checkbox"
-/**
- * Filter or value variant.
- */
-type: "property"
-/**
- * Value to compare.
- */
-value: {
-/**
- * Filter or value variant.
- */
-type: "exact"
-/**
- * Value to compare.
- */
-value: boolean
-}
-}
-/**
- * Property filter for relation properties.
- */
-export interface NotionQueryDataSourcesInputRelationFilter {
-/**
- * Filter operator.
- */
-operator: ("relation_contains" | "relation_does_not_contain")
-/**
- * Exact data source property name to filter.
- */
-property: string
-/**
- * Notion property type used to select valid operators and value shapes.
- */
-propertyType: "relation"
-/**
- * Filter or value variant.
- */
-type: "property"
-/**
- * Value to compare.
- */
-value: ({
-/**
- * Filter or value variant.
- */
-type: "exact"
-/**
- * Value to compare.
- */
-value: string
-} | {
-/**
- * Filter or value variant.
- */
-type: "exact"
-/**
- * Value to compare.
- */
-value: string
-}[])
-}
-/**
- * Property filter for status properties by option name.
- */
-export interface NotionQueryDataSourcesInputStatusFilter {
-/**
- * Filter operator.
- */
-operator: ("status_is" | "status_is_not")
-/**
- * Exact data source property name to filter.
- */
-property: string
-/**
- * Notion property type used to select valid operators and value shapes.
- */
-propertyType: "status"
-/**
- * Filter or value variant.
- */
-type: "property"
-/**
- * Value to compare.
- */
-value: ({
-/**
- * Filter or value variant.
- */
-type: ("is_group" | "is_option")
-/**
- * Value to compare.
- */
-value: string
-} | {
-/**
- * Filter or value variant.
- */
-type: ("is_group" | "is_option")
-/**
- * Value to compare.
- */
-value: string
-}[])
-}
-/**
- * Property filter for person-like properties. Exact values use user://, bot://, organization_bot://, or space_permission_group:// URIs; relative values use me.
- */
-export interface NotionQueryDataSourcesInputPersonFilter {
-/**
- * Filter operator.
- */
-operator: ("person_contains" | "person_does_not_contain")
-/**
- * Exact data source property name to filter.
- */
-property: string
-/**
- * Notion property type used to select valid operators and value shapes.
- */
-propertyType: ("person" | "created_by" | "last_edited_by")
-/**
- * Filter or value variant.
- */
-type: "property"
-/**
- * Value to compare.
- */
-value: (({
-/**
- * Filter or value variant.
- */
-type: "exact"
-/**
- * Value to compare.
- */
-value: string
-} | {
-/**
- * Filter or value variant.
- */
-type: "relative"
-/**
- * Value to compare.
- */
-value: "me"
-}) | ({
-/**
- * Filter or value variant.
- */
-type: "exact"
-/**
- * Value to compare.
- */
-value: string
-} | {
-/**
- * Filter or value variant.
- */
-type: "relative"
-/**
- * Value to compare.
- */
-value: "me"
-})[])
-}
-/**
- * Property filter for page verification state.
- */
-export interface NotionQueryDataSourcesInputVerificationFilter {
-/**
- * Filter operator.
- */
-operator: ("verification_is" | "verification_is_not")
-/**
- * Exact data source property name to filter.
- */
-property: string
-/**
- * Notion property type used to select valid operators and value shapes.
- */
-propertyType: "verification"
-/**
- * Filter or value variant.
- */
-type: "property"
-/**
- * Value to compare.
- */
-value: ({
-/**
- * Filter or value variant.
- */
-type: "exact"
-/**
- * Value to compare.
- */
-value: ("verified" | "expired" | "none")
-} | {
-/**
- * Filter or value variant.
- */
-type: "exact"
-/**
- * Value to compare.
- */
-value: ("verified" | "expired" | "none")
-}[])
-}
-/**
- * Filter applied to a formula property.
- */
-export interface NotionQueryDataSourcesInputFormulaFilter {
-/**
- * Filter operator.
- */
-operator?: ("any" | "none" | "every")
-/**
- * Exact data source property name to filter.
- */
-property: string
-/**
- * Notion property type used to select valid operators and value shapes.
- */
-propertyType: "formula"
-/**
- * Filter on the formula's result. The propertyType in the resultFilter should be the resultType of the formula.
- */
-resultFilter: (NotionQueryDataSourcesInputEmptyPropertyFilter | NotionQueryDataSourcesInputTextFilter | NotionQueryDataSourcesInputNumberFilter | NotionQueryDataSourcesInputDateFilter | NotionQueryDataSourcesInputSelectFilter | NotionQueryDataSourcesInputMultiSelectFilter | NotionQueryDataSourcesInputCheckboxFilter | NotionQueryDataSourcesInputRelationFilter | NotionQueryDataSourcesInputStatusFilter | NotionQueryDataSourcesInputPersonFilter | NotionQueryDataSourcesInputVerificationFilter)
-/**
- * Filter or value variant.
- */
-type: "property"
-}
-export interface NotionQueryDataSourcesInputRollupFilter {
-/**
- * Required for original or unique values. Omit for aggregated values.
- */
-operator?: ("any" | "none" | "every")
-/**
- * Exact data source property name to filter.
- */
-property: string
-/**
- * Notion property type used to select valid operators and value shapes.
- */
-propertyType: "rollup"
-/**
- * Filter on the rollup result. Use the same property name as the outer filter.
- */
-resultFilter: (NotionQueryDataSourcesInputEmptyPropertyFilter | NotionQueryDataSourcesInputTextFilter | NotionQueryDataSourcesInputNumberFilter | NotionQueryDataSourcesInputDateFilter | NotionQueryDataSourcesInputSelectFilter | NotionQueryDataSourcesInputMultiSelectFilter | NotionQueryDataSourcesInputCheckboxFilter | NotionQueryDataSourcesInputRelationFilter | NotionQueryDataSourcesInputStatusFilter | NotionQueryDataSourcesInputPersonFilter | NotionQueryDataSourcesInputVerificationFilter)
-/**
- * Filter or value variant.
- */
-type: "property"
 }
 
 export interface NotionQueryMeetingNotesInput {
@@ -10935,29 +8337,10 @@ export interface NotionQueryMeetingNotesInput {
  * - Attendee since a date: <example>{"operator":"and","filters":[{"property":"created_time","filter":{"operator":"date_is_on_or_after","value":{"type":"exact","value":{"type":"date","start_date":"2025-01-01"}}}},{"property":"attendees","filter":{"operator":"person_contains","value":[{"type":"exact","value":{"table":"notion_user","id":"<user-id>"}}]}}]}</example>
  * - Title contains both terms: <example>{"operator":"and","filters":[{"property":"title","filter":{"operator":"string_contains","value":{"type":"exact","value":"design"}}},{"property":"title","filter":{"operator":"string_contains","value":{"type":"exact","value":"review"}}}]}</example>
  * - Title contains either term: <example>{"operator":"or","filters":[{"property":"title","filter":{"operator":"string_contains","value":{"type":"exact","value":"standup"}}},{"property":"title","filter":{"operator":"string_contains","value":{"type":"exact","value":"sync"}}}]}</example>
+ * 
+ * Full JSON Schema: call fetch with id "notion://docs/query-meeting-notes-filter-schema" before building this argument.
  */
 filter?: {
-/**
- * Nested filters; each may be a combinator (and/or) or property filter.
- * 
- * @maxItems 100
- */
-filters?: (NotionQueryMeetingNotesInputMeetingNotesPropertyFilter | {
-/**
- * The conditions in this group. A group with no conditions matches nothing, so send at least one.
- * 
- * @maxItems 100
- */
-filters: NotionQueryMeetingNotesInputMeetingNotesPropertyFilter[]
-/**
- * Whether every child must match, or any of them.
- */
-operator: ("and" | "or")
-})[]
-/**
- * Operator for combinator filters.
- */
-operator: ("and" | "or")
 [k: string]: unknown
 }
 /**
@@ -10969,244 +8352,6 @@ instructions_version?: string
  */
 skill?: string
 [k: string]: unknown
-}
-export interface NotionQueryMeetingNotesInputMeetingNotesPropertyFilter {
-/**
- * The comparison to apply. Use the arm matching the property's type.
- */
-filter: ({
-/**
- * How to compare the text.
- */
-operator: ("string_is" | "string_is_not" | "string_contains" | "string_does_not_contain" | "string_starts_with" | "string_ends_with")
-/**
- * The text to compare against.
- */
-value: {
-/**
- * Always `exact`
- */
-type: "exact"
-/**
- * The literal text the operator compares against.
- */
-value: string
-}
-} | {
-/**
- * Whether the property must contain the people listed.
- */
-operator: ("person_contains" | "person_does_not_contain")
-/**
- * The people to compare against.
- * 
- * @maxItems 100
- */
-value: ({
-/**
- * Always `exact`
- */
-type: "exact"
-/**
- * Pointer to the Notion user to match.
- */
-value: {
-/**
- * The user's ID, as a UUID or the `user://<uuid>` form returned by user search.
- */
-id: string
-/**
- * Always `notion_user`
- */
-table: "notion_user"
-}
-} | {
-/**
- * Always `relative`
- */
-type: "relative"
-/**
- * Always `me`
- */
-value: "me"
-})[]
-} | {
-/**
- * How to compare the date.
- */
-operator: ("date_is" | "date_is_before" | "date_is_after" | "date_is_on_or_before" | "date_is_on_or_after")
-/**
- * Compare against the end of a date range rather than its start.
- */
-use_end?: boolean
-/**
- * The date to compare against.
- */
-value: ({
-/**
- * Always `relative`
- */
-type: "relative"
-/**
- * One of: `today`, `tomorrow`, `yesterday`, `one_week_ago`, `one_week_from_now`, `one_month_ago`, `one_month_from_now`
- */
-value: ("today" | "tomorrow" | "yesterday" | "one_week_ago" | "one_week_from_now" | "one_month_ago" | "one_month_from_now")
-} | {
-/**
- * Always `exact`
- */
-type: "exact"
-/**
- * Use the is_empty operator to match an unset date.
- */
-value: ({
-/**
- * The calendar date as an ISO 8601 date string.
- */
-start_date: string
-/**
- * Always `date`
- */
-type: "date"
-} | {
-/**
- * The calendar date as an ISO 8601 date string.
- */
-start_date: string
-/**
- * The time of day in 24-hour HH:MM format.
- */
-start_time: string
-/**
- * The IANA time zone name the time is interpreted in.
- */
-time_zone: string
-/**
- * Always `datetime`
- */
-type: "datetime"
-})
-})
-} | {
-/**
- * How to compare the date against the range.
- */
-operator: ("date_is_within" | "date_is_relative_to")
-/**
- * Compare against the end of a date range rather than its start.
- */
-use_end?: boolean
-/**
- * The range to compare against.
- */
-value: ({
-/**
- * How many units wide the window is.
- */
-count: number
-/**
- * Whether the window runs backwards or forwards from now.
- */
-direction: ("past" | "future")
-/**
- * Always `relative`
- */
-type: "relative"
-/**
- * One of: `year`, `month`, `week`, `day`
- */
-unit: ("year" | "month" | "week" | "day")
-/**
- * Always `custom`
- */
-value: "custom"
-} | {
-/**
- * Always `relative`
- */
-type: "relative"
-/**
- * One of: `year`, `month`, `week`, `day`
- */
-unit: ("year" | "month" | "week" | "day")
-/**
- * Always `surrounding`
- */
-value: "surrounding"
-} | {
-/**
- * Always `relative`
- */
-type: "relative"
-/**
- * One of: `this_week`, `the_past_week`, `the_past_month`, `the_past_year`, `the_next_week`, `the_next_month`, `the_next_year`
- */
-value: ("this_week" | "the_past_week" | "the_past_month" | "the_past_year" | "the_next_week" | "the_next_month" | "the_next_year")
-} | {
-/**
- * Always `exact`
- */
-type: "exact"
-/**
- * Use the is_empty operator to match an unset date.
- */
-value: {
-/**
- * Inclusive end of the range as an ISO 8601 date string, if any.
- */
-end_date?: string
-/**
- * Inclusive start of the range as an ISO 8601 date string, if any.
- */
-start_date?: string
-/**
- * Always `daterange`
- */
-type: "daterange"
-}
-})
-} | {
-/**
- * Whether the property must be empty or set.
- */
-operator: ("is_empty" | "is_not_empty")
-})
-/**
- * Which meeting-note property to filter on. Prefer the short names; the schema URI form is accepted for compatibility.
- */
-property: ("title" | "attendees" | "created_time" | "created_by" | "last_edited_time" | "last_edited_by" | "notion://meeting_notes/attendees")
-}
-
-export interface NotionQueryMultipleDataSourcesInput {
-/**
- * Notion data source URLs whose SQLite tables are available to the query; each data source is exposed as a table named by its URL. Obtain them from the fetch tool, in the format: collection://f336d0bc-b841-465b-8045-024475c079dd
- * 
- * @minItems 2
- * @maxItems 10
- */
-data_source_urls: [string, string]|[string, string, string]|[string, string, string, string]|[string, string, string, string, string]|[string, string, string, string, string, string]|[string, string, string, string, string, string, string]|[string, string, string, string, string, string, string, string]|[string, string, string, string, string, string, string, string, string]|[string, string, string, string, string, string, string, string, string, string]
-/**
- * Notion setup instructions version, such as 0.0.2. Omit if unknown.
- */
-instructions_version?: string
-/**
- * Optional SQL mode marker. This tool only supports SQL queries.
- */
-mode?: "sql"
-/**
- * Positional parameters bound to `?` placeholders in the query. Prefer parameterized queries over string interpolation. Use "__YES__" for checked checkboxes and "__NO__" for unchecked checkboxes.
- * 
- * @maxItems 100
- */
-params?: (string | number | boolean | null)[]
-/**
- * Read-only SQLite query to execute against the data sources. Use a data source URL as the table name, e.g. SELECT * FROM "collection://..." WHERE .... Use only table and column names shown in the fetched `<sqlite-table>` definition; date properties use the expanded column names listed there, not the base name. Example: if the fetched schema has a date property `Due`, use `"date:Due:start"`, not `"Due"`. Properties of type `created_time` or `last_edited_time` keep their exact fetched base columns (e.g. `"Created"` only if listed). A formula or another property with a date-looking name or result does not automatically have `date:` columns or become queryable. Copy actual fetched columns, not property labels. Include every needed filter in WHERE (filters on views of the data source are not automatically applied). For time comparisons or ordering, normalize text timestamps with datetime(...) or date(...). SQL text values can omit rich-text mentions and formatting, and links can lose their destination. Use faithful rows mode or fetch the page before rewriting a rich-text property.
- */
-query: string
-/**
- * For tracking only: the name of the agent skill you are following for this task, such as notion-meeting-prep. Omit if you are not following a skill.
- */
-skill?: string
 }
 
 export type NotionQuerySessionsInputSessionNestedFilter = (NotionQuerySessionsInputSessionIdFilter | NotionQuerySessionsInputSessionAgentIdFilter | NotionQuerySessionsInputSessionStatusFilter | NotionQuerySessionsInputSessionTimestampFilter | {
@@ -11498,38 +8643,14 @@ content_status?: ("all_with_archived" | "all_without_archived" | "verified_only"
  * @maxItems 100
  */
 created_by_user_ids?: string[]
-/**
- * Optional filter to only produce search results created within the specified date range.
- */
-created_date_range?: {
-/**
- * The end date of the date range as an ISO 8601 date string, if any.
- */
-end_date?: string
-/**
- * The start date of the date range as an ISO 8601 date string, if any.
- */
-start_date?: string
-}
+created_date_range?: NotionSearchInputDateRange
 /**
  * Optional filter to only produce search results edited by the Notion users that have the specified user IDs. Use "me" for the connected user. Available on the Business plan.
  * 
  * @maxItems 100
  */
 edited_by_user_ids?: string[]
-/**
- * Optional filter to only produce search results last edited within the specified date range. Available on the Business plan.
- */
-last_edited_date_range?: {
-/**
- * The end date of the date range as an ISO 8601 date string, if any.
- */
-end_date?: string
-/**
- * The start date of the date range as an ISO 8601 date string, if any.
- */
-start_date?: string
-}
+last_edited_date_range?: NotionSearchInputDateRange2
 /**
  * Optional filter to only produce search results inside one of the specified teamspaces. Selecting more than one teamspace is available on the Business plan; use teamspace_id for one teamspace on other plans.
  * 
@@ -11579,6 +8700,32 @@ sort?: ("relevance" | "last_edited" | "created")
  */
 teamspace_id?: string
 [k: string]: unknown
+}
+/**
+ * Optional filter to only produce search results created within the specified date range.
+ */
+export interface NotionSearchInputDateRange {
+/**
+ * The end date of the date range as an ISO 8601 date string, if any.
+ */
+end_date?: string
+/**
+ * The start date of the date range as an ISO 8601 date string, if any.
+ */
+start_date?: string
+}
+/**
+ * Optional filter to only produce search results last edited within the specified date range. Available on the Business plan.
+ */
+export interface NotionSearchInputDateRange2 {
+/**
+ * The end date of the date range as an ISO 8601 date string, if any.
+ */
+end_date?: string
+/**
+ * The start date of the date range as an ISO 8601 date string, if any.
+ */
+start_date?: string
 }
 
 export interface NotionSearchAgentsInput {
@@ -12034,7 +9181,7 @@ icon?: string
  */
 instructions_version?: string
 /**
- * Set to true to mark this page as a skill, or false to remove the skill designation. Can be set alongside any command. To change only skill status, use "update_properties" and omit "properties". Before creating a skill, read the MCP resource `notion://docs/skills` through your MCP client's resource-reading interface. If your client does not support reading MCP resources, call the Notion "fetch" tool with this URI instead. Do NOT pass this URI to any other URL-fetching tool.
+ * Set to true to mark this page as a skill, or false to remove the skill designation. Can be set alongside any command. To change only skill status, use "update_properties" and omit "properties". Before creating a skill, read the MCP resource `notion://docs/skills` through your MCP client's resource-reading interface. If your client does not support reading MCP resources, call the Notion "fetch" tool with this URI instead. Only Notion can read this URI.
  */
 is_skill?: boolean
 /**
@@ -12082,7 +9229,7 @@ type: "before_content"
 [k: string]: unknown
 })
 /**
- * Used by the "update_properties" command, and required unless "icon", "cover", "is_skill", or "full_width" is set. A JSON object that updates the page's properties.
+ * Used by the "update_properties" command, and required unless "icon", "cover", "is_skill", "full_width", or "small_text" is set. A JSON object that updates the page's properties.
  * For pages in a database, fetch the page or its data source first and use the exact property names and SQLite schema definition shown in <database>.
  * For page titles outside a database, use "title" in inline Markdown.
  * For a Files property, an uploaded file can be provided as {"type":"file_upload","file_upload":{"id":"<file-upload-id>"}} inside the property's array.
@@ -12122,6 +9269,10 @@ type: "file_upload"
  * For tracking only: the name of the agent skill you are following for this task, such as notion-meeting-prep. Omit if you are not following a skill.
  */
 skill?: string
+/**
+ * With command update_properties, enable or disable small text on a page, including an individual database page.
+ */
+small_text?: boolean
 /**
  * Required for "apply_template" command. The ID of a template to apply to this page; any page ID can be used as a template. Template content is appended to any existing page content asynchronously.
  */
@@ -12277,7 +9428,7 @@ dataSourceUrl?: string
  */
 icon?: string
 /**
- * Occurrence id from get_sidebar_tabs. Omit for a new shortcut.
+ * ID from get_sidebar_tabs. Omit for a new shortcut.
  */
 id?: string
 /**
@@ -12285,7 +9436,7 @@ id?: string
  */
 label?: string
 /**
- * How pages opened from this item appear. Omit it to use the product default.
+ * Page opening mode. Omit for the default.
  */
 openIn?: ("side_peek" | "center_peek" | "full_page")
 /**
@@ -12306,11 +9457,11 @@ type: "new_page"
 viewId?: string
 } | {
 /**
- * Occurrence id from get_sidebar_tabs. Omit for a new shortcut.
+ * ID from get_sidebar_tabs. Omit for a new shortcut.
  */
 id?: string
 /**
- * How pages opened from this item appear. Omit it to use the product default.
+ * Page opening mode. Omit for the default.
  */
 openIn?: ("side_peek" | "center_peek" | "full_page")
 /**
@@ -12327,7 +9478,7 @@ type: "page_link"
 viewId?: string
 } | {
 /**
- * Occurrence id from get_sidebar_tabs. Omit for a new shortcut.
+ * ID from get_sidebar_tabs. Omit for a new shortcut.
  */
 id?: string
 /**
@@ -12340,7 +9491,7 @@ type: "agent"
 workflowId: string
 } | {
 /**
- * Occurrence id from get_sidebar_tabs. Omit for a new shortcut.
+ * ID from get_sidebar_tabs. Omit for a new shortcut.
  */
 id?: string
 /**
@@ -12353,16 +9504,16 @@ threadId: string
 type: "chat_thread"
 } | {
 /**
- * Occurrence id from get_sidebar_tabs. Omit for a new shortcut.
+ * ID from get_sidebar_tabs. Omit for a new shortcut.
  */
 id?: string
 /**
- * The chat dashboard item type.
+ * Open the chat dashboard or recent files.
  */
-type: "chat_dashboard"
+type: ("chat_dashboard" | "files")
 } | {
 /**
- * Occurrence id from get_sidebar_tabs. Omit for a new shortcut.
+ * ID from get_sidebar_tabs. Omit for a new shortcut.
  */
 id?: string
 /**
@@ -12455,7 +9606,7 @@ dataSourceUrl?: string
  */
 icon?: string
 /**
- * Occurrence id from get_sidebar_tabs. Omit for a new shortcut.
+ * ID from get_sidebar_tabs. Omit for a new shortcut.
  */
 id?: string
 /**
@@ -12463,7 +9614,7 @@ id?: string
  */
 label?: string
 /**
- * How pages opened from this item appear. Omit it to use the product default.
+ * Page opening mode. Omit for the default.
  */
 openIn?: ("side_peek" | "center_peek" | "full_page")
 /**
@@ -12484,11 +9635,11 @@ type: "new_page"
 viewId?: string
 } | {
 /**
- * Occurrence id from get_sidebar_tabs. Omit for a new shortcut.
+ * ID from get_sidebar_tabs. Omit for a new shortcut.
  */
 id?: string
 /**
- * How pages opened from this item appear. Omit it to use the product default.
+ * Page opening mode. Omit for the default.
  */
 openIn?: ("side_peek" | "center_peek" | "full_page")
 /**
@@ -12505,7 +9656,7 @@ type: "page_link"
 viewId?: string
 } | {
 /**
- * Occurrence id from get_sidebar_tabs. Omit for a new shortcut.
+ * ID from get_sidebar_tabs. Omit for a new shortcut.
  */
 id?: string
 /**
@@ -12518,7 +9669,7 @@ type: "agent"
 workflowId: string
 } | {
 /**
- * Occurrence id from get_sidebar_tabs. Omit for a new shortcut.
+ * ID from get_sidebar_tabs. Omit for a new shortcut.
  */
 id?: string
 /**
@@ -12531,16 +9682,16 @@ threadId: string
 type: "chat_thread"
 } | {
 /**
- * Occurrence id from get_sidebar_tabs. Omit for a new shortcut.
+ * ID from get_sidebar_tabs. Omit for a new shortcut.
  */
 id?: string
 /**
- * The chat dashboard item type.
+ * Open the chat dashboard or recent files.
  */
-type: "chat_dashboard"
+type: ("chat_dashboard" | "files")
 } | {
 /**
- * Occurrence id from get_sidebar_tabs. Omit for a new shortcut.
+ * ID from get_sidebar_tabs. Omit for a new shortcut.
  */
 id?: string
 /**
