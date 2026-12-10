@@ -29,6 +29,10 @@ focusManager.setEventListener((handle) => {
   document.addEventListener("visibilitychange", update);
   return () => document.removeEventListener("visibilitychange", update);
 });
+// Links and images would otherwise drag out of the window as URLs or files.
+document.addEventListener("dragstart", (event) => {
+  if (event.target instanceof Element && event.target.closest("a, img")) event.preventDefault();
+});
 const element = document.getElementById("root");
 if (!element) throw new Error("Root element is missing");
 createRoot(element).render(

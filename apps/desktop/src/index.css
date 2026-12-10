@@ -167,3 +167,8 @@ body {
 .pane-resize-handle:where(:hover, :focus-visible, :active)::after {
   background-color: var(--mantine-primary-color-filled);
 }
+
+a,
+img {
+  -webkit-user-drag: none;
+}
