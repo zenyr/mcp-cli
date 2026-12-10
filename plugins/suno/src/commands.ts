@@ -4,6 +4,8 @@ const paths: Record<string, string> = {
   "account-me": "account get",
   "account-upgrade": "account upgrade",
   "account-usage": "account usage",
+  "albums-list": "album list",
+  "albums-list-clips": "album list-clips",
   "audio-analysis": "audio analysis",
   "audio-covers-create": "audio cover create",
   "audio-create": "audio create",
@@ -70,6 +72,7 @@ export const commands: Record<string, CommandCustomization> = Object.fromEntries
 
 export const groups: Record<string, string> = {
   account: "Profile, plan and credits",
+  album: "Browse albums and their songs",
   audio: "Create, inspect and edit songs",
   "audio cover": "Cover an existing song",
   "audio extension": "Extend a song",
@@ -97,7 +100,8 @@ export const quickstart: QuickstartEntry[] = [
   { command: "account usage", summary: "Check plan and credits" },
   { command: "library list --limit 10", summary: "List your songs" },
   {
-    command: 'audio create --description "A mellow jazz instrumental" --instrumental',
+    command:
+      'audio create --description "A mellow jazz instrumental" --instrumental --idempotency-key <new-key>',
     summary: "Generate a song using your plan's default model",
   },
   { command: "audio wait --id <clip-id>", summary: "Wait for a generated song" },
@@ -109,7 +113,7 @@ export const skill = [
   "Check account usage for credits and allowed models before generation; omitted model uses the plan default.",
   "Simple audio: description; custom audio: lyrics and style. Do not mix description with style.",
   "Generation returns clip IDs: audio wait --id <id> -> audio get --id <id>.",
-  "Use --idempotency-key for creation retries; reuse it only with identical inputs.",
+  "Creation requires --idempotency-key: new key per creation; reuse only to retry a lost result with identical inputs.",
   "Generation spends Suno credits; enable --max-mode only when explicitly requested.",
   "Download: audio download --id <id> first; use --confirm only after approval of requires_credit.",
   "Library pagination uses the returned cursor; retain filters on subsequent requests.",

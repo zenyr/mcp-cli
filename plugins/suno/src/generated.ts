@@ -55,6 +55,69 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": true
       },
+      "description": "List albums\n\nLists the albums the signed-in suno.com user owns, drafts included, in the\norder their suno.com Albums page shows them. `status` is the album's current\nstate: `draft` until the user publishes it on suno.com, which makes every song\nin it public, and `draft` again if they unpublish it (`published_at` then says it\nwas once out). A `private` album is unlisted, not hidden: anyone with its\n`album_url` can open it. There is no tool to make, fill or publish an album,\nso never offer to. Pass `next_cursor` back\nas `cursor`, with the same `query`, for the next page; it is absent on the\nlast. Use `query` to find an album the user names. A user whose suno.com\naccount has no Albums page has none.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "type": "string"
+          },
+          "limit": {
+            "default": 25,
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "description": "Text the album's name contains, ignoring case.",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "albums-list"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List the songs in an album\n\nLists the songs in an album the signed-in suno.com user owns, in track order.\nEach item is the audio-retrieve object with the creator's `handle`; play it at\nits `song_url`. Songs since hidden, trashed, or by a creator who blocked the\nuser are left out, so a page can be short; keep paging with `next_cursor`.\nThrough MCP, items leave out `metadata.lyrics`. Another user's album, a\nplaylist, or an unknown id returns 404.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "description": "The `next_cursor` of the previous page.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Album ID, from albums-list.",
+            "type": "string"
+          },
+          "limit": {
+            "default": 10,
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "albums-list-clips"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
       "description": "Retrieve audio analysis\n\nReturns what the clip sounds like and its musical timing map. `terms` and\n`labels` describe the audio itself, as heard by a tagging model rather than\ntaken from the prompt: the voice, instruments, genre, mood and how polished\nthe mix is. Use them to check a take against what was asked for, or to\ncompare takes and pick one, e.g. for a video.\n\nThe timing map has every beat with its position in the bar, the tempo, the\nmeter, structural sections and the key. This is what syncing video to music\nneeds, e.g. cutting on every downbeat (`bar_position: 1`) or changing scene\nwhere a section starts. Sections that share a `label` repeat the same\nmaterial, so a recurring label is usually the chorus. For word timings use\n`GET /v0/audio/{id}/lyrics-alignment`.\n\nAnalysis is a separate model run, so it is not ready the moment the clip\nis. Reading never changes the song or the library and is never charged: the\nfirst request only computes the analysis, once, in the background. The\nbeats (with `bpm`, `time_signature` and `key`), the sections (with `duration_s`) and the description (`terms` and\n`labels`) are separate runs, and each part is served as soon as its run\ncompletes, even while `status` is still `processing`. A run that fails is\ntried again, up to three times in all, so a part can arrive minutes later.\n\n`status` is `processing` while a run is expected, in flight or due to be\ntried again; poll until it leaves `processing`, typically within a minute.\nIt is then `complete` when at least one part succeeded, or `unavailable`\nwhen none did. Either way no further run starts, so stop polling; a part\nleft empty or null failed every try. `key` can also be null when the key\ncould not be determined.\n\nA song in the caller's own suno.com library is analysed too, for a token\nwith `library:read`, five at a time: the rest read `processing` until one\nof those finishes.",
       "inputSchema": {
         "additionalProperties": false,
@@ -78,7 +141,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Create a cover\n\nCreates a new audio clip by covering an existing one with a new style or voice. The source must be `complete` (`400` otherwise). A voice always sings, so supplying voice_id keeps the vocals even with no lyrics. Signed in with Suno, the source may also be any suno.com song you may remix there: `404` if you can't see it, `403` if you can't remix it, `503` while it is still finishing. A cover takes its source's title unless you set `title`.",
+      "description": "Create a cover\n\nCreates a new audio clip by covering an existing one with a new style or voice. The source must be `complete` (`400` otherwise). A voice always sings, so supplying voice_id keeps the vocals even with no lyrics. Signed in with Suno, the source may also be any suno.com song you may remix there: `404` if you can't see it, `403` if you can't remix it, `503` while it is still finishing. A cover takes its source's title unless you set `title`. Signed in with Suno, to remix a holiday classic such as Jingle Bells, cover its song from Suno's holiday collection, listed by playlists-list-clips, with its lyrics unless the user wants an instrumental.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -127,7 +190,7 @@ export const manifest = {
             "type": "string"
           },
           "idempotency_key": {
-            "description": "Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,\nare scoped to the authenticated account across all supported creation\noperations, and are retained for at least 24 hours. Repeating the same key\nwith the same operation and parameters returns the original resource and sets\n`Idempotency-Replayed: true`; reusing it with different input returns `409`.\nA replay never re-emits webhooks. Audio replays return the current clip\nstatus from a live read.\n",
+            "description": "A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.",
             "maxLength": 255,
             "minLength": 1,
             "pattern": "\\S",
@@ -171,7 +234,8 @@ export const manifest = {
           }
         },
         "required": [
-          "id"
+          "id",
+          "idempotency_key"
         ],
         "type": "object"
       },
@@ -184,7 +248,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Generate audio\n\nGenerates a new audio clip in one of two modes. **Simple:** `description`\nalone; the lyrics and style are written for you. **Custom:** `lyrics`, usually\nwith `style` and `title`. Mixing the modes returns a `400`: `description` takes\nno `style`, and no `lyrics` unless `instrumental` is `true`. With\n`instrumental: true`, `lyrics` and `description` may both be omitted. For a\nsuno.com user, simple mode can also work from up to 10 of their songs in\n`reference_audio_ids`, to remix, sample, remaster, restyle, mash up or split\nstems from them, or to edit one, with `description` saying what to do. For a\nstraight cover, extension or two-song mashup, the dedicated routes give more\ncontrol. Through MCP, a suno.com sign-in gets 2 songs per call, charged to their\ncredits, so confirm before making several calls at once; for a sound effect, a\nloop or a sting of a few seconds, use sounds-create. Poll `GET /v0/audio/{id}`\nfor the result: the clip is playable once `status` is `streaming`.",
+      "description": "Generate audio\n\nGenerates a new audio clip in one of two modes. **Simple:** `description`\nalone; the lyrics and style are written for you. **Custom:** `lyrics`, usually\nwith `style` and `title`. Mixing the modes returns a `400`: `description` takes\nno `style`, and no `lyrics` unless `instrumental` is `true`. With\n`instrumental: true`, `lyrics` and `description` may both be omitted. For a\nsuno.com user, simple mode can also work from up to 10 of their songs in\n`reference_audio_ids`, to remix, sample, remaster, restyle, mash up or split\nstems from them, or to edit one's audio as suno.com's Replace Section does\n(change sung lyrics, rewrite a stretch inside the song, add or cut a section), with\n`description` saying what to do. For a\nstraight cover, extension or two-song mashup, the dedicated routes give more\ncontrol. Through MCP, a suno.com sign-in gets 2 songs per call, charged to their\ncredits, so confirm before making several calls at once; for a sound effect, a\nloop or a sting of a few seconds, use sounds-create. Send an idempotency key and\nreuse it when retrying after an error or a timeout, so a retry returns the first\nsong instead of making and charging for a second. Poll `GET /v0/audio/{id}`\nfor the result: the clip is playable once `status` is `streaming`.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -242,7 +306,7 @@ export const manifest = {
             "type": "boolean"
           },
           "idempotency_key": {
-            "description": "Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,\nare scoped to the authenticated account across all supported creation\noperations, and are retained for at least 24 hours. Repeating the same key\nwith the same operation and parameters returns the original resource and sets\n`Idempotency-Replayed: true`; reusing it with different input returns `409`.\nA replay never re-emits webhooks. Audio replays return the current clip\nstatus from a live read.\n",
+            "description": "A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.",
             "maxLength": 255,
             "minLength": 1,
             "pattern": "\\S",
@@ -310,6 +374,9 @@ export const manifest = {
             "type": "string"
           }
         },
+        "required": [
+          "idempotency_key"
+        ],
         "type": "object"
       },
       "name": "audio-create"
@@ -357,13 +424,18 @@ export const manifest = {
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Edit a song\n\nChanges the title, lyrics, caption or any combination of them on a song in the\nsigned-in suno.com user's library. The caption is the song's description on its\nsuno.com page; an empty string clears it. It never changes who can see the song.\nOnly for a suno.com user whose token grants `library:write`; an API key gets 403.\n\nTitles, lyrics and captions pass the same content check suno.com runs:\ndisallowed text returns 400, and so does a caption over 500 characters.\n\nNew lyrics are aligned again, as on suno.com: `GET /v0/audio/{id}/lyrics-alignment`\ntimes the new words once that run lands.",
+      "description": "Edit a song's title, lyrics text, caption or cover\n\nChanges the title, lyrics, caption, cover or any combination of them on a song in the\nsigned-in suno.com user's library. The caption is the song's description on its\nsuno.com page; an empty string clears it. It never changes who can see the song.\n\nWhen this tool lists `cover_image_id`, it sets one of the user's own Visuals images\nas the cover, as suno.com's cover picker does: pass the `ast_...` id image-create or\nvisuals-library returned, once the image is ready. It replaces any image or video\ncover. To give several songs one cover, call this once per song with the same id.\nAnother user's image is a 404, and a refused cover changes nothing on the song. A 503\nmeans the cover may not have taken: retry the same edit.\n\nIt never changes the audio: the song still sings the old words. To change what\nthe song sings, or for suno.com's Replace Section (rewrite a stretch inside the song), use\naudio-create with just this song in `reference_audio_ids` and the edit in\n`description`.\nOnly for a suno.com user whose token grants `library:write`; an API key gets 403.\n\nTitles, lyrics and captions pass the same content check suno.com runs:\ndisallowed text returns 400, and so does a caption over 500 characters.\n\nNew lyrics are aligned again, as on suno.com: `GET /v0/audio/{id}/lyrics-alignment`\ntimes the new words once that run lands.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "caption": {
             "description": "The song's description on its suno.com page. An empty string clears it.\nAn @handle in it stays plain text; no one is notified.\n",
             "maxLength": 500,
+            "type": "string"
+          },
+          "cover_image_id": {
+            "description": "A Visuals image of the user's own to make the song's cover: the `ast_...` id\nimage-create or visuals-library returned. It must be ready. Needs the `visuals` scope.\n",
+            "pattern": "^ast_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
             "type": "string"
           },
           "id": {
@@ -445,7 +517,7 @@ export const manifest = {
             "type": "string"
           },
           "idempotency_key": {
-            "description": "Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,\nare scoped to the authenticated account across all supported creation\noperations, and are retained for at least 24 hours. Repeating the same key\nwith the same operation and parameters returns the original resource and sets\n`Idempotency-Replayed: true`; reusing it with different input returns `409`.\nA replay never re-emits webhooks. Audio replays return the current clip\nstatus from a live read.\n",
+            "description": "A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.",
             "maxLength": 255,
             "minLength": 1,
             "pattern": "\\S",
@@ -494,6 +566,7 @@ export const manifest = {
         },
         "required": [
           "id",
+          "idempotency_key",
           "continue_at"
         ],
         "type": "object"
@@ -516,7 +589,7 @@ export const manifest = {
             "type": "string"
           },
           "idempotency_key": {
-            "description": "Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,\nare scoped to the authenticated account across all supported creation\noperations, and are retained for at least 24 hours. Repeating the same key\nwith the same operation and parameters returns the original resource and sets\n`Idempotency-Replayed: true`; reusing it with different input returns `409`.\nA replay never re-emits webhooks. Audio replays return the current clip\nstatus from a live read.\n",
+            "description": "A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.",
             "maxLength": 255,
             "minLength": 1,
             "pattern": "\\S",
@@ -524,7 +597,8 @@ export const manifest = {
           }
         },
         "required": [
-          "id"
+          "id",
+          "idempotency_key"
         ],
         "type": "object"
       },
@@ -693,7 +767,7 @@ export const manifest = {
             "type": "string"
           },
           "idempotency_key": {
-            "description": "Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,\nare scoped to the authenticated account across all supported creation\noperations, and are retained for at least 24 hours. Repeating the same key\nwith the same operation and parameters returns the original resource and sets\n`Idempotency-Replayed: true`; reusing it with different input returns `409`.\nA replay never re-emits webhooks. Audio replays return the current clip\nstatus from a live read.\n",
+            "description": "A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.",
             "maxLength": 255,
             "minLength": 1,
             "pattern": "\\S",
@@ -732,6 +806,7 @@ export const manifest = {
         },
         "required": [
           "id",
+          "idempotency_key",
           "additional_audio_id"
         ],
         "type": "object"
@@ -835,7 +910,7 @@ export const manifest = {
             "type": "string"
           },
           "idempotency_key": {
-            "description": "Opaque key for safely retrying the split. Reusing it for another source or mode returns `409` `idempotency_key_reused`; a retry while the first request is still running returns `409` `idempotency_in_progress`, so retry with the same key.",
+            "description": "A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.",
             "type": "string"
           },
           "mode": {
@@ -849,6 +924,7 @@ export const manifest = {
         },
         "required": [
           "id",
+          "idempotency_key",
           "mode"
         ],
         "type": "object"
@@ -941,12 +1017,12 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Start an upload\n\nStarts an upload whose file goes straight to storage rather than through the\nrequest body. Use it for files too large to send inline, and whenever the\nfile's bytes are not at hand, such as a file the user attached in a chat.\nCall it as soon as the user wants to use their own audio, before they attach\nanything, so the uploader is where they drop the file.\n\nWhen the user attached the file in this chat, pass it as `file`: the upload\nstarts at once and the response is the clip, as from\n`POST /v0/audio/upload-sessions/{id}/complete`, with nothing left to send.\n\nOtherwise the response holds the clip `id` the upload will become and two ways to send\nthe file, each good for one file for one hour:\n\n- `upload_url`: send the raw file bytes in one HTTP `PUT`, for example\n  `curl -T song.mp3 \"<upload_url>\"`. Quote the URL.\n- `upload_page_url`: a page where the user picks the file in their browser.\n  Give it to the user when you cannot read the file yourself.\n\nIf the user attached a file in the chat but you passed no `file`, or the call\nrefused it, and you can't `PUT` it yourself, still call this endpoint so the\nuploader opens, then ask them to pick the same file there or at `upload_page_url`.\n\nBoth are credentials for this one upload, so share them only with the\nperson uploading. Once the file is sent, call\n`POST /v0/audio/upload-sessions/{id}/complete`, then poll\n`GET /v0/audio/{id}` as for `POST /v0/audio/uploads`. Formats and limits are\nthe same as that endpoint's. When the uploader reports the upload, carry on\nwith what the user asked for, such as a cover of it, without asking again.\n\nThis endpoint requires the `audio.upload` feature.",
+      "description": "Start an upload\n\nStarts an upload whose file goes straight to storage rather than through the\nrequest body. Use it for files too large to send inline, and whenever the\nfile's bytes are not at hand, such as a file the user attached in a chat.\nCall it as soon as the user wants to use their own audio, in the same turn,\nbefore they attach anything, so the uploader is already where they drop the file.\n\nOnly ChatGPT hands you files attached in the chat: pass every audio file the\nuser attached in one call, as `files` (or one alone as `file`), and each upload\nstarts at once; the response is the clip, as from\n`POST /v0/audio/upload-sessions/{id}/complete`, or with `files` one entry per file\nin `uploads`, with nothing left to send. If the user attached images too, send\nthose to visuals-upload-create's `files` in the same turn, where you have it. A\nvideo goes here only when the user wants its sound as a song. Anywhere else you\nhave no way to send a chat attachment, so never fill in `file` or `files`.\n\nOtherwise the response holds the clip `id` the upload will become and two ways to send\nthe file, each good for one file for one hour:\n\n- `upload_url`: send the raw file bytes in one HTTP `PUT`, for example\n  `curl -T song.mp3 \"<upload_url>\"`. Quote the URL.\n- `upload_page_url`: a page where the user picks the file in their browser.\n  Give it to the user when you cannot read the file yourself.\n\nIf the user attached a file in the chat but you passed no `file`, or the call\nrefused it, and you can't `PUT` it yourself, still call this endpoint so the\nuploader opens, then ask them to pick the same file there or at `upload_page_url`.\n\nBoth are credentials for this one upload, so share them only with the\nperson uploading. Once the file is sent, call\n`POST /v0/audio/upload-sessions/{id}/complete`, then poll\n`GET /v0/audio/{id}` as for `POST /v0/audio/uploads`. Formats and limits are\nthe same as that endpoint's. The uploader shown with this call lets the user pick\nseveral files at once, so one call is enough for many; when it reports the\nuploads, carry on with what the user asked for, such as a cover of each, without\nasking again.\n\nThis endpoint requires the `audio.upload` feature.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "file": {
-            "description": "The audio file the user attached in this chat. Pass the attachment\nitself; the chat app turns it into this object.\n",
+            "description": "The audio file the user attached in this chat, in ChatGPT only, which\nturns the attachment into this object. Anywhere else, leave it out.\n",
             "properties": {
               "download_url": {
                 "type": "string"
@@ -966,6 +1042,33 @@ export const manifest = {
               "file_id"
             ],
             "type": "object"
+          },
+          "files": {
+            "description": "Every file the user attached in this chat, in ChatGPT only, up to 10. Each is uploaded as if it were the only `file`, and the answer lists them in order as `uploads`, each with its own status and response. Anywhere else, leave it out. With more than one file, `title` is ignored and each takes its own file name.",
+            "items": {
+              "properties": {
+                "download_url": {
+                  "type": "string"
+                },
+                "file_id": {
+                  "type": "string"
+                },
+                "file_name": {
+                  "type": "string"
+                },
+                "mime_type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "download_url",
+                "file_id"
+              ],
+              "type": "object"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "type": "array"
           },
           "title": {
             "description": "Optional display title. Pass the file's name if you know it.",
@@ -1237,7 +1340,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Create an image\n\nStarts making images from a prompt and answers at once with the generation's\n`id`; call visuals-wait with it to get the images. Each take is one image\n(2 by default). The default model, `image-4` (Max), is Suno's best\nfor a video's keyframes: pass an image's `asset_id` to video-create as\n`first_frame_asset_id`. For a\nSequence shot citing characters or a set it edits from their reference images\ninstead, and the prompt gains a line per entry (\"Image 1, Image 2: Mara — red\ncoat\"), so name them in the prompt as they're named there. For several shots'\nkeyframes, use sequence-generate, one call for up to 8. Every image is a new item in\nthe user's library; nothing existing is deleted or overwritten.\nSpends the user's Visuals credits, a balance separate from their music credits,\nso plan a storyboard before making many; `dry_run: true` prices the call\nwithout starting it. A prompt moderation refuses is a 400 with `reason`\n`prompt_refused` and the section it names as `moderation_reason`; its `error` says\nwhat to do. Revise at most once, and only for a named artist, character or person;\nnever reword to get past moderation, and otherwise tell the user what was refused. A\n429 `moderation_limited` means moderation blocked too many recent videos: stop and\ntell the user, don't retry. Send an `idempotency_key` and reuse it when retrying after an error, so a retry never pays twice. Only for a suno.com user whose token grants\n`visuals`; anyone else gets 404.",
+      "description": "Create an image\n\nStarts making images from a prompt and answers at once with the generation's\n`id`; call visuals-wait with it to get the images. Each take is one image.\nWith `model` or `takes` absent it uses Suno's defaults, which visuals-models\nlists. To make an image a video's keyframe, pass its `asset_id` to video-create as\n`first_frame_asset_id`. For a\nSequence shot citing characters or a set it edits from their reference images\ninstead, and the prompt gains a line per entry (\"Image 1, Image 2: Mara — red\ncoat\"), so name them in the prompt as they're named there. For several shots'\nkeyframes, use sequence-generate, one call for up to 8. Every image is a new item in\nthe user's library; nothing existing is deleted or overwritten.\nSpends the user's Visuals credits, a balance separate from their music credits,\nso plan a storyboard before making many; `dry_run: true` prices the call\nwithout starting it. A prompt moderation refuses is a 400 with `reason`\n`prompt_refused` and the section it names as `moderation_reason`; its `error` says\nwhat to do. Revise at most once, and only for a named artist, character or person;\nnever reword to get past moderation, and otherwise tell the user what was refused. A\n429 `moderation_limited` means moderation blocked too many recent videos: stop and\ntell the user, don't retry. Send an `idempotency_key` and reuse it when retrying after an error, so a retry never pays twice. Only for a suno.com user whose token grants\n`visuals`; anyone else gets 404.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1255,14 +1358,14 @@ export const manifest = {
             "type": "boolean"
           },
           "idempotency_key": {
-            "description": "Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,\nare scoped to the authenticated account across all supported creation\noperations, and are retained for at least 24 hours. Repeating the same key\nwith the same operation and parameters returns the original resource and sets\n`Idempotency-Replayed: true`; reusing it with different input returns `409`.\nA replay never re-emits webhooks. Audio replays return the current clip\nstatus from a live read.\n",
+            "description": "A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.",
             "maxLength": 255,
             "minLength": 1,
             "pattern": "\\S",
             "type": "string"
           },
           "model": {
-            "description": "An image model from visuals-models; `image-4` (Max) when absent.",
+            "description": "An image model from visuals-models; the task's entry in its `defaults` when absent.",
             "type": "string"
           },
           "prompt": {
@@ -1279,6 +1382,7 @@ export const manifest = {
           }
         },
         "required": [
+          "idempotency_key",
           "prompt"
         ],
         "type": "object"
@@ -1609,7 +1713,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Search suno.com songs\n\nFor a user signed in with Suno whose token grants `library:search`: lists the\nfinished songs in their suno.com library whose title or style contains `query`,\nnewest first. Use it to find a song the user names. Items, paging and filters are\nthose of library-list. An API-key account, or a token without the scope, gets a 403.",
+      "description": "Search suno.com songs\n\nFor a user signed in with Suno whose token grants `library:search`: lists the\nfinished songs in their suno.com library whose title or style contains `query`,\nnewest first. Use it to find a song the user names. It searches only songs the user\nmade: a song by someone else that they liked is in library-liked. Items, paging and\nfilters are those of library-list. An API-key account, or a token without the scope,\ngets a 403.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1674,7 +1778,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Finish uploading a MIDI file\n\nFinishes a midi-upload-create upload once its file is sent. The file must be\na MIDI score with notes, under 256 KB; anything else is a 400, and a file not\nsent yet is a 404. Pass the answer's `midi_upload_id` to `POST /v0/audio`.\nCalling it again for a finished upload returns the same answer. Only for a\nuser signed in with Suno; an API key gets 403.",
+      "description": "Finish uploading a MIDI file\n\nFinishes a midi-upload-create upload once its file is sent. The file must be\na MIDI score with notes, under 256 KB; anything else is a 400, and a file not\nsent yet is a 404: if the user is uploading through the uploader, wait until\nthey say it finished. Pass the answer's `midi_upload_id` to `POST /v0/audio`.\nCalling it again for a finished upload returns the same answer. Only for a\nuser signed in with Suno; an API key gets 403.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1697,12 +1801,12 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Start uploading a MIDI file\n\nStarts uploading a MIDI file (.mid or .midi, up to 256 KB) a song can play\nfrom: pass the finished upload's `midi_upload_id` to `POST /v0/audio`. Call\nit as soon as the user wants a song from their own MIDI, before they attach\nanything, so the uploader is where they drop the file.\n\nWhen the user attached a MIDI file in this chat, pass it as `file`: it is\nuploaded and checked at once, and the response is the finished upload, as\nfrom midi-upload-complete, with nothing left to send.\n\nOtherwise POST the file to `upload_url` as `multipart/form-data` within 10\nminutes, every `upload_fields` entry first and the file last as `file`, for\nexample `curl -F 'key=…' -F 'policy=…' … -F 'file=@score.mid' '<upload_url>'`,\nand call midi-upload-complete. If you can't send the file yourself, the\nuploader shown with this call lets the user pick it; when it reports the\nupload, carry on with what the user asked for without asking again.\n`upload_url` and its fields are credentials for this one upload. Only for a\nuser signed in with Suno; an API key gets 403.",
+      "description": "Start uploading a MIDI file\n\nStarts uploading a MIDI file (.mid or .midi, up to 256 KB) a song can play\nfrom: pass the finished upload's `midi_upload_id` to `POST /v0/audio`. Call\nit as soon as the user wants a song from their own MIDI, in the same turn,\nbefore they attach anything, so the uploader is already where they drop the file.\n\nOnly ChatGPT hands you a MIDI file attached in the chat, as `file`: pass it and\nit is uploaded and checked at once, and the response is the finished upload,\nas from midi-upload-complete, with nothing left to send. Anywhere else you have\nno way to send a chat attachment, so never fill in `file`: call without it and\ntell the user to drop the file on the uploader, even if they already attached it.\n\nOtherwise POST the file to `upload_url` as `multipart/form-data` within 10\nminutes, every `upload_fields` entry first and the file last as `file`, for\nexample `curl -F 'key=…' -F 'policy=…' … -F 'file=@score.mid' '<upload_url>'`,\nand call midi-upload-complete. If you can't send the file yourself, the\nuploader shown with this call lets the user pick it; when it reports the\nupload, carry on with what the user asked for without asking again.\n`upload_url` and its fields are credentials for this one upload. Only for a\nuser signed in with Suno; an API key gets 403.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "file": {
-            "description": "The MIDI file the user attached in this chat. Pass the attachment itself;\nthe chat app turns it into this object.\n",
+            "description": "The MIDI file the user attached in this chat, in ChatGPT only, which\nturns the attachment into this object. Anywhere else, leave it out.\n",
             "properties": {
               "download_url": {
                 "type": "string"
@@ -1833,7 +1937,7 @@ export const manifest = {
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "List the songs in a playlist\n\nLists the songs in a playlist the signed-in suno.com user owns, in the\nplaylist's order. Each item is the audio-retrieve object with the creator's\n`handle`; play it at its `song_url`. Songs since hidden, trashed, or by a creator\nwho blocked the user are left out, so a page can be short; keep paging with\n`next_cursor`. Through MCP, items leave out `metadata.lyrics`. Another user's\nplaylist, an album, or an unknown id returns 404.",
+      "description": "List the songs in a playlist\n\nLists the songs in a playlist the signed-in suno.com user owns, in the\nplaylist's order. It also lists Suno's holiday collection,\n`b5adcaec-2cb5-4c26-93f3-adb91037bc95`: public-domain holiday classics such as\nJingle Bells, Silent Night and Deck the Halls, which anyone may remix. When the user\nasks to remix or cover a holiday song and names no song of their own, list the\ncollection with `limit` 50, take the song whose title matches, and pass its `id` to\naudio-covers-create with its `metadata.lyrics` as `lyrics`, so the cover is sung,\nrather than writing the song anew; leave `lyrics` out only when the user wants an\ninstrumental. Each item is the audio-retrieve object with the\ncreator's `handle`; play it at its `song_url`. Songs since hidden, trashed, or by a\ncreator who blocked the user are left out, so a page can be short; keep paging with\n`next_cursor`. Through MCP, items leave out `metadata.lyrics`, except the holiday\ncollection's. Any other user's playlist, an album, or an unknown id returns 404.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1842,7 +1946,7 @@ export const manifest = {
             "type": "string"
           },
           "id": {
-            "description": "Playlist ID, from playlists-list.",
+            "description": "Playlist ID, from playlists-list, or the holiday collection's.",
             "type": "string"
           },
           "limit": {
@@ -1945,7 +2049,7 @@ export const manifest = {
             "type": "array"
           },
           "idempotency_key": {
-            "description": "Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,\nare scoped to the authenticated account across all supported creation\noperations, and are retained for at least 24 hours. Repeating the same key\nwith the same operation and parameters returns the original resource and sets\n`Idempotency-Replayed: true`; reusing it with different input returns `409`.\nA replay never re-emits webhooks. Audio replays return the current clip\nstatus from a live read.\n",
+            "description": "A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.",
             "maxLength": 255,
             "minLength": 1,
             "pattern": "\\S",
@@ -2001,9 +2105,8 @@ export const manifest = {
                   "type": "array"
                 },
                 "duration_s": {
-                  "description": "How long the shot plays, in seconds.",
+                  "description": "How long the shot plays, in seconds. A shot's clip is made at the shortest of the model's `durations` from visuals-models that covers it, so a shot longer than all of them needs splitting first.",
                   "exclusiveMinimum": 0,
-                  "maximum": 15,
                   "type": "number"
                 },
                 "notes": {
@@ -2045,6 +2148,7 @@ export const manifest = {
           }
         },
         "required": [
+          "idempotency_key",
           "shots"
         ],
         "type": "object"
@@ -2238,7 +2342,7 @@ export const manifest = {
                   "type": "string"
                 },
                 "song_start_s": {
-                  "description": "Where it starts in the song, the `song_start_s` a clip made for it hears.",
+                  "description": "Where it starts in the song, the `song_start_s` of a clip made for it.",
                   "type": "number"
                 },
                 "start_s": {
@@ -2567,18 +2671,18 @@ export const manifest = {
             "type": "string"
           },
           "idempotency_key": {
-            "description": "Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,\nare scoped to the authenticated account across all supported creation\noperations, and are retained for at least 24 hours. Repeating the same key\nwith the same operation and parameters returns the original resource and sets\n`Idempotency-Replayed: true`; reusing it with different input returns `409`.\nA replay never re-emits webhooks. Audio replays return the current clip\nstatus from a live read.\n",
+            "description": "A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.",
             "maxLength": 255,
             "minLength": 1,
             "pattern": "\\S",
             "type": "string"
           },
           "model": {
-            "description": "An image model for keyframes or a video model for clips, from visuals-models; image-4 for keyframes and the task's default for clips when absent. A clip for a shot citing characters or a set with no keyframe is reference_to_video, refused unless you name a model that serves it, so make the shot's keyframe first.",
+            "description": "An image model for keyframes or a video model for clips, from visuals-models; the task's entry in its `defaults` when absent. A clip for a shot citing characters or a set with no keyframe is reference_to_video, refused unless you name a model that serves it, so make the shot's keyframe first.",
             "type": "string"
           },
           "resolution": {
-            "description": "For clips, one of the model's `resolutions` from visuals-models; its default when absent.",
+            "description": "For clips, one of the model's `resolutions` from visuals-models; its default when absent. A shot longer than the model's `max_duration_by_resolution` at it needs a lower resolution or a split.",
             "type": "string"
           },
           "shots": {
@@ -2597,11 +2701,11 @@ export const manifest = {
                   "type": "string"
                 },
                 "leads_into_shot_id": {
-                  "description": "For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.",
+                  "description": "For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.",
                   "type": "string"
                 },
                 "lip_sync": {
-                  "description": "For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.",
+                  "description": "For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.",
                   "type": "boolean"
                 },
                 "prompt": {
@@ -2634,6 +2738,7 @@ export const manifest = {
         },
         "required": [
           "id",
+          "idempotency_key",
           "step",
           "shots"
         ],
@@ -2679,6 +2784,10 @@ export const manifest = {
                     },
                     "note": {
                       "description": "On a started shot, a seam that may not match, such as a `leads_into_shot_id` whose shot is trimmed at its start. Tell the user.",
+                      "type": "string"
+                    },
+                    "reason": {
+                      "description": "On a refused shot, the visuals service's name for what it refused, such as `durationSecInvalid` or `tooManyReferences`, when it names one.",
                       "type": "string"
                     },
                     "shot_id": {
@@ -3011,7 +3120,7 @@ export const manifest = {
                       "type": "string"
                     },
                     "song_start_s": {
-                      "description": "Where it starts in the song, the `song_start_s` a clip made for it hears.",
+                      "description": "Where it starts in the song, the `song_start_s` of a clip made for it.",
                       "type": "number"
                     },
                     "start_s": {
@@ -3392,7 +3501,7 @@ export const manifest = {
             "type": "string"
           },
           "idempotency_key": {
-            "description": "Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,\nare scoped to the authenticated account across all supported creation\noperations, and are retained for at least 24 hours. Repeating the same key\nwith the same operation and parameters returns the original resource and sets\n`Idempotency-Replayed: true`; reusing it with different input returns `409`.\nA replay never re-emits webhooks. Audio replays return the current clip\nstatus from a live read.\n",
+            "description": "A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.",
             "maxLength": 255,
             "minLength": 1,
             "pattern": "\\S",
@@ -3426,7 +3535,7 @@ export const manifest = {
                   "type": "number"
                 },
                 "duration_s": {
-                  "description": "For a still (up to 60) or a gap (up to 15), how long it lasts.",
+                  "description": "For a still or a gap, how long it lasts, in seconds.",
                   "exclusiveMinimum": 0,
                   "type": "number"
                 },
@@ -3541,7 +3650,8 @@ export const manifest = {
           }
         },
         "required": [
-          "id"
+          "id",
+          "idempotency_key"
         ],
         "type": "object"
       },
@@ -3670,7 +3780,7 @@ export const manifest = {
                   "type": "string"
                 },
                 "song_start_s": {
-                  "description": "Where it starts in the song, the `song_start_s` a clip made for it hears.",
+                  "description": "Where it starts in the song, the `song_start_s` of a clip made for it.",
                   "type": "number"
                 },
                 "start_s": {
@@ -3791,7 +3901,7 @@ export const manifest = {
             "type": "string"
           },
           "idempotency_key": {
-            "description": "Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,\nare scoped to the authenticated account across all supported creation\noperations, and are retained for at least 24 hours. Repeating the same key\nwith the same operation and parameters returns the original resource and sets\n`Idempotency-Replayed: true`; reusing it with different input returns `409`.\nA replay never re-emits webhooks. Audio replays return the current clip\nstatus from a live read.\n",
+            "description": "A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.",
             "maxLength": 255,
             "minLength": 1,
             "pattern": "\\S",
@@ -3845,6 +3955,7 @@ export const manifest = {
           }
         },
         "required": [
+          "idempotency_key",
           "description"
         ],
         "type": "object"
@@ -3882,7 +3993,7 @@ export const manifest = {
             "type": "boolean"
           },
           "idempotency_key": {
-            "description": "Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,\nare scoped to the authenticated account across all supported creation\noperations, and are retained for at least 24 hours. Repeating the same key\nwith the same operation and parameters returns the original resource and sets\n`Idempotency-Replayed: true`; reusing it with different input returns `409`.\nA replay never re-emits webhooks. Audio replays return the current clip\nstatus from a live read.\n",
+            "description": "A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.",
             "maxLength": 255,
             "minLength": 1,
             "pattern": "\\S",
@@ -3929,6 +4040,9 @@ export const manifest = {
             "type": "string"
           }
         },
+        "required": [
+          "idempotency_key"
+        ],
         "type": "object"
       },
       "name": "speech-create"
@@ -3947,9 +4061,12 @@ export const manifest = {
           "aspect": {
             "description": "The video's shape; the first clip's when absent.",
             "enum": [
+              "21:9",
+              "16:9",
+              "4:3",
               "1:1",
-              "9:16",
-              "16:9"
+              "3:4",
+              "9:16"
             ],
             "type": "string"
           },
@@ -3964,7 +4081,6 @@ export const manifest = {
                 "duration_s": {
                   "description": "How long a still holds, in seconds; required for an image, ignored for a video.",
                   "exclusiveMinimum": 0,
-                  "maximum": 60,
                   "type": "number"
                 },
                 "trim_end_s": {
@@ -3987,7 +4103,7 @@ export const manifest = {
             "type": "array"
           },
           "idempotency_key": {
-            "description": "Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,\nare scoped to the authenticated account across all supported creation\noperations, and are retained for at least 24 hours. Repeating the same key\nwith the same operation and parameters returns the original resource and sets\n`Idempotency-Replayed: true`; reusing it with different input returns `409`.\nA replay never re-emits webhooks. Audio replays return the current clip\nstatus from a live read.\n",
+            "description": "A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.",
             "maxLength": 255,
             "minLength": 1,
             "pattern": "\\S",
@@ -4009,6 +4125,7 @@ export const manifest = {
           }
         },
         "required": [
+          "idempotency_key",
           "song_id",
           "clips"
         ],
@@ -4178,17 +4295,24 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Create a video clip\n\nStarts making a 5 to 15 second video clip from a prompt and answers at once with\nthe generation's `id`; call visuals-wait with it. With `first_frame_asset_id` the clip\nopens on that image and, with `last_frame_asset_id`, ends on another; keyframes\nmade in one style keep a video's shots consistent. With `song_id`, the clip is made for the part of that\nsong from `song_start_s` for `duration_s`: the video model hears that part and it\nbecomes the clip's soundtrack. People on screen often mouth along, but lip sync\nisn't guaranteed; send `lip_sync: false` for a shot where no one should sing.\nRead the song's sections and timings with audio-analysis and\naudio-lyrics-alignment to pick each shot's window. Every clip is a new item in the\nuser's library; nothing existing is deleted or overwritten. Spends the user's Visuals\ncredits by the second; `dry_run: true` prices the call without starting it. A prompt moderation refuses is a 400 with\n`reason` `prompt_refused` and `moderation_reason`, handled as image-create's; a 429 `moderation_limited` means stop\nand tell the user, don't retry. A song the user can't use is a 404 with `reason`\n`song_unavailable`, one still being made a 409 `song_not_ready`. Send an `idempotency_key` and reuse it when retrying after an error, so a retry never pays twice. Only for a\nsuno.com user whose token grants `visuals`; anyone else gets 404.",
+      "description": "Create a video clip\n\nStarts making a video clip from a prompt and answers at once with\nthe generation's `id`; call visuals-wait with it. With `first_frame_asset_id` the clip\nopens on that image and, with `last_frame_asset_id`, ends on another; keyframes\nmade in one style keep a video's shots consistent. With `continues_asset_id` it\ncarries on one of the user's ready video clips from its last frame, for one longer\ntake; the new clip holds only the continuation and lands beside the one it\ncontinues. With `reference_asset_ids` the clip is made from those images, keeping\ntheir people, objects or style, on a model whose `tasks` include `reference_to_video`; the\nprompt cites them as \"Image 1\", \"Image 2\" and so on, in list order. With `song_id`, the clip is made for the part of that\nsong from `song_start_s` for `duration_s`, and that part becomes the clip's soundtrack.\nMost video models also hear it (a model's `description` in visuals-models says when\nit doesn't), so people on screen often mouth along, but lip sync\nisn't guaranteed; send `lip_sync: false` for a shot where no one should sing.\nRead the song's sections and timings with audio-analysis and\naudio-lyrics-alignment to pick each shot's window. Every clip is a new item in the\nuser's library; nothing existing is deleted or overwritten. A model makes only its own `durations`,\n`resolutions` and `aspects` from visuals-models; read them before picking `duration_s`, `resolution` and `aspect`. Spends the user's Visuals\ncredits by the second; `dry_run: true` prices the call without starting it. A prompt moderation refuses is a 400 with\n`reason` `prompt_refused` and `moderation_reason`, handled as image-create's; a 429 `moderation_limited` means stop\nand tell the user, don't retry. A song the user can't use is a 404 with `reason`\n`song_unavailable`, one still being made a 409 `song_not_ready`. Send an `idempotency_key` and reuse it when retrying after an error, so a retry never pays twice. Only for a\nsuno.com user whose token grants `visuals`; anyone else gets 404.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "aspect": {
-            "description": "The clip's shape; 9:16 when absent.",
+            "description": "The clip's shape, one of the model's `aspects` from visuals-models; its first when absent. For a Sequence shot, 1:1, 9:16 or 16:9, the shapes its keyframes are made in.",
             "enum": [
+              "21:9",
+              "16:9",
+              "4:3",
               "1:1",
-              "9:16",
-              "16:9"
+              "3:4",
+              "9:16"
             ],
+            "type": "string"
+          },
+          "continues_asset_id": {
+            "description": "A ready video clip of the user's own, an `asset_id` from video-create, visuals-library or an upload, for the clip to carry on from its last frame. Not with `first_frame_asset_id`, since the clip opens on that frame, or with `shot_id`, where sequence-generate's `continues_shot_id` continues a shot. With `model` absent the clip is made on the model the continued clip was made on while that model is still offered, else the default, and a `dry_run` quote prices the same model.",
             "type": "string"
           },
           "dry_run": {
@@ -4196,9 +4320,7 @@ export const manifest = {
             "type": "boolean"
           },
           "duration_s": {
-            "description": "The clip's length in seconds; 5 when absent.",
-            "maximum": 15,
-            "minimum": 5,
+            "description": "The clip's length in seconds, one of the model's `durations` from visuals-models, and no longer than its `max_duration_by_resolution` at `resolution` when that lists it, so a long clip can need a lower `resolution`; the first of them when absent.",
             "type": "integer"
           },
           "first_frame_asset_id": {
@@ -4206,18 +4328,18 @@ export const manifest = {
             "type": "string"
           },
           "idempotency_key": {
-            "description": "Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,\nare scoped to the authenticated account across all supported creation\noperations, and are retained for at least 24 hours. Repeating the same key\nwith the same operation and parameters returns the original resource and sets\n`Idempotency-Replayed: true`; reusing it with different input returns `409`.\nA replay never re-emits webhooks. Audio replays return the current clip\nstatus from a live read.\n",
+            "description": "A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.",
             "maxLength": 255,
             "minLength": 1,
             "pattern": "\\S",
             "type": "string"
           },
           "last_frame_asset_id": {
-            "description": "An image for the clip to end on. Needs `first_frame_asset_id`.",
+            "description": "An image for the clip to end on. Needs `first_frame_asset_id` or `continues_asset_id`.",
             "type": "string"
           },
           "lip_sync": {
-            "description": "False asks that no one on screen sing or mouth the words. Absent or true, people on screen often mouth along to `song_id`. Needs `song_id`.",
+            "description": "False asks that no one on screen sing or mouth the words. Absent or true, people on screen often mouth along to `song_id` on a model that hears it; true is refused on a model that doesn't. Needs `song_id`.",
             "type": "boolean"
           },
           "model": {
@@ -4228,8 +4350,17 @@ export const manifest = {
             "description": "What happens in the clip, and how the camera moves.",
             "type": "string"
           },
+          "reference_asset_ids": {
+            "description": "Images for the clip to be made from, `asset_id`s from image-create, visuals-library or an upload, at most the model's `max_reference_images` from visuals-models. The prompt cites them as \"Image 1\", \"Image 2\" and so on, in this order. Not with `first_frame_asset_id`, `last_frame_asset_id`, `continues_asset_id` or `shot_id`. Needs a model whose `tasks` include `reference_to_video`: with `model` absent, the `reference_to_video` entry in visuals-models' `defaults`, so name a model when `defaults` has none.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 9,
+            "type": "array",
+            "uniqueItems": true
+          },
           "resolution": {
-            "description": "One of the model's `resolutions` from visuals-models; its default when absent. Higher costs more credits a second.",
+            "description": "One of the model's `resolutions` from visuals-models; its default when absent. Higher costs more credits a second, and a resolution in the model's `max_duration_by_resolution` makes clips no longer than that.",
             "type": "string"
           },
           "sequence_id": {
@@ -4251,6 +4382,7 @@ export const manifest = {
           }
         },
         "required": [
+          "idempotency_key",
           "prompt"
         ],
         "type": "object"
@@ -4552,7 +4684,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "List the user's images and videos\n\nPages through what the user made in Visuals, here or on suno.com, newest\nfirst: each generation with its prompt, model and takes' assets. Pass `cursor`\nback for the next page. `sequence_id` keeps one Sequence's generations.\n`song_id` lists instead the images and videos made for that Suno song, one job\nper asset; it can't be combined with `media_type`, `liked` or `sequence_id`.\nOnly for a suno.com user whose token grants `visuals`; anyone else gets 404.",
+      "description": "List the user's images and videos\n\nPages through what the user made in Visuals, here or on suno.com, newest\nfirst: each generation with its prompt, model and takes' assets. Pass `cursor`\nback for the next page. `sequence_id` keeps one Sequence's generations.\n`song_id` lists instead the images and videos made for that Suno song, one job\nper asset; it can't be combined with `media_type`, `liked` or `sequence_id`.\nWhen the user names the song, pass its `song_id`: clips made for other songs\nlook alike, and a listing without `song_id` doesn't say which song a clip was\nmade for.\nOnly for a suno.com user whose token grants `visuals`; anyone else gets 404.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -4768,7 +4900,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "List image and video models\n\nLists the models image-create and video-create can use, with\neach one's durations, resolutions, aspects, whether it hears a song (`audio`)\nand its Visuals credits: a video costs its seconds times\n`credits_per_second[resolution]`, an image `credits_per_generation`, charged once per\ngeneration however many takes it makes.\n`defaults` names the model each task uses when `model` is absent. Only for a\nsuno.com user whose token grants `visuals`; anyone else gets 404.",
+      "description": "List image and video models\n\nLists the models image-create and video-create can use, with\neach one's durations, resolutions, aspects, whether it takes a song (`audio`)\nand its Visuals credits: a video costs its seconds times\n`credits_per_second[resolution]`, an image `credits_per_generation`, charged once per\ngeneration however many takes it makes.\n`defaults` names the model each task uses when `model` is absent, `default_takes`\nthe takes a generation makes when `takes` is absent, and each model's first\n`durations` and `aspects` entries are its defaults. Only for a\nsuno.com user whose token grants `visuals`; anyone else gets 404.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {},
@@ -4781,7 +4913,7 @@ export const manifest = {
             "additionalProperties": {
               "type": "string"
             },
-            "description": "The model each task uses when `model` is absent, by task (`text_to_image`, `text_to_video`, `image_to_video`).",
+            "description": "The model each task uses when `model` is absent, by task (`text_to_image`, `image_edit`, `text_to_video`, `image_to_video`, `reference_to_video`, `extend`).",
             "type": "object"
           },
           "models": {
@@ -4817,11 +4949,15 @@ export const manifest = {
                 "default_resolution": {
                   "type": "string"
                 },
+                "default_takes": {
+                  "description": "The takes a generation makes when `takes` is absent.",
+                  "type": "integer"
+                },
                 "description": {
                   "type": "string"
                 },
                 "durations": {
-                  "description": "A video's lengths in seconds.",
+                  "description": "A video's lengths in seconds. The first is the default.",
                   "items": {
                     "type": "integer"
                   },
@@ -4837,6 +4973,17 @@ export const manifest = {
                 "lip_sync": {
                   "type": "boolean"
                 },
+                "max_duration_by_resolution": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "description": "The longest of `durations` a video takes at a resolution that makes less than the longest, by resolution; a longer `duration_s` at it is refused. Absent when every resolution takes every duration.",
+                  "type": "object"
+                },
+                "max_reference_images": {
+                  "description": "The most images video-create's `reference_asset_ids` takes on this model; absent on a model without `reference_to_video`.",
+                  "type": "integer"
+                },
                 "max_takes": {
                   "type": "integer"
                 },
@@ -4847,6 +4994,10 @@ export const manifest = {
                   ],
                   "type": "string"
                 },
+                "output_size": {
+                  "description": "An image model's nominal output size, such as `1K` or `2K`, for telling the user; not a request field.",
+                  "type": "string"
+                },
                 "resolutions": {
                   "description": "What a video's `resolution` takes.",
                   "items": {
@@ -4854,8 +5005,15 @@ export const manifest = {
                   },
                   "type": "array"
                 },
+                "task_default_takes": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "description": "The default takes for a task that differs from `default_takes`, by task.",
+                  "type": "object"
+                },
                 "tasks": {
-                  "description": "`text_to_image` is image-create, `text_to_video` video-create, `image_to_video` video-create with `first_frame_asset_id`.",
+                  "description": "`text_to_image` is image-create, `text_to_video` video-create, `image_to_video` video-create with `first_frame_asset_id`, `reference_to_video` video-create with `reference_asset_ids`.",
                   "items": {
                     "type": "string"
                   },
@@ -4892,7 +5050,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Show images\n\nShows the user's images, frames from inside their videos, or Suno presets as pictures\nin the chat. Call it whenever the user asks to see something (a character, a set, a\nkeyframe, a take, a preset), and after making or saving an image they'll want to\nlook at, rather than giving them a link. Pass `asset_id`s, or `preset:<id>` refs\nfrom characters-list. Each comes back as a display-size JPEG (at most 1568 px on its\nlong edge) that the user sees and you can look at too; get the full file with\nvisuals-download. A video comes back as one sheet of 4 frames from inside it, left\nto right then down, at the seconds in `frames_s`: it skips 0 s (the keyframe it\nopens on) and the last is its real last frame, so you can see where its motion ends\nand compare it with the next shot's first frame. For a closer look at one video,\npass its id alone with `at`, up to 4 times in seconds (a time past its end is its\nlast frame). Stills show no sound or lip sync. Only the first 4 videos in a call get\nframes; a video with no `frames_s` is its first frame only, and `note` names it, says why,\nand says to call again with it when that can help. Each image adds to\nthe conversation, so show only what was asked for or what you need to check\nyourself. Where the chat can play videos, each video\nalso plays in the chat. In claude.ai and ChatGPT, image-create, video-create,\nsequence-generate and sequence-get already show their takes on a board, videos\nplaying, but only to the user: don't show those takes again for the user, but do\ncall this on them to check them against the brief before acting on them, such as\nkeyframes before the clips. Put each image's `suno_url` in your reply, even though\nthe user sees the image, so they can open and download it later. The user's own uploads\nand imports have no `suno_url`, so don't link them. If you can't fetch a file yourself, have the user download it from its `suno_url` and attach it to the\nchat. Only for a suno.com user whose token grants `visuals`; anyone else gets 404.",
+      "description": "Show images\n\nShows the user's images, frames from inside their videos, or Suno presets as pictures\nin the chat. Call it whenever the user asks to see something (a character, a set, a\nkeyframe, a take, a preset), and after making or saving an image they'll want to\nlook at, rather than giving them a link. Pass `asset_id`s, or `preset:<id>` refs\nfrom characters-list. Each comes back as a display-size JPEG (at most 1568 px on its\nlong edge) that the user sees and you can look at too; get the full file with\nvisuals-download. A video comes back as one sheet of 4 frames from inside it, left\nto right then down, at the seconds in `frames_s`: it skips 0 s (the keyframe it\nopens on) and the last is its real last frame, so you can see where its motion ends\nand compare it with the next shot's first frame. For a closer look at one video,\npass its id alone with `at`, up to 4 times in seconds (a time past its end is its\nlast frame). Stills show no sound or lip sync. Only the first 4 videos in a call get\nframes; a video with no `frames_s` is its first frame only, and `note` names it, says why,\nand says to call again with it when that can help. Each image adds to\nthe conversation, so show only what was asked for or what you need to check\nyourself. Where the chat can play videos, each video\nalso plays in the chat. In claude.ai and ChatGPT, image-create, video-create and\nsequence-generate already show their takes on a board, videos\nplaying, but only to the user: don't show those takes again for the user, but do\ncall this on them to check them against the brief before acting on them, such as\nkeyframes before the clips. Put each image's `suno_url` in your reply, even though\nthe user sees the image, so they can open and download it later. The user's own uploads\nand imports have no `suno_url`, so don't link them. If you can't fetch a file yourself, have the user download it from its `suno_url` and attach it to the\nchat. Only for a suno.com user whose token grants `visuals`; anyone else gets 404.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -5006,7 +5164,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Finish uploading an image or video\n\nFinishes a visuals-upload-create upload once its file is sent. The file is\nchecked and processed (a video is transcoded); call visuals-wait with the\nanswer's `id` until it is `ready`. A ready upload is an asset like any made\nhere: a video-create frame, a character, or a take for a shot through\nsequence-update. One that failed says why in `error`: `moderated`,\n`invalid_file` or `processing_failed`. A file not sent yet is a 409. Only for\na suno.com user whose token grants `visuals`; anyone else gets 404.",
+      "description": "Finish uploading an image or video\n\nFinishes a visuals-upload-create upload once its file is sent. The file is\nchecked and processed (a video is transcoded); call visuals-wait with the\nanswer's `id` until it is `ready`. A ready upload is an asset like any made\nhere: a video-create frame, a character, or a take for a shot through\nsequence-update. One that failed says why in `error`: `moderated`,\n`invalid_file` or `processing_failed`. A file not sent yet is a 409: if the\nuser is uploading through the uploader, wait until they say it finished. Only\nfor a suno.com user whose token grants `visuals`; anyone else gets 404.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -5228,7 +5386,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Start uploading an image or video\n\nStarts uploading an image or video from the user's machine, such as a cut\nfinished with local tools, a reference photo or a character drawing. Call it\nas soon as the user wants to use their own photo or video, before they attach\nanything, so the uploader is where they drop the file.\n\nWhen the user attached an image in this chat, pass it as `file`: it is\nuploaded at once and the response is the upload, as from\nvisuals-upload-complete, with nothing left to send.\n\nOtherwise POST the file to `upload_url` as `multipart/form-data`, every\n`upload_fields` entry first and the file last as `file`, before `expires_at`,\nfor example `curl -F 'key=…' -F 'policy=…' … -F 'file=@cut.mp4' '<upload_url>'`,\nand call visuals-upload-complete. If you can't send the file yourself, the\nuploader shown with this call lets the user pick it, whatever its type; when it\nreports the upload, carry on with what the user asked for without asking again.\nImages are JPEG, PNG, WebP or BMP up to 10 MB; videos MP4, MOV, WebM, AVI, MKV\nor WMV up to 500 MB. `upload_url` and its fields are credentials for this one\nupload. Until the user accepts Suno's upload notice this is a 403 with reason\n`upload_consent_required`, and the uploader shows the notice. Only for a\nsuno.com user whose token grants `visuals`; anyone else gets 404.",
+      "description": "Start uploading an image or video\n\nStarts uploading an image or video from the user's machine, such as a cut\nfinished with local tools, a reference photo or a character drawing. Call it\nas soon as the user wants to use their own photo, drawing, logo or video\n(\"use my logo\", \"here's my dog\", \"make it look like this photo\"), in the\nsame turn, before they attach anything, so the uploader is already where\nthey drop the file.\n\nOnly ChatGPT hands you images attached in the chat: pass every image the user\nattached in one call, as `files` (or one alone as `file`), and each is uploaded\nat once; the response is the upload, as from visuals-upload-complete, or with\n`files` one entry per image in `uploads`, with nothing left to send. Attached\naudio goes to audio-upload-create's `files` in the same turn. An attached video\ncan't be passed: call again without `files` so the uploader opens, and ask the\nuser to drop the video there. Anywhere else you have no way to send a chat\nattachment, so never fill in `file` or `files`: call without them and tell the\nuser to drop the files on the uploader, even if they already attached them in\nthe chat.\n\nOtherwise POST the file to `upload_url` as `multipart/form-data`, every\n`upload_fields` entry first and the file last as `file`, before `expires_at`,\nfor example `curl -F 'key=…' -F 'policy=…' … -F 'file=@cut.mp4' '<upload_url>'`,\nand call visuals-upload-complete. If you can't send the file yourself, the\nuploader shown with this call lets the user pick it, or several at once,\nwhatever their type, so one call is enough for many files; when it reports the\nuploads, carry on with what the user asked for without asking again.\nImages are JPEG, PNG, WebP or BMP up to 10 MB; videos MP4, MOV, WebM, AVI, MKV\nor WMV up to 500 MB. `upload_url` and its fields are credentials for this one\nupload. Until the user accepts Suno's upload notice this is a 403 with reason\n`upload_consent_required`, and the uploader shows the notice. Only for a\nsuno.com user whose token grants `visuals`; anyone else gets 404.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -5254,7 +5412,7 @@ export const manifest = {
             "type": "string"
           },
           "file": {
-            "description": "The image the user attached in this chat. Pass the attachment itself; the\nchat app turns it into this object.\n",
+            "description": "The image the user attached in this chat, in ChatGPT only, which turns\nthe attachment into this object. Anywhere else, leave it out.\n",
             "properties": {
               "download_url": {
                 "type": "string"
@@ -5274,6 +5432,33 @@ export const manifest = {
               "file_id"
             ],
             "type": "object"
+          },
+          "files": {
+            "description": "Every file the user attached in this chat, in ChatGPT only, up to 10. Each is uploaded as if it were the only `file`, and the answer lists them in order as `uploads`, each with its own status and response. Anywhere else, leave it out.",
+            "items": {
+              "properties": {
+                "download_url": {
+                  "type": "string"
+                },
+                "file_id": {
+                  "type": "string"
+                },
+                "file_name": {
+                  "type": "string"
+                },
+                "mime_type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "download_url",
+                "file_id"
+              ],
+              "type": "object"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "type": "array"
           }
         },
         "type": "object"
@@ -5282,193 +5467,225 @@ export const manifest = {
       "outputSchema": {
         "anyOf": [
           {
-            "oneOf": [
+            "anyOf": [
               {
-                "properties": {
-                  "asset_id": {
-                    "description": "What visuals-upload-complete takes, and the asset the upload becomes.",
-                    "type": "string"
-                  },
-                  "expires_at": {
-                    "description": "Unix milliseconds after which the upload is refused.",
-                    "type": "integer"
-                  },
-                  "max_bytes": {
-                    "type": "integer"
-                  },
-                  "upload_fields": {
-                    "additionalProperties": {
-                      "type": "string"
+                "oneOf": [
+                  {
+                    "properties": {
+                      "asset_id": {
+                        "description": "What visuals-upload-complete takes, and the asset the upload becomes.",
+                        "type": "string"
+                      },
+                      "expires_at": {
+                        "description": "Unix milliseconds after which the upload is refused.",
+                        "type": "integer"
+                      },
+                      "max_bytes": {
+                        "type": "integer"
+                      },
+                      "upload_fields": {
+                        "additionalProperties": {
+                          "type": "string"
+                        },
+                        "description": "Form fields to send before the file.",
+                        "type": "object"
+                      },
+                      "upload_url": {
+                        "description": "Where to POST the file as multipart/form-data.",
+                        "type": "string"
+                      }
                     },
-                    "description": "Form fields to send before the file.",
+                    "required": [
+                      "asset_id",
+                      "upload_url",
+                      "upload_fields",
+                      "expires_at",
+                      "max_bytes"
+                    ],
                     "type": "object"
                   },
-                  "upload_url": {
-                    "description": "Where to POST the file as multipart/form-data.",
-                    "type": "string"
+                  {
+                    "properties": {
+                      "assets": {
+                        "description": "One per take; a render has one.",
+                        "items": {
+                          "properties": {
+                            "asset_id": {
+                              "description": "Absent while a take has not started.",
+                              "type": "string"
+                            },
+                            "duration_s": {
+                              "description": "A video's length.",
+                              "type": "number"
+                            },
+                            "error": {
+                              "description": "On `failed`, why, such as a moderation reason, `moderated` or `canceled`.",
+                              "type": "string"
+                            },
+                            "failure_reason": {
+                              "description": "On `failed`, which kind: `moderated` (read `moderation_reason`; never reword to get past moderation), `input_too_large` (the start image is too big for the video model: use the other keyframe take or a smaller image), `provider_error` (the model produced nothing: retry once, then try another model), or `unknown`.",
+                              "enum": [
+                                "moderated",
+                                "input_too_large",
+                                "provider_error",
+                                "unknown"
+                              ],
+                              "type": "string"
+                            },
+                            "height": {
+                              "type": "integer"
+                            },
+                            "hint": {
+                              "description": "On `failed`, one line saying what to do about it, matching `failure_reason`.",
+                              "type": "string"
+                            },
+                            "label": {
+                              "description": "The take's name the user says: its shot's place in the cut and its number in the generation\nthe shot holds (\"3-2\"), as the suno.com editor numbers clips and takes, or the number alone\n(\"2\") for a generation made for no Sequence. Recreating a shot replaces its takes, so the numbers\nstart again at 1, and a generation the shot was recreated from has no label. Shot numbers move\nwhen shots are added or deleted.\n",
+                              "type": "string"
+                            },
+                            "media_type": {
+                              "enum": [
+                                "image",
+                                "video"
+                              ],
+                              "type": "string"
+                            },
+                            "moderation_reason": {
+                              "description": "On a take moderation refused, the Community Guidelines section it names. Revise at most once,\nand only for `intellectual_property` or `impersonation`; otherwise tell the user what was refused.\n",
+                              "type": "string"
+                            },
+                            "status": {
+                              "enum": [
+                                "processing",
+                                "ready",
+                                "failed"
+                              ],
+                              "type": "string"
+                            },
+                            "suno_url": {
+                              "description": "On a `ready` asset, its page on suno.com, where the user can open and download it; absent on\nthe user's own uploads and imports. Put it in your reply once the asset is ready, even when a board or viewer shows the asset.\n",
+                              "type": "string"
+                            },
+                            "thumbnail_url": {
+                              "type": "string"
+                            },
+                            "url": {
+                              "description": "The file on Suno's CDN, on the user's own uploads only. Get any other file with\nvisuals-download, which signs it as suno.com's download does.\n",
+                              "type": "string"
+                            },
+                            "width": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "status"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "created_at": {
+                        "description": "When a generation started, in Unix milliseconds.",
+                        "type": "integer"
+                      },
+                      "editor_url": {
+                        "description": "On a render, where the user can recut it on suno.com.",
+                        "type": "string"
+                      },
+                      "error": {
+                        "type": "string"
+                      },
+                      "failure_reason": {
+                        "description": "On a `failed` generation, which kind, as on its takes. Absent when its takes failed for different reasons: read each take's.",
+                        "enum": [
+                          "moderated",
+                          "input_too_large",
+                          "provider_error",
+                          "unknown"
+                        ],
+                        "type": "string"
+                      },
+                      "first_frame_asset_id": {
+                        "description": "The image a video generation opened on, what sequence-generate's `first_frame_asset_id` takes to make more takes from the same frame.",
+                        "type": "string"
+                      },
+                      "hint": {
+                        "description": "On a `failed` generation, what to do about it.",
+                        "type": "string"
+                      },
+                      "id": {
+                        "description": "What visuals-wait takes; a generation (`gen_…`) or a render's asset.",
+                        "type": "string"
+                      },
+                      "last_frame_asset_id": {
+                        "description": "The image a video generation ended on, what `last_frame_asset_id` takes.",
+                        "type": "string"
+                      },
+                      "model": {
+                        "description": "The model a generation ran on; for `auto`, the one picked for it.",
+                        "type": "string"
+                      },
+                      "prompt": {
+                        "description": "A generation's prompt.",
+                        "type": "string"
+                      },
+                      "sequence_id": {
+                        "description": "The Sequence a generation was made for, or a render was rendered from.",
+                        "type": "string"
+                      },
+                      "shot_id": {
+                        "description": "The shot of `sequence_id` it was made for.",
+                        "type": "string"
+                      },
+                      "status": {
+                        "description": "`unread`: a rate limit skipped this read; read again after `retry_after_seconds`.",
+                        "enum": [
+                          "processing",
+                          "ready",
+                          "failed",
+                          "unread"
+                        ],
+                        "type": "string"
+                      },
+                      "visuals_credits_remaining": {
+                        "description": "The user's Visuals credits left after image-create or video-create started it, when they could be read.",
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "status",
+                      "assets"
+                    ],
+                    "type": "object"
                   }
-                },
-                "required": [
-                  "asset_id",
-                  "upload_url",
-                  "upload_fields",
-                  "expires_at",
-                  "max_bytes"
                 ],
                 "type": "object"
               },
               {
                 "properties": {
-                  "assets": {
-                    "description": "One per take; a render has one.",
+                  "uploads": {
                     "items": {
                       "properties": {
-                        "asset_id": {
-                          "description": "Absent while a take has not started.",
+                        "file_name": {
                           "type": "string"
                         },
-                        "duration_s": {
-                          "description": "A video's length.",
-                          "type": "number"
-                        },
-                        "error": {
-                          "description": "On `failed`, why, such as a moderation reason, `moderated` or `canceled`.",
-                          "type": "string"
-                        },
-                        "failure_reason": {
-                          "description": "On `failed`, which kind: `moderated` (read `moderation_reason`; never reword to get past moderation), `input_too_large` (the start image is too big for the video model: use the other keyframe take or a smaller image), `provider_error` (the model produced nothing: retry once, then try another model), or `unknown`.",
-                          "enum": [
-                            "moderated",
-                            "input_too_large",
-                            "provider_error",
-                            "unknown"
-                          ],
-                          "type": "string"
-                        },
-                        "height": {
-                          "type": "integer"
-                        },
-                        "hint": {
-                          "description": "On `failed`, one line saying what to do about it, matching `failure_reason`.",
-                          "type": "string"
-                        },
-                        "label": {
-                          "description": "The take's name the user says: its shot's place in the cut and its number in the generation\nthe shot holds (\"3-2\"), as the suno.com editor numbers clips and takes, or the number alone\n(\"2\") for a generation made for no Sequence. Recreating a shot replaces its takes, so the numbers\nstart again at 1, and a generation the shot was recreated from has no label. Shot numbers move\nwhen shots are added or deleted.\n",
-                          "type": "string"
-                        },
-                        "media_type": {
-                          "enum": [
-                            "image",
-                            "video"
-                          ],
-                          "type": "string"
-                        },
-                        "moderation_reason": {
-                          "description": "On a take moderation refused, the Community Guidelines section it names. Revise at most once,\nand only for `intellectual_property` or `impersonation`; otherwise tell the user what was refused.\n",
-                          "type": "string"
-                        },
+                        "response": {},
                         "status": {
-                          "enum": [
-                            "processing",
-                            "ready",
-                            "failed"
-                          ],
-                          "type": "string"
-                        },
-                        "suno_url": {
-                          "description": "On a `ready` asset, its page on suno.com, where the user can open and download it; absent on\nthe user's own uploads and imports. Put it in your reply once the asset is ready, even when a board or viewer shows the asset.\n",
-                          "type": "string"
-                        },
-                        "thumbnail_url": {
-                          "type": "string"
-                        },
-                        "url": {
-                          "description": "The file on Suno's CDN, on the user's own uploads only. Get any other file with\nvisuals-download, which signs it as suno.com's download does.\n",
-                          "type": "string"
-                        },
-                        "width": {
                           "type": "integer"
                         }
                       },
                       "required": [
-                        "status"
+                        "status",
+                        "response"
                       ],
                       "type": "object"
                     },
                     "type": "array"
-                  },
-                  "created_at": {
-                    "description": "When a generation started, in Unix milliseconds.",
-                    "type": "integer"
-                  },
-                  "editor_url": {
-                    "description": "On a render, where the user can recut it on suno.com.",
-                    "type": "string"
-                  },
-                  "error": {
-                    "type": "string"
-                  },
-                  "failure_reason": {
-                    "description": "On a `failed` generation, which kind, as on its takes. Absent when its takes failed for different reasons: read each take's.",
-                    "enum": [
-                      "moderated",
-                      "input_too_large",
-                      "provider_error",
-                      "unknown"
-                    ],
-                    "type": "string"
-                  },
-                  "first_frame_asset_id": {
-                    "description": "The image a video generation opened on, what sequence-generate's `first_frame_asset_id` takes to make more takes from the same frame.",
-                    "type": "string"
-                  },
-                  "hint": {
-                    "description": "On a `failed` generation, what to do about it.",
-                    "type": "string"
-                  },
-                  "id": {
-                    "description": "What visuals-wait takes; a generation (`gen_…`) or a render's asset.",
-                    "type": "string"
-                  },
-                  "last_frame_asset_id": {
-                    "description": "The image a video generation ended on, what `last_frame_asset_id` takes.",
-                    "type": "string"
-                  },
-                  "model": {
-                    "description": "The model a generation ran on; for `auto`, the one picked for it.",
-                    "type": "string"
-                  },
-                  "prompt": {
-                    "description": "A generation's prompt.",
-                    "type": "string"
-                  },
-                  "sequence_id": {
-                    "description": "The Sequence a generation was made for, or a render was rendered from.",
-                    "type": "string"
-                  },
-                  "shot_id": {
-                    "description": "The shot of `sequence_id` it was made for.",
-                    "type": "string"
-                  },
-                  "status": {
-                    "description": "`unread`: a rate limit skipped this read; read again after `retry_after_seconds`.",
-                    "enum": [
-                      "processing",
-                      "ready",
-                      "failed",
-                      "unread"
-                    ],
-                    "type": "string"
-                  },
-                  "visuals_credits_remaining": {
-                    "description": "The user's Visuals credits left after image-create or video-create started it, when they could be read.",
-                    "type": "integer"
                   }
                 },
                 "required": [
-                  "id",
-                  "status",
-                  "assets"
+                  "uploads"
                 ],
                 "type": "object"
               }
@@ -5861,6 +6078,27 @@ export interface AccountUsageInput {
 
 }
 
+export interface AlbumsListInput {
+cursor?: string
+limit?: number
+/**
+ * Text the album's name contains, ignoring case.
+ */
+query?: string
+}
+
+export interface AlbumsListClipsInput {
+/**
+ * The `next_cursor` of the previous page.
+ */
+cursor?: string
+/**
+ * Album ID, from albums-list.
+ */
+id: string
+limit?: number
+}
+
 export interface AudioAnalysisInput {
 /**
  * Audio clip ID.
@@ -5904,16 +6142,9 @@ duration?: number
  */
 id: string
 /**
- * Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,
- * are scoped to the authenticated account across all supported creation
- * operations, and are retained for at least 24 hours. Repeating the same key
- * with the same operation and parameters returns the original resource and sets
- * `Idempotency-Replayed: true`; reusing it with different input returns `409`.
- * A replay never re-emits webhooks. Audio replays return the current clip
- * status from a live read.
- * 
+ * A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.
  */
-idempotency_key?: string
+idempotency_key: string
 /**
  * Lyrics to sing. The source's lyrics are not carried over: omitted, the cover is instrumental unless `voice_id` is set, so pass the source's lyrics to keep its vocals.
  */
@@ -5992,16 +6223,9 @@ duration_guidance?: boolean
  */
 duration_strict?: boolean
 /**
- * Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,
- * are scoped to the authenticated account across all supported creation
- * operations, and are retained for at least 24 hours. Repeating the same key
- * with the same operation and parameters returns the original resource and sets
- * `Idempotency-Replayed: true`; reusing it with different input returns `409`.
- * A replay never re-emits webhooks. Audio replays return the current clip
- * status from a live read.
- * 
+ * A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.
  */
-idempotency_key?: string
+idempotency_key: string
 /**
  * Generate an instrumental with no vocals. A voice_id always sings, so it takes precedence over this flag.
  */
@@ -6071,6 +6295,12 @@ export interface AudioEditInput {
  */
 caption?: string
 /**
+ * A Visuals image of the user's own to make the song's cover: the `ast_...` id
+ * image-create or visuals-library returned. It must be ready. Needs the `visuals` scope.
+ * 
+ */
+cover_image_id?: string
+/**
  * Audio clip ID.
  */
 id: string
@@ -6118,16 +6348,9 @@ duration?: number
  */
 id: string
 /**
- * Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,
- * are scoped to the authenticated account across all supported creation
- * operations, and are retained for at least 24 hours. Repeating the same key
- * with the same operation and parameters returns the original resource and sets
- * `Idempotency-Replayed: true`; reusing it with different input returns `409`.
- * A replay never re-emits webhooks. Audio replays return the current clip
- * status from a live read.
- * 
+ * A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.
  */
-idempotency_key?: string
+idempotency_key: string
 /**
  * Force a vocal-free continuation. Omitted, the extension matches the source: a source with vocals keeps singing, an instrumental source stays instrumental. A voice_id always sings, so it takes precedence over this flag.
  */
@@ -6172,16 +6395,9 @@ export interface AudioFullSongInput {
  */
 id: string
 /**
- * Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,
- * are scoped to the authenticated account across all supported creation
- * operations, and are retained for at least 24 hours. Repeating the same key
- * with the same operation and parameters returns the original resource and sets
- * `Idempotency-Replayed: true`; reusing it with different input returns `409`.
- * A replay never re-emits webhooks. Audio replays return the current clip
- * status from a live read.
- * 
+ * A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.
  */
-idempotency_key?: string
+idempotency_key: string
 }
 
 export interface AudioLikeInput {
@@ -6260,16 +6476,9 @@ duration?: number
  */
 id: string
 /**
- * Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,
- * are scoped to the authenticated account across all supported creation
- * operations, and are retained for at least 24 hours. Repeating the same key
- * with the same operation and parameters returns the original resource and sets
- * `Idempotency-Replayed: true`; reusing it with different input returns `409`.
- * A replay never re-emits webhooks. Audio replays return the current clip
- * status from a live read.
- * 
+ * A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.
  */
-idempotency_key?: string
+idempotency_key: string
 lyrics?: string
 /**
  * suno.com's Max Mode: more compute to keep the song consistent throughout, at a multiple of the song's credits. Set it only when the user asks for Max Mode by name, and only on the songs they ask it for; never turn it on yourself to improve a song. Only for a suno.com user's song on a plan with Max Mode: an API key or `test_mode` returns 400, and a plan without it returns 403.
@@ -6329,9 +6538,9 @@ export interface AudioStemsCreateInput {
  */
 id: string
 /**
- * Opaque key for safely retrying the split. Reusing it for another source or mode returns `409` `idempotency_key_reused`; a retry while the first request is still running returns `409` `idempotency_in_progress`, so retry with the same key.
+ * A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.
  */
-idempotency_key?: string
+idempotency_key: string
 /**
  * `two`: two takes of a vocals stem and an instrumental stem. `twelve`: two takes of 12 stems. Both as suno.com's Get Stems makes them.
  */
@@ -6369,8 +6578,8 @@ title?: string
 
 export interface AudioUploadCreateInput {
 /**
- * The audio file the user attached in this chat. Pass the attachment
- * itself; the chat app turns it into this object.
+ * The audio file the user attached in this chat, in ChatGPT only, which
+ * turns the attachment into this object. Anywhere else, leave it out.
  * 
  */
 file?: {
@@ -6380,6 +6589,343 @@ file_name?: string
 mime_type?: string
 [k: string]: unknown
 }
+/**
+ * Every file the user attached in this chat, in ChatGPT only, up to 10. Each is uploaded as if it were the only `file`, and the answer lists them in order as `uploads`, each with its own status and response. Anywhere else, leave it out. With more than one file, `title` is ignored and each takes its own file name.
+ * 
+ * @minItems 1
+ * @maxItems 10
+ */
+files?: [{
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}]|[{
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}]|[{
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}]|[{
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}]|[{
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}]|[{
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}]|[{
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}]|[{
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}]|[{
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}]|[{
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}]
 /**
  * Optional display title. Pass the file's name if you know it.
  */
@@ -6441,18 +6987,11 @@ aspect?: ("1:1" | "9:16" | "16:9")
  */
 dry_run?: boolean
 /**
- * Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,
- * are scoped to the authenticated account across all supported creation
- * operations, and are retained for at least 24 hours. Repeating the same key
- * with the same operation and parameters returns the original resource and sets
- * `Idempotency-Replayed: true`; reusing it with different input returns `409`.
- * A replay never re-emits webhooks. Audio replays return the current clip
- * status from a live read.
- * 
+ * A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.
  */
-idempotency_key?: string
+idempotency_key: string
 /**
- * An image model from visuals-models; `image-4` (Max) when absent.
+ * An image model from visuals-models; the task's entry in its `defaults` when absent.
  */
 model?: string
 /**
@@ -6546,8 +7085,8 @@ id: string
 
 export interface MidiUploadCreateInput {
 /**
- * The MIDI file the user attached in this chat. Pass the attachment itself;
- * the chat app turns it into this object.
+ * The MIDI file the user attached in this chat, in ChatGPT only, which
+ * turns the attachment into this object. Anywhere else, leave it out.
  * 
  */
 file?: {
@@ -6592,7 +7131,7 @@ export interface PlaylistsListClipsInput {
  */
 cursor?: string
 /**
- * Playlist ID, from playlists-list.
+ * Playlist ID, from playlists-list, or the holiday collection's.
  */
 id: string
 limit?: number
@@ -7948,16 +8487,9 @@ name: string
 [k: string]: unknown
 }]
 /**
- * Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,
- * are scoped to the authenticated account across all supported creation
- * operations, and are retained for at least 24 hours. Repeating the same key
- * with the same operation and parameters returns the original resource and sets
- * `Idempotency-Replayed: true`; reusing it with different input returns `409`.
- * A replay never re-emits webhooks. Audio replays return the current clip
- * status from a live read.
- * 
+ * A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.
  */
-idempotency_key?: string
+idempotency_key: string
 /**
  * Burn the song's lyrics in as they are sung. Needs `song_id`.
  */
@@ -9306,7 +9838,7 @@ shots: [{
  */
 characters?: string[]
 /**
- * How long the shot plays, in seconds.
+ * How long the shot plays, in seconds. A shot's clip is made at the shortest of the model's `durations` from visuals-models that covers it, so a shot longer than all of them needs splitting first.
  */
 duration_s: number
 /**
@@ -9324,7 +9856,7 @@ set?: string
  */
 characters?: string[]
 /**
- * How long the shot plays, in seconds.
+ * How long the shot plays, in seconds. A shot's clip is made at the shortest of the model's `durations` from visuals-models that covers it, so a shot longer than all of them needs splitting first.
  */
 duration_s: number
 /**
@@ -9378,22 +9910,15 @@ dry_run?: boolean
  */
 id: string
 /**
- * Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,
- * are scoped to the authenticated account across all supported creation
- * operations, and are retained for at least 24 hours. Repeating the same key
- * with the same operation and parameters returns the original resource and sets
- * `Idempotency-Replayed: true`; reusing it with different input returns `409`.
- * A replay never re-emits webhooks. Audio replays return the current clip
- * status from a live read.
- * 
+ * A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.
  */
-idempotency_key?: string
+idempotency_key: string
 /**
- * An image model for keyframes or a video model for clips, from visuals-models; image-4 for keyframes and the task's default for clips when absent. A clip for a shot citing characters or a set with no keyframe is reference_to_video, refused unless you name a model that serves it, so make the shot's keyframe first.
+ * An image model for keyframes or a video model for clips, from visuals-models; the task's entry in its `defaults` when absent. A clip for a shot citing characters or a set with no keyframe is reference_to_video, refused unless you name a model that serves it, so make the shot's keyframe first.
  */
 model?: string
 /**
- * For clips, one of the model's `resolutions` from visuals-models; its default when absent.
+ * For clips, one of the model's `resolutions` from visuals-models; its default when absent. A shot longer than the model's `max_duration_by_resolution` at it needs a lower resolution or a split.
  */
 resolution?: string
 /**
@@ -9414,11 +9939,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -9444,11 +9969,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -9474,11 +9999,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -9504,11 +10029,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -9534,11 +10059,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -9564,11 +10089,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -9594,11 +10119,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -9624,11 +10149,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -9654,11 +10179,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -9684,11 +10209,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -9714,11 +10239,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -9744,11 +10269,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -9774,11 +10299,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -9804,11 +10329,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -9834,11 +10359,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -9864,11 +10389,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -9894,11 +10419,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -9924,11 +10449,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -9954,11 +10479,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -9984,11 +10509,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -10014,11 +10539,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -10044,11 +10569,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -10074,11 +10599,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -10104,11 +10629,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -10134,11 +10659,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -10164,11 +10689,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -10194,11 +10719,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -10224,11 +10749,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -10254,11 +10779,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -10284,11 +10809,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -10314,11 +10839,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -10344,11 +10869,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -10374,11 +10899,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -10404,11 +10929,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -10434,11 +10959,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -10464,11 +10989,11 @@ first_frame_asset_id?: string
  */
 last_frame_asset_id?: string
 /**
- * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run a whole number of seconds, 5 to 15. Not with `last_frame_asset_id`.
+ * For clips, the shot right after this one in the cut, whose clip this one ends on the first frame of, so it runs into that shot. Before that shot holds a clip, or when this call makes one opening on its keyframe, this one ends on that keyframe, so joined shots can all be made in one call. While that shot's clip is being made in an earlier call, wait for it. Send it only where the user wants the two shots to play as one take, since shots cut by default; this one needs a keyframe, `first_frame_asset_id` or `continues_shot_id` to open on. With `continues_shot_id` too, the clip bridges the two and plays whole, so the shot must run exactly one of the model's `durations` from visuals-models. Not with `last_frame_asset_id`.
  */
 leads_into_shot_id?: string
 /**
- * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song.
+ * For clips, false asks that no one on screen sing or mouth the words. Needs a Sequence with a song. true is refused on a model that doesn't hear the song.
  */
 lip_sync?: boolean
 /**
@@ -10538,16 +11063,9 @@ name: string
  */
 id: string
 /**
- * Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,
- * are scoped to the authenticated account across all supported creation
- * operations, and are retained for at least 24 hours. Repeating the same key
- * with the same operation and parameters returns the original resource and sets
- * `Idempotency-Replayed: true`; reusing it with different input returns `409`.
- * A replay never re-emits webhooks. Audio replays return the current clip
- * status from a live read.
- * 
+ * A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.
  */
-idempotency_key?: string
+idempotency_key: string
 /**
  * Timeline edits, applied in order after `shots`, each on the shots as the ops before it left them. `move` puts `shot_id` after `after_shot_id` (omit it for the start);
  * `delete` drops a shot (its take stays in the user's library); `trim` sets where a video shot's take plays from and to (`trim_start_s`, `trim_end_s`, seconds into the take,
@@ -10573,7 +11091,7 @@ asset_id?: string
  */
 at_s?: number
 /**
- * For a still (up to 60) or a gap (up to 15), how long it lasts.
+ * For a still or a gap, how long it lasts, in seconds.
  */
 duration_s?: number
 /**
@@ -10651,16 +11169,9 @@ export interface SoundsCreateInput {
  */
 description: string
 /**
- * Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,
- * are scoped to the authenticated account across all supported creation
- * operations, and are retained for at least 24 hours. Repeating the same key
- * with the same operation and parameters returns the original resource and sets
- * `Idempotency-Replayed: true`; reusing it with different input returns `409`.
- * A replay never re-emits webhooks. Audio replays return the current clip
- * status from a live read.
- * 
+ * A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.
  */
-idempotency_key?: string
+idempotency_key: string
 /**
  * Musical key, major or minor. Omit to let the model choose.
  */
@@ -10697,16 +11208,9 @@ duration_guidance?: boolean
  */
 duration_strict?: boolean
 /**
- * Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,
- * are scoped to the authenticated account across all supported creation
- * operations, and are retained for at least 24 hours. Repeating the same key
- * with the same operation and parameters returns the original resource and sets
- * `Idempotency-Replayed: true`; reusing it with different input returns `409`.
- * A replay never re-emits webhooks. Audio replays return the current clip
- * status from a live read.
- * 
+ * A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.
  */
-idempotency_key?: string
+idempotency_key: string
 /**
  * Styles to steer away from (e.g. "polka, accordion"). Only valid alongside caller-supplied tags — sending it with `prompt` returns 400, since there are no tags of your own to steer. Requires the advanced-controls grant on your plan; sending it without returns 403.
  */
@@ -10742,7 +11246,7 @@ export interface VideoAssembleInput {
 /**
  * The video's shape; the first clip's when absent.
  */
-aspect?: ("1:1" | "9:16" | "16:9")
+aspect?: ("21:9" | "16:9" | "4:3" | "1:1" | "3:4" | "9:16")
 /**
  * Ready video clips and stills, in the order they play.
  * 
@@ -10787,16 +11291,9 @@ trim_start_s?: number
 [k: string]: unknown
 })[]]
 /**
- * Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,
- * are scoped to the authenticated account across all supported creation
- * operations, and are retained for at least 24 hours. Repeating the same key
- * with the same operation and parameters returns the original resource and sets
- * `Idempotency-Replayed: true`; reusing it with different input returns `409`.
- * A replay never re-emits webhooks. Audio replays return the current clip
- * status from a live read.
- * 
+ * A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.
  */
-idempotency_key?: string
+idempotency_key: string
 /**
  * Burn the song's lyrics in as they are sung.
  */
@@ -10813,15 +11310,19 @@ song_start_s?: number
 
 export interface VideoCreateInput {
 /**
- * The clip's shape; 9:16 when absent.
+ * The clip's shape, one of the model's `aspects` from visuals-models; its first when absent. For a Sequence shot, 1:1, 9:16 or 16:9, the shapes its keyframes are made in.
  */
-aspect?: ("1:1" | "9:16" | "16:9")
+aspect?: ("21:9" | "16:9" | "4:3" | "1:1" | "3:4" | "9:16")
+/**
+ * A ready video clip of the user's own, an `asset_id` from video-create, visuals-library or an upload, for the clip to carry on from its last frame. Not with `first_frame_asset_id`, since the clip opens on that frame, or with `shot_id`, where sequence-generate's `continues_shot_id` continues a shot. With `model` absent the clip is made on the model the continued clip was made on while that model is still offered, else the default, and a `dry_run` quote prices the same model.
+ */
+continues_asset_id?: string
 /**
  * True prices this exact request in Visuals credits and answers with a quote, starting nothing and spending nothing. Only a real call checks the model's aspects, prompt length and inputs, so it can still refuse a quoted request.
  */
 dry_run?: boolean
 /**
- * The clip's length in seconds; 5 when absent.
+ * The clip's length in seconds, one of the model's `durations` from visuals-models, and no longer than its `max_duration_by_resolution` at `resolution` when that lists it, so a long clip can need a lower `resolution`; the first of them when absent.
  */
 duration_s?: number
 /**
@@ -10829,22 +11330,15 @@ duration_s?: number
  */
 first_frame_asset_id?: string
 /**
- * Opaque key for safely retrying a creation request. Keys contain 1–255 bytes,
- * are scoped to the authenticated account across all supported creation
- * operations, and are retained for at least 24 hours. Repeating the same key
- * with the same operation and parameters returns the original resource and sets
- * `Idempotency-Replayed: true`; reusing it with different input returns `409`.
- * A replay never re-emits webhooks. Audio replays return the current clip
- * status from a live read.
- * 
+ * A key you make up for this call, 1–255 bytes. Use a new key for every new creation, even one asking for the same thing as an earlier call. Reuse a key only to retry a call whose result you never got, such as after a timeout: the retry then returns that call's result instead of making and charging for a second one. A key is remembered for 24 hours across all of the user's conversations, and reusing one with different arguments is refused.
  */
-idempotency_key?: string
+idempotency_key: string
 /**
- * An image for the clip to end on. Needs `first_frame_asset_id`.
+ * An image for the clip to end on. Needs `first_frame_asset_id` or `continues_asset_id`.
  */
 last_frame_asset_id?: string
 /**
- * False asks that no one on screen sing or mouth the words. Absent or true, people on screen often mouth along to `song_id`. Needs `song_id`.
+ * False asks that no one on screen sing or mouth the words. Absent or true, people on screen often mouth along to `song_id` on a model that hears it; true is refused on a model that doesn't. Needs `song_id`.
  */
 lip_sync?: boolean
 /**
@@ -10856,7 +11350,13 @@ model?: string
  */
 prompt: string
 /**
- * One of the model's `resolutions` from visuals-models; its default when absent. Higher costs more credits a second.
+ * Images for the clip to be made from, `asset_id`s from image-create, visuals-library or an upload, at most the model's `max_reference_images` from visuals-models. The prompt cites them as "Image 1", "Image 2" and so on, in this order. Not with `first_frame_asset_id`, `last_frame_asset_id`, `continues_asset_id` or `shot_id`. Needs a model whose `tasks` include `reference_to_video`: with `model` absent, the `reference_to_video` entry in visuals-models' `defaults`, so name a model when `defaults` has none.
+ * 
+ * @maxItems 9
+ */
+reference_asset_ids?: []|[string]|[string, string]|[string, string, string]|[string, string, string, string]|[string, string, string, string, string]|[string, string, string, string, string, string]|[string, string, string, string, string, string, string]|[string, string, string, string, string, string, string, string]|[string, string, string, string, string, string, string, string, string]
+/**
+ * One of the model's `resolutions` from visuals-models; its default when absent. Higher costs more credits a second, and a resolution in the model's `max_duration_by_resolution` makes clips no longer than that.
  */
 resolution?: string
 /**
@@ -10968,8 +11468,8 @@ bytes?: number
  */
 content_type?: ("image/jpeg" | "image/png" | "image/webp" | "image/bmp" | "video/mp4" | "video/quicktime" | "video/webm" | "video/x-msvideo" | "video/x-matroska" | "video/x-ms-wmv")
 /**
- * The image the user attached in this chat. Pass the attachment itself; the
- * chat app turns it into this object.
+ * The image the user attached in this chat, in ChatGPT only, which turns
+ * the attachment into this object. Anywhere else, leave it out.
  * 
  */
 file?: {
@@ -10979,6 +11479,343 @@ file_name?: string
 mime_type?: string
 [k: string]: unknown
 }
+/**
+ * Every file the user attached in this chat, in ChatGPT only, up to 10. Each is uploaded as if it were the only `file`, and the answer lists them in order as `uploads`, each with its own status and response. Anywhere else, leave it out.
+ * 
+ * @minItems 1
+ * @maxItems 10
+ */
+files?: [{
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}]|[{
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}]|[{
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}]|[{
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}]|[{
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}]|[{
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}]|[{
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}]|[{
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}]|[{
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}]|[{
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}, {
+download_url: string
+file_id: string
+file_name?: string
+mime_type?: string
+[k: string]: unknown
+}]
 }
 
 export interface VisualsWaitInput {

@@ -19,7 +19,8 @@ are saved to your Suno library.
 suno account usage
 suno library list --limit 10
 suno library search --query jazz
-suno audio create --description "A mellow jazz instrumental" --instrumental
+suno audio create --description "A mellow jazz instrumental" --instrumental \
+  --idempotency-key "$(uuidgen)"
 suno audio wait --id <clip-id>
 suno audio get --id <clip-id>
 suno audio download --id <clip-id>
@@ -28,15 +29,16 @@ suno visuals models
 ```
 
 Use `bun run cli suno` in place of `suno` when running from source without the
-service command on PATH. All 60 tools in the captured server catalog have mapped
+service command on PATH. All 63 tools in the captured server catalog have mapped
 commands; `suno methods` lists them. Original tool names remain available through
 `suno call <tool-name>`. Use `--help=full` for the server's full instructions and
 `--input` or `--input-file` for nested objects.
 
 Simple generation takes `--description`; custom generation takes `--lyrics` and
 `--style`. Do not combine `--description` with `--style`. Omit `--model` to use
-your plan's default. Use `--idempotency-key` when retrying a creation request with
-the same inputs. Only enable `--max-mode` when you intend to spend extra credits.
+your plan's default. Creation commands require `--idempotency-key`. Use a new key
+for each creation. Reuse a key only to retry a call whose result never arrived.
+Only enable `--max-mode` when you intend to spend extra credits.
 
 ## Studio workflow
 

@@ -21,7 +21,12 @@ const cases = [
   {
     path: ["audio", "cover", "create"],
     tool: "audio-covers-create",
-    input: { id: "clip-1", style: "jazz", controls: { weirdness: 0.2 } },
+    input: {
+      id: "clip-1",
+      style: "jazz",
+      controls: { weirdness: 0.2 },
+      idempotency_key: "test-cover",
+    },
   },
   {
     path: ["audio", "download"],
@@ -34,7 +39,11 @@ const cases = [
     tool: "playlists-add-clips",
     input: { id: "list-1", clip_ids: ["clip-1"] },
   },
-  { path: ["video", "create"], tool: "video-create", input: { prompt: "Ocean", dry_run: true } },
+  {
+    path: ["video", "create"],
+    tool: "video-create",
+    input: { prompt: "Ocean", dry_run: true, idempotency_key: "test-video" },
+  },
 ];
 
 test.each(cases)("$tool preserves mapped and raw inputs", async ({ path, tool, input }) => {
