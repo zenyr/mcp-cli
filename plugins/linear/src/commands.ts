@@ -88,6 +88,12 @@ export const commands: Record<string, CommandCustomization> = {
   list_documents: at("document list"),
   get_document: at("document get"),
   save_document: at("document save", SAVE),
+  share_document: at("document share", "Share a document or change its access"),
+  unshare_document: at("document unshare", "Remove users from a shared document"),
+  list_home_resources: at("home list", "List sections, pins and key documents on a home"),
+  save_home_pin: at("home pin save", "Pin, move or reorder a document or link on a home"),
+  save_home_section: at("home section save", SAVE),
+  delete_home_resource: at("home delete", "Remove a pin or delete a section from a home"),
   list_cycles: {
     ...at("cycle list", "List cycles using a team's UUID", [
       "linear cycle list --teamId <team-uuid> --type current",
@@ -139,6 +145,14 @@ export const commands: Record<string, CommandCustomization> = {
   resolve_diff_thread: at("diff thread resolve", "Resolve or reopen a diff thread"),
   save_diff_comment: at("diff comment save", "Create, reply to or edit a diff comment or draft"),
   delete_diff_comment: at("diff comment delete"),
+  update_diff_finding: at(
+    "diff finding update",
+    "Reject, restore or defer a Linear Review finding",
+  ),
+  request_linear_review: at("diff review-request", "Ask Linear Review to review a diff"),
+  list_review_criteria: at("review-criterion list", "List custom Linear Review criteria"),
+  save_review_criterion: at("review-criterion save", SAVE),
+  delete_review_criterion: at("review-criterion delete"),
   get_attachment: {
     ...at("attachment get", "Read an issue attachment or obtain its download URL", [
       "linear attachment get --id <attachment-id> --format url",
@@ -172,7 +186,10 @@ export const groups: Record<string, string> = {
   initiative: "Initiatives and initiative labels",
   "initiative label": "Initiative labels",
   "status-update": "Project and initiative status updates",
-  document: "Documents",
+  document: "Documents and their sharing",
+  home: "Team and workspace homes",
+  "home pin": "Pinned documents and links",
+  "home section": "Home sections",
   cycle: "Team cycles",
   team: "Teams and triage",
   user: "Workspace users",
@@ -189,6 +206,8 @@ export const groups: Record<string, string> = {
   diff: "Linear diffs: pull request review and merge",
   "diff thread": "Diff comment threads",
   "diff comment": "Diff comments and drafts",
+  "diff finding": "Linear Review findings",
+  "review-criterion": "Custom Linear Review criteria",
   attachment: "Issue attachments and uploads",
   image: "Files and images embedded in Markdown",
   "agent-skill": "Linear Agent skills",
@@ -225,5 +244,5 @@ export const skill = [
   "save: create without --id, update with --id; never pass --id when creating.",
   "--labels replaces all; prefer --addLabels/--removeLabels for edits.",
   "Project dates: omitted resolution unchanged; --input JSON null for exact-day resolution or clearing date.",
-  "User confirmation before delete, retire, merge, share, or unshare commands.",
+  "User confirmation before delete, retire, merge, share, unshare, or home changes.",
 ].join("\n");

@@ -312,6 +312,61 @@ export const manifest = {
     {
       "annotations": {
         "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Remove a document or link from a home, or delete a section of a home. Removing one keeps the document or link itself. Deleting a section keeps the documents and links in it outside any section, or removes them from the home if it has key documents, except its key documents. Use this tool only when the user explicitly asks to remove a document, a link or a section",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "pinId": {
+            "description": "The pin ID to remove",
+            "type": "string"
+          },
+          "section": {
+            "description": "The section ID to delete",
+            "type": "string"
+          },
+          "team": {
+            "description": "Team name or ID. The team whose home to use. Omit to use the workspace home",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "delete_home_resource"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Delete a Linear Review criterion. Linear stops checking it in reviews; findings it already posted stay. To pause a criterion instead, use save_review_criterion with enabled false.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "ID of the criterion to delete, from list_review_criteria",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "delete_review_criterion"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
         "readOnlyHint": false
@@ -346,7 +401,7 @@ export const manifest = {
       "annotations": {
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "readOnlyHint": true
       },
       "description": "Extract and fetch images from markdown content. Use this to view screenshots, diagrams, or other images embedded in Linear issues, comments, or documents. Pass the markdown content (e.g., issue description) and receive the images as viewable data.",
@@ -454,7 +509,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Exact lookup for diff threads and the authenticated user's drafts. Use with review URLs, GitHub PR URLs, Linear full identifiers, UUIDs, or slugs.",
+      "description": "Exact lookup for diff threads and the authenticated user's drafts. Use with review URLs, GitHub PR URLs, Linear full identifiers, UUIDs, or slugs. A Linear Review comment lists its reviewFindings. Each finding's code gives the lines it is about, and its threadCommentId gives the thread that discusses it, or null before anyone comments on it.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -580,6 +635,7 @@ export const manifest = {
                 "canceledAt",
                 "startedTriageAt",
                 "triagedAt",
+                "snoozedUntilAt",
                 "dueDate",
                 "slaStartedAt",
                 "slaMediumRiskAt",
@@ -1465,6 +1521,10 @@ export const manifest = {
             "description": "Omit for the first page. To continue, pass the previous response's cursor when hasNextPage is true",
             "type": "string"
           },
+          "cycle": {
+            "description": "Filter by cycle. Cycle name, number, or ID. When passing a name or number, also pass `teamId`",
+            "type": "string"
+          },
           "fields": {
             "description": "Fields to include in each result. Explicitly requested fields with no value return null. `id` is always included. Omit or pass an empty array for the default response.",
             "items": {
@@ -1481,7 +1541,11 @@ export const manifest = {
                 "project",
                 "initiative",
                 "team",
-                "issue"
+                "issue",
+                "cycle",
+                "parentDocument",
+                "private",
+                "workspace"
               ],
               "type": "string"
             },
@@ -1510,6 +1574,10 @@ export const manifest = {
             ],
             "type": "string"
           },
+          "parentDocument": {
+            "description": "List the pages (sub-documents) directly under this document. Document ID or slug",
+            "type": "string"
+          },
           "private": {
             "description": "true lists only your private documents, false leaves them out. Omit to list both",
             "type": "boolean"
@@ -1523,17 +1591,42 @@ export const manifest = {
             "type": "string"
           },
           "teamId": {
-            "description": "Filter by team ID",
+            "description": "Filter by team ID, unless `cycle` is also passed, in which case it disambiguates the cycle",
             "type": "string"
           },
           "updatedAt": {
             "description": "Updated after: ISO-8601 date/duration (e.g., -P1D)",
             "type": "string"
+          },
+          "workspace": {
+            "description": "true lists only workspace-level documents, false leaves them out. Omit to list both",
+            "type": "boolean"
           }
         },
         "type": "object"
       },
       "name": "list_documents"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List the sections, the documents and links on a team home or on the workspace home, and its key documents, in the order the home shows them, with the section and pin IDs that the other home tools take. The home shows key documents under Pinned at the top: with the user, call them pinned documents, never key documents, and say other documents and links are on the home or in their section",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "team": {
+            "description": "Team name or ID. The team whose home to use. Omit to use the workspace home",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "list_home_resources"
     },
     {
       "annotations": {
@@ -1848,6 +1941,7 @@ export const manifest = {
                 "canceledAt",
                 "startedTriageAt",
                 "triagedAt",
+                "snoozedUntilAt",
                 "dueDate",
                 "slaStartedAt",
                 "slaMediumRiskAt",
@@ -2392,6 +2486,20 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": true
       },
+      "description": "List the workspace's Linear Review criteria: custom review categories with instructions that Linear checks in each pull request review, next to its built-in checks",
+      "inputSchema": {
+        "properties": {},
+        "type": "object"
+      },
+      "name": "list_review_criteria"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
       "description": "List teams in the user's Linear workspace, including their parent IDs and hierarchy names",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2682,6 +2790,31 @@ export const manifest = {
     },
     {
       "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Ask Linear Review to review an open Linear diff, or to review it again. Linear accepts a new request only after the current review finishes. The result includes requestedAt. To follow the request, poll get_diff and read linearReview. Status running means the review is queued or in progress. Status retrying means an attempt failed and a retry is queued for retryAt, so the review has not finished. inProgress is false while a retry waits, so inProgress false alone does not mean the review is done. The previous review stays published until the new one replaces it, so do not read it as the result. The requested review is published once completedAt is later than requestedAt; then read its findings with get_diff_threads. It failed if status is failed and failedAt is later than requestedAt. If status is completed, failed, or null and neither time is later than requestedAt, the request ended without a new result.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "urlOrId": {
+            "description": "Linear review URL, diff slug, pull request ID, Linear full identifier, or GitHub PR URL",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "urlOrId"
+        ],
+        "type": "object"
+      },
+      "name": "request_linear_review"
+    },
+    {
+      "annotations": {
         "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": true,
@@ -2867,7 +3000,7 @@ export const manifest = {
         "additionalProperties": false,
         "properties": {
           "body": {
-            "description": "Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe). To embed an image or file, upload it with prepare_file_upload and insert the returned markdown",
+            "description": "Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe). Mentions here notify the user. To embed an image or file, upload it with prepare_file_upload and insert the returned markdown",
             "type": "string"
           },
           "documentId": {
@@ -3030,7 +3163,7 @@ export const manifest = {
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Create, reply to, or edit a comment or persisted draft on a Linear diff. Set draft to true to save without submitting. Provide draftId to edit or submit a persisted draft, and commentId only to edit a submitted comment. Submitting an inline draft reuses its saved anchor; submitting a reply draft requires parentId again.",
+      "description": "Create, reply to, or edit a comment or persisted draft on a Linear diff. Set draft to true to save without submitting. Provide draftId to edit or submit a persisted draft, and commentId only to edit a submitted comment. Submitting an inline draft reuses its saved anchor; submitting a reply draft requires parentId again. To discuss a Linear Review finding, pass its reviewFindingId (reviewFindings[].id from get_diff_threads) instead of parentId: the comment starts the finding's thread, or replies to its first comment when the thread exists. Use reviewFindingId for every comment in that discussion. A draft that lists a reviewFindingId is submitted to that finding's thread.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -3069,6 +3202,12 @@ export const manifest = {
             "description": "Top-level comment ID to reply to; also required when submitting a persisted reply draft",
             "type": "string"
           },
+          "reviewFindingId": {
+            "description": "Linear Review finding to comment on. Cannot be combined with parentId, anchor, or saving a draft",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
           "urlOrId": {
             "description": "Linear review URL, diff slug, pull request ID, Linear full identifier, or GitHub PR URL",
             "minLength": 1,
@@ -3089,7 +3228,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Create or update a Linear document. If `id` is provided, edits the existing document; otherwise creates a new one. When creating, `title` is required, and at most one parent (`project`, `issue`, `initiative`, `cycle`, or `team`) may be specified. Without a parent, pass `private: true` to create the document in your private space. On update, passing a parent reparents the document. To change parts of the content without resending all of it, pass `patch` instead of `content`.",
+      "description": "Create or update a Linear document. If `id` is provided, edits the existing document; otherwise creates a new one. When creating, `title` is required, and at most one parent (`project`, `issue`, `initiative`, `cycle`, or `team`) may be specified. Without a parent, pass `private: true` to create the document in your private space. Pass `parentDocument` instead of a parent to create or move the document as a page under another document, and `position` to choose its place among the parent's pages. Pass `workspace: true` instead of a parent to create or move the document at the workspace level. On update, passing a parent reparents the document. To change parts of the content without resending all of it, pass `patch` instead of `content`.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -3099,7 +3238,11 @@ export const manifest = {
             "type": "string"
           },
           "content": {
-            "description": "Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe). To embed an image or file, upload it with prepare_file_upload and insert the returned markdown. Besides standard Markdown, Linear accepts: collapsible sections, opened with `>>> Title` (or `+++ Title`) and closed with the same marker on its own line, where `>>> ## Title` makes a collapsible heading; callouts as GitHub alerts, a blockquote whose first line holds only the marker (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` or `> [!CAUTION]`) and whose next `>` lines hold the text, with an optional `<!-- linear:callout icon=Rocket color=#26b5ce -->` line before the alert for a custom icon (icon name or `:emoji:` code) and hex color; the color must match the alert category (use `> [!NOTE]` with this example), otherwise Linear uses that category's default color; `<linear-date date=\"2026-11-03\" />` for a date; math blocks in a ```math fence or a `$$ … $$` block whose opening `$$` starts a line (inline math is not supported); and the tags that get_document and get_issue return, such as `<user id=\"…\" />` mentions, so content you read can be written back unchanged",
+            "description": "Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. A user written as @displayName (e.g., @johndoe) or as `<user id=\"…\" />` is a silent reference: it shows the user but does not notify them. To mention a user and notify them, write `<user id=\"…\" notify />` with the user's ID. Do this when asked to mention, tag, ping, or cc the user, not for users you reference on your own. To embed an image or file, upload it with prepare_file_upload and insert the returned markdown. Besides standard Markdown, Linear accepts: collapsible sections, opened with `>>> Title` (or `+++ Title`) and closed with the same marker on its own line, where `>>> ## Title` makes a collapsible heading; callouts as GitHub alerts, a blockquote whose first line holds only the marker (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` or `> [!CAUTION]`) and whose next `>` lines hold the text, with an optional `<!-- linear:callout icon=Rocket color=#26b5ce -->` line before the alert for a custom icon (icon name or `:emoji:` code) and hex color; the color must match the alert category (use `> [!NOTE]` with this example), otherwise Linear uses that category's default color; `<linear-date date=\"2026-11-03\" />` for a date; `<linear-highlight color=\"yellow\">text</linear-highlight>` for highlighted text, with color purple, blue, teal, green, yellow, orange or red; math blocks in a ```math fence or a `$$ … $$` block whose opening `$$` starts a line (inline math is not supported); and the tags that get_document and get_issue return, such as `<user id=\"…\" />` mentions, so content you read can be written back unchanged",
+            "type": "string"
+          },
+          "createdAt": {
+            "description": "Creation time to keep when importing, as an ISO DateTime in the past. Only when creating",
             "type": "string"
           },
           "cycle": {
@@ -3121,6 +3264,13 @@ export const manifest = {
           "issue": {
             "description": "Issue ID or identifier (e.g., LIN-123). P-prefixed identifiers (e.g., P-ENG-123) are projects, not issues",
             "type": "string"
+          },
+          "parentDocument": {
+            "description": "Creates the document as a page (sub-document) under this document, or moves an existing document there. The page goes in the same place as its parent document. On update, null moves a page out to the top level of its location. Document ID or slug",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "patch": {
             "description": "Partial edits applied to the current content, in order and atomically (one failing operation aborts the whole save). Every anchor string must match the current content exactly once. Only valid on update, in place of the full content/description field",
@@ -3272,6 +3422,29 @@ export const manifest = {
             "minItems": 1,
             "type": "array"
           },
+          "position": {
+            "description": "Where to place the page among the pages of its parent document. The other pages keep their relative order. Pass it alone to reorder a page, or with `parentDocument` to place a new or moved page, which otherwise goes last",
+            "properties": {
+              "page": {
+                "description": "The other page of the same parent document to place this page next to. Document ID or slug",
+                "type": "string"
+              },
+              "placement": {
+                "description": "first or last among the parent's pages, or directly before or after `page`",
+                "enum": [
+                  "first",
+                  "last",
+                  "before",
+                  "after"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "placement"
+            ],
+            "type": "object"
+          },
           "private": {
             "description": "true creates the document in your private space, where only you and the people you share it with can see it, or moves an existing document there. To move a private document out, pass a parent instead",
             "type": "boolean"
@@ -3287,11 +3460,134 @@ export const manifest = {
           "title": {
             "description": "Document title (required when creating)",
             "type": "string"
+          },
+          "updatedAt": {
+            "description": "Last edit time to keep when importing, as an ISO DateTime in the past, on or after `createdAt`. Requires `createdAt`. Only when creating",
+            "type": "string"
+          },
+          "workspace": {
+            "description": "true creates the document at the workspace level, outside any team or project, or moves an existing document there. To move a workspace document out, pass a parent instead",
+            "type": "boolean"
           }
         },
         "type": "object"
       },
       "name": "save_document"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Pin a document to a team home or to the workspace home, or move or reorder a pinned document or link. Pinning does not move or change the document. Only workspace-level documents can be pinned on the workspace home. Set `keyDocument` to show a document under Pinned, the home's key documents above the sections; a key document keeps its section unless `section` is null. Moving a document to a section removes it from key documents unless `keyDocument` is true. Pass `pinId` to update a pin, or `document` to pin a document, which updates its pin if it is already pinned there",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "document": {
+            "description": "The document to pin. Document ID or slug",
+            "type": "string"
+          },
+          "keyDocument": {
+            "description": "true shows the document under the home's key documents, false removes it from them",
+            "type": "boolean"
+          },
+          "pinId": {
+            "description": "The pin ID to update, from list_home_resources",
+            "type": "string"
+          },
+          "position": {
+            "description": "Where to place the pin: among the key documents when it is a key document, otherwise among the pins of its section. The other items keep their order",
+            "properties": {
+              "nextTo": {
+                "description": "The pin ID of the other resource to place this pin next to: another key document when this pin is a key document, otherwise another pin of its section",
+                "type": "string"
+              },
+              "placement": {
+                "description": "first or last, or directly before or after `nextTo`",
+                "enum": [
+                  "first",
+                  "last",
+                  "before",
+                  "after"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "placement"
+            ],
+            "type": "object"
+          },
+          "section": {
+            "description": "The section ID to put the pin in. null leaves it outside any section; omit to keep its section",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "team": {
+            "description": "Team name or ID. The team whose home to use. Omit to use the workspace home",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "save_home_pin"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Create, rename or reorder a section of a team home or of the workspace home. Sections group pinned documents and links, and do not nest. If `id` is provided, updates that section; otherwise creates a new one, last unless `position` says otherwise",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The section ID to update. Omit to create a new section",
+            "type": "string"
+          },
+          "name": {
+            "description": "The section name (required when creating)",
+            "type": "string"
+          },
+          "position": {
+            "description": "Where to place the section among the sections of the home. The other items keep their order",
+            "properties": {
+              "nextTo": {
+                "description": "The ID of the other section to place this section next to",
+                "type": "string"
+              },
+              "placement": {
+                "description": "first or last, or directly before or after `nextTo`",
+                "enum": [
+                  "first",
+                  "last",
+                  "before",
+                  "after"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "placement"
+            ],
+            "type": "object"
+          },
+          "team": {
+            "description": "Team name or ID. The team whose home to use. Omit to use the workspace home",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "save_home_section"
     },
     {
       "annotations": {
@@ -3310,7 +3606,7 @@ export const manifest = {
             "type": "string"
           },
           "description": {
-            "description": "Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe)",
+            "description": "Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. A user written as @displayName (e.g., @johndoe) or as `<user id=\"…\" />` is a silent reference: it shows the user but does not notify them. To mention a user and notify them, write `<user id=\"…\" notify />` with the user's ID. Do this when asked to mention, tag, ping, or cc the user, not for users you reference on your own",
             "type": "string"
           },
           "icon": {
@@ -3646,7 +3942,7 @@ export const manifest = {
             ]
           },
           "description": {
-            "description": "Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe). Besides standard Markdown, Linear accepts: collapsible sections, opened with `>>> Title` (or `+++ Title`) and closed with the same marker on its own line, where `>>> ## Title` makes a collapsible heading; callouts as GitHub alerts, a blockquote whose first line holds only the marker (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` or `> [!CAUTION]`) and whose next `>` lines hold the text, with an optional `<!-- linear:callout icon=Rocket color=#26b5ce -->` line before the alert for a custom icon (icon name or `:emoji:` code) and hex color; the color must match the alert category (use `> [!NOTE]` with this example), otherwise Linear uses that category's default color; `<linear-date date=\"2026-11-03\" />` for a date; math blocks in a ```math fence or a `$$ … $$` block whose opening `$$` starts a line (inline math is not supported); and the tags that get_document and get_issue return, such as `<user id=\"…\" />` mentions, so content you read can be written back unchanged",
+            "description": "Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. A user written as @displayName (e.g., @johndoe) or as `<user id=\"…\" />` is a silent reference: it shows the user but does not notify them. To mention a user and notify them, write `<user id=\"…\" notify />` with the user's ID. Do this when asked to mention, tag, ping, or cc the user, not for users you reference on your own. Besides standard Markdown, Linear accepts: collapsible sections, opened with `>>> Title` (or `+++ Title`) and closed with the same marker on its own line, where `>>> ## Title` makes a collapsible heading; callouts as GitHub alerts, a blockquote whose first line holds only the marker (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` or `> [!CAUTION]`) and whose next `>` lines hold the text, with an optional `<!-- linear:callout icon=Rocket color=#26b5ce -->` line before the alert for a custom icon (icon name or `:emoji:` code) and hex color; the color must match the alert category (use `> [!NOTE]` with this example), otherwise Linear uses that category's default color; `<linear-date date=\"2026-11-03\" />` for a date; `<linear-highlight color=\"yellow\">text</linear-highlight>` for highlighted text, with color purple, blue, teal, green, yellow, orange or red; math blocks in a ```math fence or a `$$ … $$` block whose opening `$$` starts a line (inline math is not supported); and the tags that get_document and get_issue return, such as `<user id=\"…\" />` mentions, so content you read can be written back unchanged",
             "type": "string"
           },
           "dueDate": {
@@ -4044,7 +4340,7 @@ export const manifest = {
         "additionalProperties": false,
         "properties": {
           "description": {
-            "description": "Milestone description",
+            "description": "Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. A user written as @displayName (e.g., @johndoe) or as `<user id=\"…\" />` is a silent reference: it shows the user but does not notify them. To mention a user and notify them, write `<user id=\"…\" notify />` with the user's ID. Do this when asked to mention, tag, ping, or cc the user, not for users you reference on your own",
             "type": "string"
           },
           "id": {
@@ -4105,7 +4401,7 @@ export const manifest = {
             "type": "string"
           },
           "description": {
-            "description": "Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe). To embed an image or file, upload it with prepare_file_upload and insert the returned markdown",
+            "description": "Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. A user written as @displayName (e.g., @johndoe) or as `<user id=\"…\" />` is a silent reference: it shows the user but does not notify them. To mention a user and notify them, write `<user id=\"…\" notify />` with the user's ID. Do this when asked to mention, tag, ping, or cc the user, not for users you reference on your own. To embed an image or file, upload it with prepare_file_upload and insert the returned markdown",
             "type": "string"
           },
           "icon": {
@@ -4557,7 +4853,7 @@ export const manifest = {
         "additionalProperties": false,
         "properties": {
           "content": {
-            "description": "Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe)",
+            "description": "Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. A user written as @displayName (e.g., @johndoe) or as `<user id=\"…\" />` becomes a mention, but mentions in release notes never notify the user",
             "type": "string"
           },
           "id": {
@@ -4744,6 +5040,77 @@ export const manifest = {
     },
     {
       "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Create or update a Linear Review criterion, a custom review category whose instructions Linear checks in pull request reviews. If `id` is provided, updates that criterion and keeps omitted fields; otherwise creates one, which requires `name` and `instructions`. New criteria are enabled and run in every reviewed repository unless set otherwise.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "description": "Whether Linear checks the criterion in reviews",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "ID of the criterion to update, from list_review_criteria. Omit to create",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "instructions": {
+            "description": "Markdown instructions that tell Linear what to check in the pull request",
+            "maxLength": 10000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "description": "Name shown as a badge on the findings the criterion raises and in settings. Keep it to one or two words, such as Security or API design",
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "repositories": {
+            "description": "Repositories the criterion runs in when repositoryScope is selected. Replaces the saved list",
+            "items": {
+              "properties": {
+                "fullName": {
+                  "description": "Full name of the repository, such as owner/repo",
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "hostname": {
+                  "description": "Host of the repository, such as github.com",
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "hostname",
+                "fullName"
+              ],
+              "type": "object"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "repositoryScope": {
+            "description": "all: run in every repository Linear reviews; selected: run only in `repositories`",
+            "enum": [
+              "all",
+              "selected"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "save_review_criterion"
+    },
+    {
+      "annotations": {
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
@@ -4755,7 +5122,7 @@ export const manifest = {
         "additionalProperties": false,
         "properties": {
           "body": {
-            "description": "Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe). Required on create; replaces the body on update. Omit on update to leave the body unchanged",
+            "description": "Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe). Mentions here notify the user. Required on create; replaces the body on update. Omit on update to leave the body unchanged",
             "type": "string"
           },
           "health": {
@@ -4831,6 +5198,68 @@ export const manifest = {
     {
       "annotations": {
         "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Share a document and its pages (sub-documents) with workspace users, change the role of people it is already shared with, or change what everyone with access can do. On a private document, only its owner can share it. On a team, project or workspace document, the document's owner, a team owner or a workspace admin can, and a role only adds to the document's general access: use `comment` or `edit` on a view-only document, and `edit` on a comment-only one. Use this tool only when the user explicitly asks to share the document or change its access.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "applyToSubDocuments": {
+            "description": "Also change `generalAccess` and `workspaceAccess` on the pages that had the same access as the document. Defaults to false",
+            "type": "boolean"
+          },
+          "document": {
+            "description": "Document ID or slug",
+            "type": "string"
+          },
+          "generalAccess": {
+            "description": "What everyone who can open the document through its teams can do: `edit`, `comment` or `view`. On a workspace document it applies to every workspace member. `comment` and `view` need a document owner. Not available on private documents",
+            "enum": [
+              "edit",
+              "comment",
+              "view"
+            ],
+            "type": "string"
+          },
+          "role": {
+            "description": "The role of `users`: `edit` to read and edit, `comment` to read and comment, `view` to read only. Defaults to `edit`",
+            "enum": [
+              "edit",
+              "comment",
+              "view"
+            ],
+            "type": "string"
+          },
+          "users": {
+            "description": "Users to share the document with, or whose role to change. Each is an email address or UUID.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "workspaceAccess": {
+            "description": "What workspace members outside the document's teams can do with a document in a public team: `edit`, `comment` or `view`. It can't be above the document's general access. Change it in a separate call from `generalAccess`. Not available on private or workspace documents",
+            "enum": [
+              "edit",
+              "comment",
+              "view"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "document"
+        ],
+        "type": "object"
+      },
+      "name": "share_document"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false,
         "readOnlyHint": false
@@ -4896,6 +5325,39 @@ export const manifest = {
         "type": "object"
       },
       "name": "submit_diff_review"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Remove workspace users from a document they are shared with, and from its pages (sub-documents). Pass \"me\" to leave a document someone else shared with you. This does not change the document's general access. Use this tool only when the user explicitly asks to stop sharing the document or to leave it.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "document": {
+            "description": "Document ID or slug",
+            "type": "string"
+          },
+          "users": {
+            "description": "Users to remove. Each is an email address, a UUID, or \"me\".",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "document",
+          "users"
+        ],
+        "type": "object"
+      },
+      "name": "unshare_document"
     },
     {
       "annotations": {
@@ -5023,6 +5485,53 @@ export const manifest = {
             "minItems": 1,
             "type": "array"
           },
+          "agentStatus": {
+            "additionalProperties": false,
+            "description": "Update the authenticated user's agent status on the diff",
+            "properties": {
+              "agent": {
+                "enum": [
+                  "claude",
+                  "codex",
+                  "linear",
+                  "pi",
+                  "opencode",
+                  "generic"
+                ],
+                "type": "string"
+              },
+              "link": {
+                "maxLength": 2048,
+                "minLength": 1,
+                "type": "string"
+              },
+              "message": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              "model": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "active",
+                  "monitoring",
+                  "ready",
+                  "needsInput"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "status",
+              "message",
+              "agent"
+            ],
+            "type": "object"
+          },
           "description": {
             "description": "New description as Markdown; an empty string clears it. To embed an image or file, upload it with prepare_file_upload and insert the returned markdown",
             "type": "string"
@@ -5091,6 +5600,16 @@ export const manifest = {
             "minItems": 1,
             "type": "array"
           },
+          "rerunChecks": {
+            "description": "Check URLs from get_diff to rerun; jobs in the same workflow run are rerun together",
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 25,
+            "minItems": 1,
+            "type": "array"
+          },
           "statusAction": {
             "description": "Status transition to perform after metadata is updated",
             "enum": [
@@ -5118,6 +5637,50 @@ export const manifest = {
         "type": "object"
       },
       "name": "update_diff"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Reject or restore a Linear Review finding, or defer it by creating an issue. Read finding IDs and details with get_diff_threads. To reply about a finding, use save_diff_comment with reviewFindingId. Deferring requires a team UUID and does not start an agent.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "reject",
+              "restore",
+              "defer"
+            ],
+            "type": "string"
+          },
+          "commentId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "findingId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "teamId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "commentId",
+          "findingId",
+          "action"
+        ],
+        "type": "object"
+      },
+      "name": "update_diff_finding"
     },
     {
       "annotations": {
@@ -5286,6 +5849,28 @@ commentId?: string
 draftId?: string
 }
 
+export interface DeleteHomeResourceInput {
+/**
+ * The pin ID to remove
+ */
+pinId?: string
+/**
+ * The section ID to delete
+ */
+section?: string
+/**
+ * Team name or ID. The team whose home to use. Omit to use the workspace home
+ */
+team?: string
+}
+
+export interface DeleteReviewCriterionInput {
+/**
+ * ID of the criterion to delete, from list_review_criteria
+ */
+id: string
+}
+
 export interface DeleteStatusUpdateInput {
 /**
  * Update ID from get_status_updates results (statusUpdates[].id) or save_status_update's id; type must match the update
@@ -5374,7 +5959,7 @@ export interface GetIssueInput {
 /**
  * Fields to include in each result. Explicitly requested fields with no value return null. `id` is always included. Omit or pass an empty array for the default response.
  */
-fields?: ("id" | "uuid" | "title" | "description" | "projectMilestone" | "priority" | "estimate" | "url" | "gitBranchName" | "createdAt" | "updatedAt" | "archivedAt" | "completedAt" | "startedAt" | "canceledAt" | "startedTriageAt" | "triagedAt" | "dueDate" | "slaStartedAt" | "slaMediumRiskAt" | "slaHighRiskAt" | "slaBreachesAt" | "slaType" | "status" | "statusType" | "labels" | "triageIntel" | "createdBy" | "createdById" | "assignee" | "assigneeId" | "delegate" | "delegateId" | "project" | "projectId" | "parentId" | "team" | "teamId" | "cycleId" | "attachments" | "documents" | "stateHistory" | "relations" | "customerNeeds" | "releases")[]
+fields?: ("id" | "uuid" | "title" | "description" | "projectMilestone" | "priority" | "estimate" | "url" | "gitBranchName" | "createdAt" | "updatedAt" | "archivedAt" | "completedAt" | "startedAt" | "canceledAt" | "startedTriageAt" | "triagedAt" | "snoozedUntilAt" | "dueDate" | "slaStartedAt" | "slaMediumRiskAt" | "slaHighRiskAt" | "slaBreachesAt" | "slaType" | "status" | "statusType" | "labels" | "triageIntel" | "createdBy" | "createdById" | "assignee" | "assigneeId" | "delegate" | "delegateId" | "project" | "projectId" | "parentId" | "team" | "teamId" | "cycleId" | "attachments" | "documents" | "stateHistory" | "relations" | "customerNeeds" | "releases")[]
 /**
  * Issue ID or identifier (e.g., LIN-123). P-prefixed identifiers (e.g., P-ENG-123) are projects, not issues
  */
@@ -5815,9 +6400,13 @@ creatorId?: string
  */
 cursor?: string
 /**
+ * Filter by cycle. Cycle name, number, or ID. When passing a name or number, also pass `teamId`
+ */
+cycle?: string
+/**
  * Fields to include in each result. Explicitly requested fields with no value return null. `id` is always included. Omit or pass an empty array for the default response.
  */
-fields?: ("id" | "title" | "content" | "url" | "createdAt" | "updatedAt" | "archivedAt" | "creator" | "updatedBy" | "project" | "initiative" | "team" | "issue")[]
+fields?: ("id" | "title" | "content" | "url" | "createdAt" | "updatedAt" | "archivedAt" | "creator" | "updatedBy" | "project" | "initiative" | "team" | "issue" | "cycle" | "parentDocument" | "private" | "workspace")[]
 /**
  * Include archived items
  */
@@ -5835,6 +6424,10 @@ limit?: number
  */
 orderBy?: ("createdAt" | "updatedAt")
 /**
+ * List the pages (sub-documents) directly under this document. Document ID or slug
+ */
+parentDocument?: string
+/**
  * true lists only your private documents, false leaves them out. Omit to list both
  */
 private?: boolean
@@ -5847,13 +6440,24 @@ projectId?: string
  */
 query?: string
 /**
- * Filter by team ID
+ * Filter by team ID, unless `cycle` is also passed, in which case it disambiguates the cycle
  */
 teamId?: string
 /**
  * Updated after: ISO-8601 date/duration (e.g., -P1D)
  */
 updatedAt?: string
+/**
+ * true lists only workspace-level documents, false leaves them out. Omit to list both
+ */
+workspace?: boolean
+}
+
+export interface ListHomeResourcesInput {
+/**
+ * Team name or ID. The team whose home to use. Omit to use the workspace home
+ */
+team?: string
 }
 
 export interface ListInitiativeLabelsInput {
@@ -6024,7 +6628,7 @@ delegate?: string
 /**
  * Fields to include in each result. Explicitly requested fields with no value return null. `id` is always included. Omit or pass an empty array for the default response.
  */
-fields?: ("id" | "uuid" | "title" | "description" | "projectMilestone" | "priority" | "estimate" | "url" | "gitBranchName" | "createdAt" | "updatedAt" | "archivedAt" | "completedAt" | "startedAt" | "canceledAt" | "startedTriageAt" | "triagedAt" | "dueDate" | "slaStartedAt" | "slaMediumRiskAt" | "slaHighRiskAt" | "slaBreachesAt" | "slaType" | "status" | "statusType" | "labels" | "triageIntel" | "createdBy" | "createdById" | "assignee" | "assigneeId" | "delegate" | "delegateId" | "project" | "projectId" | "parentId" | "team" | "teamId" | "cycleId")[]
+fields?: ("id" | "uuid" | "title" | "description" | "projectMilestone" | "priority" | "estimate" | "url" | "gitBranchName" | "createdAt" | "updatedAt" | "archivedAt" | "completedAt" | "startedAt" | "canceledAt" | "startedTriageAt" | "triagedAt" | "snoozedUntilAt" | "dueDate" | "slaStartedAt" | "slaMediumRiskAt" | "slaHighRiskAt" | "slaBreachesAt" | "slaType" | "status" | "statusType" | "labels" | "triageIntel" | "createdBy" | "createdById" | "assignee" | "assigneeId" | "delegate" | "delegateId" | "project" | "projectId" | "parentId" | "team" | "teamId" | "cycleId")[]
 /**
  * Include archived items
  */
@@ -6345,6 +6949,10 @@ updatedAt?: string
 version?: string
 }
 
+export interface ListReviewCriteriaInput {
+[k: string]: unknown
+}
+
 export interface ListTeamsInput {
 /**
  * All descendant teams of this team, at any depth, excluding itself (name, key, or ID)
@@ -6486,6 +7094,13 @@ filename: string
 size: number
 }
 
+export interface RequestLinearReviewInput {
+/**
+ * Linear review URL, diff slug, pull request ID, Linear full identifier, or GitHub PR URL
+ */
+urlOrId: string
+}
+
 export interface ResolveDiffThreadInput {
 /**
  * True to resolve the thread; false to reopen it
@@ -6541,7 +7156,7 @@ id: string
 
 export interface SaveCommentInput {
 /**
- * Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe). To embed an image or file, upload it with prepare_file_upload and insert the returned markdown
+ * Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe). Mentions here notify the user. To embed an image or file, upload it with prepare_file_upload and insert the returned markdown
  */
 body: string
 /**
@@ -6684,6 +7299,10 @@ draftId?: string
  */
 parentId?: string
 /**
+ * Linear Review finding to comment on. Cannot be combined with parentId, anchor, or saving a draft
+ */
+reviewFindingId?: string
+/**
  * Linear review URL, diff slug, pull request ID, Linear full identifier, or GitHub PR URL
  */
 urlOrId?: string
@@ -6695,9 +7314,13 @@ export interface SaveDocumentInput {
  */
 color?: string
 /**
- * Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe). To embed an image or file, upload it with prepare_file_upload and insert the returned markdown. Besides standard Markdown, Linear accepts: collapsible sections, opened with `>>> Title` (or `+++ Title`) and closed with the same marker on its own line, where `>>> ## Title` makes a collapsible heading; callouts as GitHub alerts, a blockquote whose first line holds only the marker (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` or `> [!CAUTION]`) and whose next `>` lines hold the text, with an optional `<!-- linear:callout icon=Rocket color=#26b5ce -->` line before the alert for a custom icon (icon name or `:emoji:` code) and hex color; the color must match the alert category (use `> [!NOTE]` with this example), otherwise Linear uses that category's default color; `<linear-date date="2026-11-03" />` for a date; math blocks in a ```math fence or a `$$ … $$` block whose opening `$$` starts a line (inline math is not supported); and the tags that get_document and get_issue return, such as `<user id="…" />` mentions, so content you read can be written back unchanged
+ * Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. A user written as @displayName (e.g., @johndoe) or as `<user id="…" />` is a silent reference: it shows the user but does not notify them. To mention a user and notify them, write `<user id="…" notify />` with the user's ID. Do this when asked to mention, tag, ping, or cc the user, not for users you reference on your own. To embed an image or file, upload it with prepare_file_upload and insert the returned markdown. Besides standard Markdown, Linear accepts: collapsible sections, opened with `>>> Title` (or `+++ Title`) and closed with the same marker on its own line, where `>>> ## Title` makes a collapsible heading; callouts as GitHub alerts, a blockquote whose first line holds only the marker (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` or `> [!CAUTION]`) and whose next `>` lines hold the text, with an optional `<!-- linear:callout icon=Rocket color=#26b5ce -->` line before the alert for a custom icon (icon name or `:emoji:` code) and hex color; the color must match the alert category (use `> [!NOTE]` with this example), otherwise Linear uses that category's default color; `<linear-date date="2026-11-03" />` for a date; `<linear-highlight color="yellow">text</linear-highlight>` for highlighted text, with color purple, blue, teal, green, yellow, orange or red; math blocks in a ```math fence or a `$$ … $$` block whose opening `$$` starts a line (inline math is not supported); and the tags that get_document and get_issue return, such as `<user id="…" />` mentions, so content you read can be written back unchanged
  */
 content?: string
+/**
+ * Creation time to keep when importing, as an ISO DateTime in the past. Only when creating
+ */
+createdAt?: string
 /**
  * Cycle name, number, or ID. When passing a name or number, also pass `team` to disambiguate.
  */
@@ -6718,6 +7341,10 @@ initiative?: string
  * Issue ID or identifier (e.g., LIN-123). P-prefixed identifiers (e.g., P-ENG-123) are projects, not issues
  */
 issue?: string
+/**
+ * Creates the document as a page (sub-document) under this document, or moves an existing document there. The page goes in the same place as its parent document. On update, null moves a page out to the top level of its location. Document ID or slug
+ */
+parentDocument?: (string | null)
 /**
  * Partial edits applied to the current content, in order and atomically (one failing operation aborts the whole save). Every anchor string must match the current content exactly once. Only valid on update, in place of the full content/description field
  * 
@@ -6858,6 +7485,20 @@ to: string
 [k: string]: unknown
 }))[]]
 /**
+ * Where to place the page among the pages of its parent document. The other pages keep their relative order. Pass it alone to reorder a page, or with `parentDocument` to place a new or moved page, which otherwise goes last
+ */
+position?: {
+/**
+ * The other page of the same parent document to place this page next to. Document ID or slug
+ */
+page?: string
+/**
+ * first or last among the parent's pages, or directly before or after `page`
+ */
+placement: ("first" | "last" | "before" | "after")
+[k: string]: unknown
+}
+/**
  * true creates the document in your private space, where only you and the people you share it with can see it, or moves an existing document there. To move a private document out, pass a parent instead
  */
 private?: boolean
@@ -6873,6 +7514,80 @@ team?: string
  * Document title (required when creating)
  */
 title?: string
+/**
+ * Last edit time to keep when importing, as an ISO DateTime in the past, on or after `createdAt`. Requires `createdAt`. Only when creating
+ */
+updatedAt?: string
+/**
+ * true creates the document at the workspace level, outside any team or project, or moves an existing document there. To move a workspace document out, pass a parent instead
+ */
+workspace?: boolean
+}
+
+export interface SaveHomePinInput {
+/**
+ * The document to pin. Document ID or slug
+ */
+document?: string
+/**
+ * true shows the document under the home's key documents, false removes it from them
+ */
+keyDocument?: boolean
+/**
+ * The pin ID to update, from list_home_resources
+ */
+pinId?: string
+/**
+ * Where to place the pin: among the key documents when it is a key document, otherwise among the pins of its section. The other items keep their order
+ */
+position?: {
+/**
+ * The pin ID of the other resource to place this pin next to: another key document when this pin is a key document, otherwise another pin of its section
+ */
+nextTo?: string
+/**
+ * first or last, or directly before or after `nextTo`
+ */
+placement: ("first" | "last" | "before" | "after")
+[k: string]: unknown
+}
+/**
+ * The section ID to put the pin in. null leaves it outside any section; omit to keep its section
+ */
+section?: (string | null)
+/**
+ * Team name or ID. The team whose home to use. Omit to use the workspace home
+ */
+team?: string
+}
+
+export interface SaveHomeSectionInput {
+/**
+ * The section ID to update. Omit to create a new section
+ */
+id?: string
+/**
+ * The section name (required when creating)
+ */
+name?: string
+/**
+ * Where to place the section among the sections of the home. The other items keep their order
+ */
+position?: {
+/**
+ * The ID of the other section to place this section next to
+ */
+nextTo?: string
+/**
+ * first or last, or directly before or after `nextTo`
+ */
+placement: ("first" | "last" | "before" | "after")
+[k: string]: unknown
+}
+/**
+ * Team name or ID. The team whose home to use. Omit to use the workspace home
+ */
+team?: string
 }
 
 export interface SaveInitiativeInput {
@@ -6881,7 +7596,7 @@ export interface SaveInitiativeInput {
  */
 color?: string
 /**
- * Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe)
+ * Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. A user written as @displayName (e.g., @johndoe) or as `<user id="…" />` is a silent reference: it shows the user but does not notify them. To mention a user and notify them, write `<user id="…" notify />` with the user's ID. Do this when asked to mention, tag, ping, or cc the user, not for users you reference on your own
  */
 description?: string
 /**
@@ -7130,7 +7845,7 @@ cycle?: (string | null)
  */
 delegate?: (string | null)
 /**
- * Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe). Besides standard Markdown, Linear accepts: collapsible sections, opened with `>>> Title` (or `+++ Title`) and closed with the same marker on its own line, where `>>> ## Title` makes a collapsible heading; callouts as GitHub alerts, a blockquote whose first line holds only the marker (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` or `> [!CAUTION]`) and whose next `>` lines hold the text, with an optional `<!-- linear:callout icon=Rocket color=#26b5ce -->` line before the alert for a custom icon (icon name or `:emoji:` code) and hex color; the color must match the alert category (use `> [!NOTE]` with this example), otherwise Linear uses that category's default color; `<linear-date date="2026-11-03" />` for a date; math blocks in a ```math fence or a `$$ … $$` block whose opening `$$` starts a line (inline math is not supported); and the tags that get_document and get_issue return, such as `<user id="…" />` mentions, so content you read can be written back unchanged
+ * Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. A user written as @displayName (e.g., @johndoe) or as `<user id="…" />` is a silent reference: it shows the user but does not notify them. To mention a user and notify them, write `<user id="…" notify />` with the user's ID. Do this when asked to mention, tag, ping, or cc the user, not for users you reference on your own. Besides standard Markdown, Linear accepts: collapsible sections, opened with `>>> Title` (or `+++ Title`) and closed with the same marker on its own line, where `>>> ## Title` makes a collapsible heading; callouts as GitHub alerts, a blockquote whose first line holds only the marker (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` or `> [!CAUTION]`) and whose next `>` lines hold the text, with an optional `<!-- linear:callout icon=Rocket color=#26b5ce -->` line before the alert for a custom icon (icon name or `:emoji:` code) and hex color; the color must match the alert category (use `> [!NOTE]` with this example), otherwise Linear uses that category's default color; `<linear-date date="2026-11-03" />` for a date; `<linear-highlight color="yellow">text</linear-highlight>` for highlighted text, with color purple, blue, teal, green, yellow, orange or red; math blocks in a ```math fence or a `$$ … $$` block whose opening `$$` starts a line (inline math is not supported); and the tags that get_document and get_issue return, such as `<user id="…" />` mentions, so content you read can be written back unchanged
  */
 description?: string
 /**
@@ -7407,7 +8122,7 @@ teamId?: string
 
 export interface SaveMilestoneInput {
 /**
- * Milestone description
+ * Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. A user written as @displayName (e.g., @johndoe) or as `<user id="…" />` is a silent reference: it shows the user but does not notify them. To mention a user and notify them, write `<user id="…" notify />` with the user's ID. Do this when asked to mention, tag, ping, or cc the user, not for users you reference on your own
  */
 description?: string
 /**
@@ -7442,7 +8157,7 @@ addTeams?: string[]
  */
 color?: string
 /**
- * Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe). To embed an image or file, upload it with prepare_file_upload and insert the returned markdown
+ * Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. A user written as @displayName (e.g., @johndoe) or as `<user id="…" />` is a silent reference: it shows the user but does not notify them. To mention a user and notify them, write `<user id="…" notify />` with the user's ID. Do this when asked to mention, tag, ping, or cc the user, not for users you reference on your own. To embed an image or file, upload it with prepare_file_upload and insert the returned markdown
  */
 description?: string
 /**
@@ -7754,7 +8469,7 @@ version?: string
 
 export interface SaveReleaseNoteInput {
 /**
- * Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe)
+ * Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. A user written as @displayName (e.g., @johndoe) or as `<user id="…" />` becomes a mention, but mentions in release notes never notify the user
  */
 content?: string
 /**
@@ -7922,9 +8637,48 @@ releases?: string[]
 title?: string
 }
 
+export interface SaveReviewCriterionInput {
+/**
+ * Whether Linear checks the criterion in reviews
+ */
+enabled?: boolean
+/**
+ * ID of the criterion to update, from list_review_criteria. Omit to create
+ */
+id?: string
+/**
+ * Markdown instructions that tell Linear what to check in the pull request
+ */
+instructions?: string
+/**
+ * Name shown as a badge on the findings the criterion raises and in settings. Keep it to one or two words, such as Security or API design
+ */
+name?: string
+/**
+ * Repositories the criterion runs in when repositoryScope is selected. Replaces the saved list
+ * 
+ * @maxItems 1000
+ */
+repositories?: {
+/**
+ * Full name of the repository, such as owner/repo
+ */
+fullName: string
+/**
+ * Host of the repository, such as github.com
+ */
+hostname: string
+[k: string]: unknown
+}[]
+/**
+ * all: run in every repository Linear reviews; selected: run only in `repositories`
+ */
+repositoryScope?: ("all" | "selected")
+}
+
 export interface SaveStatusUpdateInput {
 /**
- * Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe). Required on create; replaces the body on update. Omit on update to leave the body unchanged
+ * Content as Markdown. Do not escape the string — use literal newlines and special characters, not escape sequences. To mention a user, use @displayName (e.g., @johndoe). Mentions here notify the user. Required on create; replaces the body on update. Omit on update to leave the body unchanged
  */
 body?: string
 /**
@@ -7964,6 +8718,33 @@ page?: number
 query: string
 }
 
+export interface ShareDocumentInput {
+/**
+ * Also change `generalAccess` and `workspaceAccess` on the pages that had the same access as the document. Defaults to false
+ */
+applyToSubDocuments?: boolean
+/**
+ * Document ID or slug
+ */
+document: string
+/**
+ * What everyone who can open the document through its teams can do: `edit`, `comment` or `view`. On a workspace document it applies to every workspace member. `comment` and `view` need a document owner. Not available on private documents
+ */
+generalAccess?: ("edit" | "comment" | "view")
+/**
+ * The role of `users`: `edit` to read and edit, `comment` to read and comment, `view` to read only. Defaults to `edit`
+ */
+role?: ("edit" | "comment" | "view")
+/**
+ * Users to share the document with, or whose role to change. Each is an email address or UUID.
+ */
+users?: string[]
+/**
+ * What workspace members outside the document's teams can do with a document in a public team: `edit`, `comment` or `view`. It can't be above the document's general access. Change it in a separate call from `generalAccess`. Not available on private or workspace documents
+ */
+workspaceAccess?: ("edit" | "comment" | "view")
+}
+
 export interface ShareIssueInput {
 /**
  * Issue ID or identifier (e.g., LIN-123). P-prefixed identifiers (e.g., P-ENG-123) are projects, not issues
@@ -7988,6 +8769,19 @@ decision: ("approved" | "changesRequested" | "commented")
  * Linear review URL, diff slug, pull request ID, Linear full identifier, or GitHub PR URL
  */
 urlOrId: string
+}
+
+export interface UnshareDocumentInput {
+/**
+ * Document ID or slug
+ */
+document: string
+/**
+ * Users to remove. Each is an email address, a UUID, or "me".
+ * 
+ * @minItems 1
+ */
+users: [string, ...(string)[]]
 }
 
 export interface UnshareIssueInput {
@@ -8065,6 +8859,16 @@ externalUserId: string
 githubTeamId: string
 }))[]]
 /**
+ * Update the authenticated user's agent status on the diff
+ */
+agentStatus?: {
+agent: ("claude" | "codex" | "linear" | "pi" | "opencode" | "generic")
+link?: string
+message: string
+model?: string
+status: ("active" | "monitoring" | "ready" | "needsInput")
+}
+/**
  * New description as Markdown; an empty string clears it. To embed an image or file, upload it with prepare_file_upload and insert the returned markdown
  */
 description?: string
@@ -8113,6 +8917,13 @@ externalUserId: string
 githubTeamId: string
 }))[]]
 /**
+ * Check URLs from get_diff to rerun; jobs in the same workflow run are rerun together
+ * 
+ * @minItems 1
+ * @maxItems 25
+ */
+rerunChecks?: [string, ...(string)[]]
+/**
  * Status transition to perform after metadata is updated
  */
 statusAction?: ("markReadyForReview" | "convertToDraft" | "close" | "reopen")
@@ -8124,6 +8935,13 @@ title?: string
  * Linear review URL, diff slug, pull request ID, Linear full identifier, or GitHub PR URL
  */
 urlOrId: string
+}
+
+export interface UpdateDiffFindingInput {
+action: ("reject" | "restore" | "defer")
+commentId: string
+findingId: string
+teamId?: string
 }
 
 export interface WhoamiInput {
