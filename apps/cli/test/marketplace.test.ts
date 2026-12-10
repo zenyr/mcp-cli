@@ -17,6 +17,7 @@ import { runMarketplace } from "../src/marketplace/entry";
 import { runCli } from "./host";
 import { manage, type ManagerContext } from "../src/marketplace/manager";
 import { marketView } from "../src/marketplace/catalog";
+import { formatChanges, pluginChanges } from "../src/marketplace/changes";
 import { packDirectory, safePath, unpack } from "../src/marketplace/archive";
 import {
   digest,
@@ -277,6 +278,66 @@ test("an update without consent keeps an enabled plugin only while permissions a
   expect(installed?.enabled).toBe(false);
   expect(await Bun.file(join(f.root, ".local/bin/hello")).exists()).toBe(false);
   expect(await Bun.file(f.sideEffect).exists()).toBe(false);
+});
+
+test("update changes compare tool manifests and permissions without running the new code", async () => {
+  const f = await fixture();
+  await f.run({ type: "plugin.install", sourceId: f.sourceId, pluginId: f.plugin.id });
+  const permissions = { ...f.manifest.permissions, network: ["example.com"] };
+  await writeFile(
+    join(f.source, "plugin.json"),
+    JSON.stringify({ ...f.manifest, version: "2.0.0", permissions }),
+  );
+  await writeFile(
+    join(f.source, "manifest.json"),
+    JSON.stringify({
+      version: 2,
+      service: "hello",
+      tools: [
+        { name: "echo", description: "Echo text", inputSchema: { type: "object" } },
+        { name: "ping", inputSchema: { type: "object" }, annotations: { title: "Ping" } },
+      ],
+    }),
+  );
+  const bytes = await packDirectory(f.source);
+  const archive = join(f.root, "hello-2.0.0.tar.gz");
+  await writeFile(archive, bytes);
+  await f.commit({
+    ...f.catalog,
+    plugins: [
+      {
+        ...f.plugin,
+        version: "2.0.0",
+        permissions,
+        artifacts: [
+          { ...f.plugin.artifacts[0], url: pathToFileURL(archive).href, sha256: digest(bytes) },
+        ],
+      },
+    ],
+  });
+  await f.run({ type: "source.refresh", id: f.sourceId });
+  const changes = await market(pluginChanges(f.context, f.key));
+  expect(changes).toEqual({
+    fromVersion: "1.0.0",
+    toVersion: "2.0.0",
+    permissions: {
+      network: { added: ["example.com"], removed: [] },
+      filesystem: { added: [], removed: [] },
+    },
+    tools: { added: [{ name: "ping", title: "Ping" }], removed: [], changed: [{ name: "echo" }] },
+  });
+  expect(formatChanges(changes)).toBe(
+    [
+      "Version: 1.0.0 -> 2.0.0",
+      "Permissions:",
+      "  + network: example.com",
+      "Tools: +1 -0 ~1",
+      "  + ping (Ping)",
+      "  ~ echo",
+    ].join("\n"),
+  );
+  expect(await Bun.file(f.sideEffect).exists()).toBe(false);
+  expect((await readState(f.context)).installed[0]?.manifest.version).toBe("1.0.0");
 });
 
 test("hash mismatches and identity changes leave installation state intact and release the lock", async () => {

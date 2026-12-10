@@ -36,6 +36,35 @@ export type MarketplacePlugin = {
   updateAvailable: boolean;
   revoked?: string;
 };
+export type ListChanges = { added: string[]; removed: string[] };
+export type PermissionChanges = {
+  /** Present only when local code execution changes, holding the new value. */
+  localCode?: boolean;
+  network: ListChanges;
+  filesystem: ListChanges;
+};
+export type ToolChange = { name: string; title?: string };
+export type PluginChanges = {
+  fromVersion: string;
+  toVersion: string;
+  permissions: PermissionChanges;
+  tools: { added: ToolChange[]; removed: ToolChange[]; changed: ToolChange[] };
+};
+const listChanges = (before: readonly string[], after: readonly string[]): ListChanges => ({
+  added: after.filter((item) => !before.includes(item)),
+  removed: before.filter((item) => !after.includes(item)),
+});
+export const permissionChanges = (
+  before: PluginPermissions,
+  after: PluginPermissions,
+): PermissionChanges => ({
+  ...(before.localCode !== after.localCode && { localCode: after.localCode }),
+  network: listChanges(before.network, after.network),
+  filesystem: listChanges(before.filesystem, after.filesystem),
+});
+export const permissionsChanged = (changes: PermissionChanges): boolean =>
+  changes.localCode !== undefined ||
+  [changes.network, changes.filesystem].some((list) => list.added.length + list.removed.length > 0);
 export type MarketplaceView = {
   recommendations: { id: string; url: string; name: string; description: string }[];
   sources: { id: string; url: string; commit: string; name: string }[];

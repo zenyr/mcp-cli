@@ -9,11 +9,16 @@ const callNotStartedBrand = errorBrand("CallNotStartedError");
 
 export type JsonSchema = Record<string, unknown>;
 export type {
+  ListChanges,
+  PermissionChanges,
+  PluginChanges,
   PluginPermissions,
   MarketplaceAction,
   MarketplacePlugin,
   MarketplaceView,
+  ToolChange,
 } from "./marketplace";
+export { permissionChanges, permissionsChanged } from "./marketplace";
 /** MCP behavior hints; servers may omit them, and they are advisory rather than guarantees. */
 export type ToolAnnotations = {
   title?: string;

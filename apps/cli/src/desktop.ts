@@ -12,7 +12,7 @@ import {
   configureAuthentication,
 } from "./auth-settings";
 import { resetDaemonIfRunning } from "./daemon/client";
-import { marketplaceRequest, marketplaceView } from "./marketplace/entry";
+import { marketplaceChanges, marketplaceRequest, marketplaceView } from "./marketplace/entry";
 import { desktopService } from "./desktop-services";
 import { desktopCommandCatalog } from "./desktop-commands";
 import { CliHost, printLine, type Host } from "./host";
@@ -27,11 +27,12 @@ const ACTIONS = [
   "auth-test",
   "plugins",
   "plugin-action",
+  "plugin-changes",
   "workspace-action",
   "commands",
 ];
 const USAGE =
-  "Usage: mcp-cli desktop <services|commands|plugins|plugin-action|workspace-action|login|logout|auth-config|auth-status|auth-options|auth-test>";
+  "Usage: mcp-cli desktop <services|commands|plugins|plugin-action|plugin-changes|workspace-action|login|logout|auth-config|auth-status|auth-options|auth-test>";
 
 // The desktop app may keep stdin open, so one request ends at the first line set that parses as JSON.
 const readRequest = (host: Host): Effect.Effect<unknown, unknown> =>
@@ -159,6 +160,12 @@ export const desktopCommand = (args: string[]): Effect.Effect<void, unknown, Cli
     if (action === "commands") {
       const input = yield* readRequest(host);
       return yield* writeResult(yield* attempt(() => desktopCommandCatalog(input, host)));
+    }
+    if (action === "plugin-changes") {
+      const input = yield* readRequest(host);
+      if (!isRecord(input) || typeof input.key !== "string")
+        return yield* Effect.fail(new UsageError("Plugin key is required"));
+      return yield* writeResult(yield* marketplaceChanges(input.key));
     }
     if (action === "plugin-action") {
       const input = yield* readRequest(host);

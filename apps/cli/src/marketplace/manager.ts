@@ -2,7 +2,13 @@ import { realpath, readFile } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Schema } from "effect";
-import { decodeManifest, UsageError, type MarketplaceAction } from "@mcp-cli/core";
+import {
+  decodeManifest,
+  permissionChanges,
+  permissionsChanged,
+  UsageError,
+  type MarketplaceAction,
+} from "@mcp-cli/core";
 import { revoked } from "./catalog";
 import { builtins, withCurrentBuiltin } from "./builtins";
 import { installPath, launcher, syncCommands, userBin } from "./commands";
@@ -59,11 +65,7 @@ const persist = async (context: ManagerContext, previous: State, next: State) =>
 
 type Permissions = Installed["metadata"]["permissions"];
 const samePermissions = (a: Permissions, b: Permissions) =>
-  a.localCode === b.localCode &&
-  [a.network, a.filesystem].every((list, i) => {
-    const other = [b.network, b.filesystem][i] ?? [];
-    return list.length === other.length && list.every((item) => other.includes(item));
-  });
+  !permissionsChanged(permissionChanges(a, b));
 
 const assertService = (state: State, service: string, key: string) => {
   assertUnreserved(service);

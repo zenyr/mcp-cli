@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { attempt, attemptSync } from "../attempt";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { UsageError, type MarketplaceView } from "@mcp-cli/core";
+import { UsageError, type MarketplaceView, type PluginChanges } from "@mcp-cli/core";
 import { CliHost, printLine } from "../host";
 import { defaultContext } from "../paths";
 import { resetDaemonIfRunning } from "../daemon/client";
@@ -13,6 +13,7 @@ import { packDirectory, unpack } from "./archive";
 import { packageManifest } from "./packages";
 import { manage, type Action } from "./manager";
 import { marketView } from "./catalog";
+import { formatChanges, pluginChanges } from "./changes";
 import { MarketplaceError, digest } from "./storage";
 import { scaffold } from "./scaffold";
 
@@ -47,9 +48,19 @@ export const marketplaceView = (): Effect.Effect<MarketplaceView, unknown, CliHo
     return yield* runMarketplace(marketView(yield* attempt(() => defaultContext(host.env))));
   });
 
+/** Compares an installed plugin with its catalog update. */
+export const marketplaceChanges = (key: string): Effect.Effect<PluginChanges, unknown, CliHost> =>
+  Effect.gen(function* () {
+    const host = yield* CliHost;
+    return yield* runMarketplace(
+      pluginChanges(yield* attempt(() => defaultContext(host.env)), key),
+    );
+  });
+
 const usage = `Usage: mcp-cli plugins [list [--json]]
        mcp-cli plugins catalog <recommended|add URL|refresh ID|remove ID>
        mcp-cli plugins install <catalog-id> <plugin-id> [--allow-local-code]
+       mcp-cli plugins changes <service> [--json]
        mcp-cli plugins <enable|disable|remove> <service> [--allow-local-code]
        mcp-cli plugins link <directory>
        mcp-cli plugins init <service> <directory>
@@ -92,7 +103,7 @@ export const pluginsCommand = (args: string[]): Effect.Effect<void, unknown, Cli
         );
       if (view.plugins.some((plugin) => plugin.updateAvailable))
         yield* printLine(
-          "Update with: mcp-cli plugins install <catalog> <plugin-id> [--allow-local-code]",
+          "Review with: mcp-cli plugins changes <service>\nUpdate with: mcp-cli plugins install <catalog> <plugin-id> [--allow-local-code]",
         );
       const registry = yield* attempt(async () => discover(await defaultContext(host.env)));
       const development = {
@@ -102,6 +113,15 @@ export const pluginsCommand = (args: string[]): Effect.Effect<void, unknown, Cli
       if (development.plugins.length || development.shadowed.length)
         yield* printLine(yield* attempt(() => listPlugins(development, [])));
       return;
+    }
+    if (action === "changes") {
+      if (rest.length !== 1 || !rest[0]) return yield* invalid;
+      const plugin = (yield* marketplaceView()).plugins.find(
+        (item) => item.installed && (item.key === rest[0] || item.service === rest[0]),
+      );
+      if (!plugin) return yield* Effect.fail(new UsageError("Installed plugin not found."));
+      const changes = yield* marketplaceChanges(plugin.key);
+      return yield* printLine(json ? JSON.stringify(changes) : formatChanges(changes));
     }
     if (action === "pack") {
       const [directory, output] = rest;
