@@ -36,6 +36,7 @@ export const Action = Schema.Union([
     pluginId: Schema.String,
     enable: Schema.optional(Schema.Boolean),
     allowLocalCode: Schema.optional(Schema.Boolean),
+    sha256: Schema.optional(Schema.String),
   }),
   Schema.Struct({
     type: Schema.Literal("plugin.enable"),
@@ -185,6 +186,9 @@ export const manage = (context: ManagerContext, input: unknown) =>
         const key = pluginKey(source.id, plugin.id);
         assertService(state, plugin.service, key);
         const artifact = selectArtifact(plugin.artifacts);
+        // Consent covers the artifact the person reviewed, so a catalog refreshed since then is refused.
+        if (action.sha256 !== undefined && action.sha256 !== artifact.sha256)
+          throw new UsageError("The catalog changed after review. Open the update again.");
         if (
           source.catalog.revoked?.some(
             (item) => item.id === plugin.id && item.sha256 === artifact.sha256,

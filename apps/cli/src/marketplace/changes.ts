@@ -52,11 +52,8 @@ export const pluginChanges = (context: MarketContext, key: string) =>
     const plugin = source?.catalog.plugins.find((item) => item.id === installed.metadata.id);
     if (!source || !plugin) throw new UsageError("Catalog plugin not found.");
     const allowFile = source.url === "builtin" || source.url.startsWith("file:");
-    const bytes = await download(
-      selectArtifact(plugin.artifacts),
-      context.signal ?? signal,
-      allowFile,
-    );
+    const artifact = selectArtifact(plugin.artifacts);
+    const bytes = await download(artifact, context.signal ?? signal, allowFile);
     const files = unpack(bytes);
     packageManifest(files);
     const next = decodeManifest(
@@ -64,6 +61,7 @@ export const pluginChanges = (context: MarketContext, key: string) =>
     );
     const current = await readInstalledManifest(objectPath(context, installed.artifact.sha256));
     return {
+      sha256: artifact.sha256,
       fromVersion: installed.metadata.version,
       toVersion: plugin.version,
       permissions: permissionChanges(installed.metadata.permissions, plugin.permissions),

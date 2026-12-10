@@ -191,6 +191,8 @@ export const messages = {
   "도구 정의만 비교합니다. 플러그인 코드의 변경은 표시하지 않습니다.":
     "Only tool definitions are compared. Plugin code changes are not shown.",
   "권한 변경에 동의하고 업데이트": "Accept new permissions and update",
+  "검토하는 사이 카탈로그가 바뀌었습니다. 창을 닫고 다시 열어 주세요.":
+    "The catalog changed while you were reviewing. Close this dialog and open it again.",
   명령: "Command",
   언어: "Language",
   "진행 중인 요청 {count}개가 끝나면 종료합니다.": "Stops after {count} active requests finish.",

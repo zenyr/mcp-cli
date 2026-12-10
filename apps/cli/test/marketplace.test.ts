@@ -318,6 +318,7 @@ test("update changes compare tool manifests and permissions without running the 
   await f.run({ type: "source.refresh", id: f.sourceId });
   const changes = await market(pluginChanges(f.context, f.key));
   expect(changes).toEqual({
+    sha256: digest(bytes),
     fromVersion: "1.0.0",
     toVersion: "2.0.0",
     permissions: {
@@ -338,6 +339,42 @@ test("update changes compare tool manifests and permissions without running the 
   );
   expect(await Bun.file(f.sideEffect).exists()).toBe(false);
   expect((await readState(f.context)).installed[0]?.manifest.version).toBe("1.0.0");
+});
+
+test("an install bound to a reviewed artifact fails once the catalog selects another", async () => {
+  const f = await fixture();
+  const reviewed = f.plugin.artifacts[0].sha256;
+  await writeFile(
+    join(f.source, "plugin.json"),
+    JSON.stringify({ ...f.manifest, version: "2.0.0" }),
+  );
+  const bytes = await packDirectory(f.source);
+  const archive = join(f.root, "hello-2.0.0.tar.gz");
+  await writeFile(archive, bytes);
+  await f.commit({
+    ...f.catalog,
+    plugins: [
+      {
+        ...f.plugin,
+        version: "2.0.0",
+        artifacts: [
+          { ...f.plugin.artifacts[0], url: pathToFileURL(archive).href, sha256: digest(bytes) },
+        ],
+      },
+    ],
+  });
+  await f.run({ type: "source.refresh", id: f.sourceId });
+  const install = {
+    type: "plugin.install",
+    sourceId: f.sourceId,
+    pluginId: f.plugin.id,
+    enable: true,
+    allowLocalCode: true,
+  };
+  await expect(f.run({ ...install, sha256: reviewed })).rejects.toThrow("catalog changed");
+  expect((await readState(f.context)).installed).toEqual([]);
+  await f.run({ ...install, sha256: digest(bytes) });
+  expect((await readState(f.context)).installed[0]?.manifest.version).toBe("2.0.0");
 });
 
 test("hash mismatches and identity changes leave installation state intact and release the lock", async () => {

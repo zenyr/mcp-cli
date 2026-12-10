@@ -12,6 +12,8 @@ export type MarketplaceAction =
       pluginId: string;
       enable?: boolean;
       allowLocalCode?: boolean;
+      /** The reviewed artifact; the install fails when the catalog now selects another. */
+      sha256?: string;
     }
   | { type: "plugin.enable"; key: string; enabled: boolean; allowLocalCode?: boolean }
   | { type: "plugin.remove"; key: string }
@@ -27,6 +29,8 @@ export type MarketplacePlugin = {
   description: string;
   version: string;
   permissions: PluginPermissions;
+  /** SHA-256 of the catalog artifact for this platform, when one is supported. */
+  artifact?: string;
   installedPermissions?: PluginPermissions;
   installed: boolean;
   enabled: boolean;
@@ -45,6 +49,8 @@ export type PermissionChanges = {
 };
 export type ToolChange = { name: string; title?: string };
 export type PluginChanges = {
+  /** SHA-256 of the catalog artifact these changes describe. */
+  sha256: string;
   fromVersion: string;
   toVersion: string;
   permissions: PermissionChanges;

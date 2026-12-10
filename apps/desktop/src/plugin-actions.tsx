@@ -6,7 +6,7 @@ import {
   type MarketplaceAction,
   type MarketplacePlugin,
 } from "@mcp-cli/core";
-import { useAction } from "./queries";
+import { useAction, usePluginChanges } from "./queries";
 import { PluginUpdateChanges } from "./plugin-update-changes";
 
 export type Consent = { plugin: MarketplacePlugin; operation: "install" | "update" | "enable" };
@@ -86,6 +86,8 @@ export const ConsentModal = ({
     (consent.plugin.enabled &&
       installed !== undefined &&
       permissionsChanged(permissionChanges(installed, consent.plugin.permissions)));
+  const changes = usePluginChanges(update ? consent.plugin.key : undefined);
+  const moved = changes.data !== undefined && changes.data.sha256 !== consent?.plugin.artifact;
   return (
     <Modal
       opened={Boolean(consent)}
@@ -122,6 +124,11 @@ export const ConsentModal = ({
               )}
             </Alert>
           )}
+          {moved && (
+            <Alert color="orange">
+              {t("검토하는 사이 카탈로그가 바뀌었습니다. 창을 닫고 다시 열어 주세요.")}
+            </Alert>
+          )}
           {consent.operation === "install" && (
             <Text size="sm">
               {t("동의하면 플러그인을 다운로드하고 검증한 뒤 바로 활성화합니다.")}
@@ -129,6 +136,7 @@ export const ConsentModal = ({
           )}
           <Button
             loading={action.isPending}
+            disabled={moved}
             onClick={() => {
               const request: MarketplaceAction =
                 consent.operation !== "enable"
@@ -138,6 +146,7 @@ export const ConsentModal = ({
                       pluginId: consent.plugin.id,
                       enable: approve,
                       ...(approve && { allowLocalCode: permissions.localCode }),
+                      ...(consent.plugin.artifact && { sha256: consent.plugin.artifact }),
                     }
                   : {
                       type: "plugin.enable",

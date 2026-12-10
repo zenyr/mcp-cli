@@ -19,6 +19,7 @@ export type PluginView = {
   installed?: Installed;
   supported: boolean;
   updateAvailable: boolean;
+  artifact?: string;
   revoked?: string;
 };
 /** Builtins refresh silently when only shared code changed, so only a new revision counts as an update. */
@@ -43,8 +44,10 @@ export const marketView = (context: MarketContext) =>
         const installed = state.installed.find((item) => item.key === key);
         let supported = true;
         let updateAvailable = false;
+        let selected: string | undefined;
         try {
           const artifact = selectArtifact(metadata.artifacts);
+          selected = artifact.sha256;
           updateAvailable = Boolean(installed && isUpdate(source, artifact, installed.artifact));
         } catch {
           supported = false;
@@ -57,6 +60,7 @@ export const marketView = (context: MarketContext) =>
           installed,
           supported,
           updateAvailable,
+          artifact: selected,
           revoked: installed ? revoked(sources, installed) : undefined,
         });
       }
@@ -101,6 +105,7 @@ export const marketView = (context: MarketContext) =>
         description: item.metadata.description,
         version: item.metadata.version,
         permissions: item.metadata.permissions,
+        artifact: item.artifact,
         installedPermissions: item.installed?.metadata.permissions,
         installed: Boolean(item.installed),
         enabled: item.installed?.enabled ?? false,
