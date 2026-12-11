@@ -47,6 +47,7 @@
     "typescript": "^5.9.3"
   },
   "overrides": {
+    "cross-spawn": "7.1.2",
     "seroval": "1.6.11"
   },
   "packageManager": "bun@1.4.2"
