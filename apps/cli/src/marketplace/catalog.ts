@@ -1,6 +1,7 @@
 import type { MarketplaceView } from "@mcp-cli/core";
 import { builtins, withCurrentBuiltin } from "./builtins";
-import { pathStatus, userBin } from "./commands";
+import { userBin } from "./commands";
+import { pathStatus } from "./shell-path";
 import { attempt, pluginKey, readState, type MarketContext } from "./storage";
 import {
   sameRevision,

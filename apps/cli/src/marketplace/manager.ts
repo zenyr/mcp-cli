@@ -11,7 +11,8 @@ import {
 } from "@mcp-cli/core";
 import { revoked } from "./catalog";
 import { builtins, withCurrentBuiltin } from "./builtins";
-import { installPath, launcher, syncCommands, userBin } from "./commands";
+import { launcher, syncCommands, userBin } from "./commands";
+import { installPath } from "./shell-path";
 import { installPackage, packageManifest, prepareRuntime } from "./packages";
 import { safePath } from "./archive";
 import { assertUnreserved } from "../reserved";

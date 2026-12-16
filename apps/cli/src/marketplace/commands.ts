@@ -1,9 +1,9 @@
 import { chmod, lstat, mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { UsageError } from "@mcp-cli/core";
 import { isReservedService } from "../reserved";
-import { atomicWrite, missing, readOptional, type MarketContext } from "./storage";
+import { atomicWrite, missing, type MarketContext } from "./storage";
 import type { State } from "./schema";
 
 declare const MCP_CLI_BUNDLED: boolean;
@@ -103,57 +103,4 @@ export const syncCommands = async (
     throw error;
   }
   return { state: { ...next, commands: { ...settings, receipts } }, rollback };
-};
-
-export const pathStatus = (context: MarketContext, directory: string): boolean =>
-  (context.env.PATH ?? "")
-    .split(process.platform === "win32" ? ";" : ":")
-    .some((part) =>
-      process.platform === "win32"
-        ? part.toLowerCase() === directory.toLowerCase()
-        : part === directory,
-    );
-
-export const installPath = async (context: MarketContext, directory: string): Promise<string> => {
-  if (process.platform === "win32") {
-    const script =
-      "$p=[Environment]::GetEnvironmentVariable('Path','User'); $d=$env:MCP_CLI_BIN; if (($p -split ';') -notcontains $d) { [Environment]::SetEnvironmentVariable('Path', ($p.TrimEnd(';')+';'+$d), 'User') }";
-    const child = Bun.spawn(
-      ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
-      {
-        env: { ...context.env, MCP_CLI_BIN: directory },
-        stdout: "ignore",
-        stderr: "pipe",
-      },
-    );
-    const error = await new Response(child.stderr).text();
-    if (await child.exited) throw new UsageError(`Could not update user PATH: ${error.trim()}`);
-    return "사용자 PATH에 등록했습니다. 새 터미널을 열어 주세요.";
-  }
-  const shell = basename(context.env.SHELL || "/bin/sh");
-  const fish = shell === "fish";
-  const profile = fish
-    ? join(context.home, ".config/fish/conf.d/mcp-cli.fish")
-    : join(
-        context.home,
-        shell === "zsh"
-          ? ".zshrc"
-          : shell === "bash"
-            ? process.platform === "darwin"
-              ? ".bash_profile"
-              : ".bashrc"
-            : ".profile",
-      );
-  const line = fish
-    ? `fish_add_path -- ${shellQuote(directory)}`
-    : `export PATH=${shellQuote(directory)}:"$PATH"`;
-  const existing = (await readOptional(profile)) ?? "";
-  if (!existing.split("\n").includes(line)) {
-    await mkdir(join(profile, ".."), { recursive: true, mode: 0o700 });
-    await writeFile(
-      profile,
-      `${existing}${existing.endsWith("\n") || !existing ? "" : "\n"}\n# MCP CLI service commands\n${line}\n`,
-    );
-  }
-  return `${profile}에 등록했습니다. 새 터미널을 열어 주세요.`;
 };
