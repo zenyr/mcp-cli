@@ -209,6 +209,10 @@ Run `mcp-cli daemon recover` to recover it without starting the daemon.
 Ownership, token, and socket files are removed only when the recorded PID is absent and the socket cannot be reached.
 If the PID is alive, the socket responds, or ownership cannot be verified, recovery preserves the state and stops.
 A lock protects concurrent recovery and startup. Stale locks are not deleted automatically.
+The daemon appends JSON lines to `lifecycle.log` in its directory (default `~/.mcp-cli/daemon`).
+Each line records one event: `start`, `stop` with its reason, `stopped`, `parent-exited`, `uncaughtException`, `unhandledRejection`, or `exit`.
+A `start` without a later `stop` or `exit` means an external signal such as `SIGKILL` ended the process.
+The file rotates to `lifecycle.log.1` after 256 KiB.
 See the [desktop guide](../desktop/README.md) for the tray app.
 
 ## Current support

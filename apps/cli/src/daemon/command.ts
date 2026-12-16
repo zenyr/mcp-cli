@@ -2,27 +2,60 @@ import { formatOutput } from "@mcp-cli/runtime";
 import { UsageError } from "@mcp-cli/core";
 import { Effect } from "effect";
 import { attempt } from "../attempt";
-import { CliHost, printLine } from "../host";
+import { CliHost, printLine, type Host } from "../host";
 import { daemonRequest, daemonStatus } from "./client";
 import { prepareOwnership } from "./ownership";
 import { daemonDirectory } from "./endpoint";
+import { describeError, recordLifecycle } from "./lifecycle-log";
 import { startDaemon } from "./server";
 
-// Serves until a termination signal or an IPC stop, and the scope finalizer stops the server.
+const parentPollMs = 5000;
+
+type Recorder = (event: string, fields?: Record<string, unknown>) => void;
+
+// Records once when the parent exits, which shows whether the app died before the daemon.
+export const watchParent = (
+  host: Pick<Host, "parentPid">,
+  parent: number,
+  record: Recorder,
+  pollMs = parentPollMs,
+) =>
+  Effect.gen(function* () {
+    while (host.parentPid() === parent) yield* Effect.sleep(pollMs);
+    record("parent-exited", { parent, current: host.parentPid() });
+  });
+
+// Serves until a termination signal or an IPC stop, and records why the daemon stopped.
 const serve = (directory: string, ready: Effect.Effect<void, never, CliHost>) =>
   Effect.scoped(
     Effect.gen(function* () {
       const host = yield* CliHost;
+      const record: Recorder = (event, fields) => recordLifecycle(directory, event, fields);
       const daemon = yield* Effect.acquireRelease(
         attempt(() => startDaemon(directory)),
         (owned) => Effect.ignore(attempt(() => owned.stop())),
       );
+      const parent = host.parentPid();
+      record("start", { parent });
+      let reason = "ipc-stop";
       const terminated = Promise.withResolvers<void>();
-      const remove = host.onTermination(["SIGTERM", "SIGINT"], () => terminated.resolve());
-      yield* Effect.addFinalizer(() => Effect.sync(remove));
+      const removers = [
+        host.onTermination(["SIGTERM", "SIGINT", "SIGHUP"], (signal) => {
+          reason = `signal:${signal}`;
+          terminated.resolve();
+        }),
+        host.onFatal((event, error) => record(event, describeError(error))),
+        host.onExit((code) => record("exit", { code })),
+      ];
+      yield* Effect.addFinalizer(() => Effect.sync(() => removers.forEach((remove) => remove())));
+      yield* Effect.forkScoped(watchParent(host, parent, record));
       yield* ready;
       yield* Effect.promise(() => Promise.race([terminated.promise, daemon.stopRequested]));
-      yield* attempt(() => daemon.stop());
+      record("stop", { reason });
+      yield* attempt(() => daemon.stop()).pipe(
+        Effect.tapError((error) => Effect.sync(() => record("stop-failed", describeError(error)))),
+      );
+      record("stopped");
     }),
   );
 

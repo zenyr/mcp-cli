@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { Effect } from "effect";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,6 +9,8 @@ import { startDaemon } from "../src/daemon/server";
 import { daemonRequest, daemonStatus } from "../src/daemon/client";
 import { request } from "node:http";
 import { daemonDirectory, daemonSocket } from "../src/daemon/endpoint";
+import { watchParent } from "../src/daemon/command";
+import { lifecycleLogPath, recordLifecycle } from "../src/daemon/lifecycle-log";
 import { UsageError, type ToolSession, type ToolResult } from "@mcp-cli/core";
 import { execute } from "../src/main";
 import { discover, findPlugin, loadPlugin } from "../src/discovery";
@@ -296,6 +299,47 @@ test("daemon start serves until termination or IPC stop and cleans up through it
     await expect(readFile(join(directory, "owner"))).rejects.toThrow();
     expect((await runCli(["daemon", "recover"], { env })).code).toBe(0);
     expect((await runCli(["daemon", "bogus"], { env })).code).toBe(2);
+    const log = (await readFile(lifecycleLogPath(directory), "utf8"))
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    expect(log.map((entry) => [entry.event, entry.reason])).toEqual([
+      ["start", undefined],
+      ["stop", "signal:SIGTERM"],
+      ["stopped", undefined],
+      ["start", undefined],
+      ["stop", "ipc-stop"],
+      ["stopped", undefined],
+    ]);
+    expect(log[0]).toMatchObject({ pid: process.pid, parent: 4242 });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("the parent watch records once when the daemon is reparented", async () => {
+  const memory = memoryHost();
+  const records: unknown[] = [];
+  const watch = Effect.runPromise(
+    watchParent(memory.host, 4242, (event, fields) => records.push({ event, ...fields }), 1),
+  );
+  memory.reparent(1);
+  await watch;
+  expect(records).toEqual([{ event: "parent-exited", parent: 4242, current: 1 }]);
+});
+
+test("lifecycle records rotate past 256 KiB and never throw", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "mcp-daemon-log-"));
+  try {
+    await writeFile(lifecycleLogPath(directory), "x".repeat(256 * 1024 + 1));
+    recordLifecycle(directory, "start");
+    expect((await readFile(`${lifecycleLogPath(directory)}.1`, "utf8")).length).toBe(
+      256 * 1024 + 1,
+    );
+    expect(JSON.parse(await readFile(lifecycleLogPath(directory), "utf8"))).toMatchObject({
+      event: "start",
+    });
+    expect(() => recordLifecycle(join(directory, "missing/dir"), "start")).not.toThrow();
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

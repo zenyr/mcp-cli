@@ -3,7 +3,8 @@ import { createInterface } from "node:readline";
 import { readSecret } from "./secret";
 
 export type Env = Record<string, string | undefined>;
-export type TerminationSignal = "SIGINT" | "SIGTERM";
+export type TerminationSignal = "SIGINT" | "SIGTERM" | "SIGHUP";
+export type FatalEvent = "uncaughtException" | "unhandledRejection";
 
 /** Process I/O the CLI may touch; only the process layer below reads Node or Bun globals. */
 export type Host = {
@@ -20,7 +21,16 @@ export type Host = {
   /** Prompts without echo on a terminal, or reads piped stdin. */
   readSecret: (prompt: string) => Promise<string>;
   /** Registers a termination handler and returns its removal. */
-  onTermination: (signals: TerminationSignal[], handler: () => void) => () => void;
+  onTermination: (
+    signals: TerminationSignal[],
+    handler: (signal: TerminationSignal) => void,
+  ) => () => void;
+  /** Returns the current parent process id, which changes when the parent exits. */
+  parentPid: () => number;
+  /** Observes a fatal error before the process exits with status 1, and returns the removal. */
+  onFatal: (handler: (event: FatalEvent, error: unknown) => void) => () => void;
+  /** Observes the exit code synchronously at process exit, and returns the removal. */
+  onExit: (handler: (code: number) => void) => () => void;
 };
 
 export class CliHost extends Context.Service<CliHost, Host>()("mcp-cli/CliHost") {}
@@ -73,10 +83,32 @@ export const processHost: Host = {
   onStdinLine,
   readSecret,
   onTermination: (signals, handler) => {
-    for (const signal of signals) process.once(signal, handler);
+    const listeners = signals.map((signal) => [signal, () => handler(signal)] as const);
+    for (const [signal, listener] of listeners) process.once(signal, listener);
     return () => {
-      for (const signal of signals) process.removeListener(signal, handler);
+      for (const [signal, listener] of listeners) process.removeListener(signal, listener);
     };
+  },
+  parentPid: () => process.ppid,
+  onFatal: (handler) => {
+    const listeners = (["uncaughtException", "unhandledRejection"] as const).map(
+      (event) =>
+        [
+          event,
+          (error: unknown) => {
+            handler(event, error);
+            process.exit(1);
+          },
+        ] as const,
+    );
+    for (const [event, listener] of listeners) process.on(event, listener);
+    return () => {
+      for (const [event, listener] of listeners) process.removeListener(event, listener);
+    };
+  },
+  onExit: (handler) => {
+    process.on("exit", handler);
+    return () => void process.removeListener("exit", handler);
   },
 };
 
