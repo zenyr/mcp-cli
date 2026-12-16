@@ -8,7 +8,8 @@ export default definePlugin({
   connection: () => ({
     type: "stdio",
     command: "uvx",
-    args: ["--from", "semble[mcp]==0.9.2", "semble"],
+    // Freezes transitive Python dependencies to the snapshot verified with this Semble version.
+    args: ["--exclude-newer", "2026-12-16", "--from", "semble[mcp]==0.9.2", "semble"],
   }),
   commands: {
     search: {

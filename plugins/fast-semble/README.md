@@ -9,8 +9,10 @@ detection. This plugin contains no Python worker or independent result cache.
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and make `uvx`
 available on the CLI or desktop app's PATH. The plugin runs
-`uvx --from 'semble[mcp]==0.9.2' semble`. Its version matches the checked-in tool
-snapshot. The first connection downloads the Python environment; the first
+`uvx --exclude-newer 2026-12-16 --from 'semble[mcp]==0.9.2' semble`. Its version
+matches the checked-in tool snapshot. `--exclude-newer` limits every transitive
+Python dependency to packages uploaded before that date, so a new upstream
+release cannot change a working install. The first connection downloads the Python environment; the first
 search also downloads the embedding model from Hugging Face. Subsequent runs
 reuse those downloads. No API key is required.
 
@@ -81,7 +83,8 @@ loading, filesystem checks, and daemon availability affect each invocation.
 
 ## Updating Semble
 
-Update the version in `src/index.ts`, regenerate with
+Update the version and the `--exclude-newer` date in `src/index.ts` and in this
+README, regenerate with
 `bun run generate fast-semble`, and verify search, related search, repeated
 calls, and file-change detection against that exact version. Do not edit
 `src/generated.ts` or `src/tools.json` manually.
