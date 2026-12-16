@@ -8,7 +8,7 @@ export default definePlugin({
   connection: () => ({
     type: "stdio",
     command: "uvx",
-    args: ["--from", "semble[mcp]==0.7.2", "semble"],
+    args: ["--from", "semble[mcp]==0.9.2", "semble"],
   }),
   commands: {
     search: {

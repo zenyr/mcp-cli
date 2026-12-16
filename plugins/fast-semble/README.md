@@ -9,7 +9,7 @@ detection. This plugin contains no Python worker or independent result cache.
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and make `uvx`
 available on the CLI or desktop app's PATH. The plugin runs
-`uvx --from 'semble[mcp]==0.7.2' semble`. Its version matches the checked-in tool
+`uvx --from 'semble[mcp]==0.9.2' semble`. Its version matches the checked-in tool
 snapshot. The first connection downloads the Python environment; the first
 search also downloads the embedding model from Hugging Face. Subsequent runs
 reuse those downloads. No API key is required.
