@@ -2,6 +2,13 @@ import { UsageError } from "@mcp-cli/core";
 
 const switches = new Set(["--json", "--help", "--help=full", "-h", "--allow-repeat"]);
 const sourceFlags = new Set(["--input", "--input-file"]);
+const aliases: Record<string, string> = { "-k": "--top-k" };
+
+const expandAlias = (token: string): string => {
+  const [flag = token, ...rest] = token.split("=");
+  const target = aliases[flag];
+  return target === undefined ? token : [target, ...rest].join("=");
+};
 
 export const normalizeArgv = (argv: string[]): string[] => {
   let start = 0;
@@ -19,8 +26,9 @@ export const normalizeArgv = (argv: string[]): string[] => {
   let source = false;
   let repository = false;
   for (let i = start + 1; i < argv.length; i++) {
-    const token = argv[i];
-    if (token === undefined) continue;
+    const raw = argv[i];
+    if (raw === undefined) continue;
+    const token = literal ? raw : expandAlias(raw);
     if (!literal && token === "--") {
       literal = true;
       continue;

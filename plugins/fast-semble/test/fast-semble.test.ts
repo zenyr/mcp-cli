@@ -118,4 +118,23 @@ test("normalization preserves discovery and workspace arguments", () => {
     "--repo=.",
   ]);
   expect(() => normalize?.(["search", "--top-k"])).toThrow(UsageError);
+  expect(() => normalize?.(["search", "-k"])).toThrow(UsageError);
+});
+
+test("-k is an alias for --top-k and stays literal after --", () => {
+  const normalize = plugin.extensions?.normalizeArgv;
+  expect(normalize?.(["search", "auth", "-k", "3"])).toEqual([
+    "search",
+    "--top-k",
+    "3",
+    "--query=auth",
+    "--repo=.",
+  ]);
+  expect(normalize?.(["search", "auth", "-k=2"])).toEqual([
+    "search",
+    "--top-k=2",
+    "--query=auth",
+    "--repo=.",
+  ]);
+  expect(normalize?.(["search", "--", "-k"])).toEqual(["search", "--query=-k", "--repo=."]);
 });

@@ -39,7 +39,7 @@ export default definePlugin({
   skill: `Use fast-semble search "behavior or symbol" /absolute/repo to locate relevant code.
 Use fast-semble find-related file_path line /absolute/repo with a search result.
 Omitting the repository searches the current directory; use --input with a repo array for multiple repositories.
-Use --top-k to limit results and --max-snippet-lines 0 for locations only.
+Use --top-k (or -k) to limit results and --max-snippet-lines 0 for locations only.
 Use --content docs, config, or all for non-code content.
 Default output contains ranked file:line-range locations and unchanged snippets; --json retains the full MCP envelope.
 Navigate to the returned paths and lines instead of repeating the same search.

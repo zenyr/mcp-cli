@@ -32,6 +32,7 @@ the desktop app, then register its `fast-semble` command in PATH. The upstream
 
 ```sh
 fast-semble search "authentication flow" /path/to/repo --top-k 3
+fast-semble search "authentication flow" . -k 3
 fast-semble search "deployment" . --content docs
 fast-semble search "parseConfig" --max-snippet-lines 0
 fast-semble find-related src/auth.ts 42 /path/to/repo
