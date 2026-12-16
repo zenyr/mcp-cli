@@ -111,6 +111,12 @@ Ownership, token, and socket files are removed only when the recorded PID is abs
 If the PID is alive, the socket responds, or ownership cannot be verified, recovery preserves the state and stops.
 A lock protects concurrent recovery and startup. Stale locks are not deleted automatically.
 
+The app appends JSON lines to `lifecycle.log` in its cache directory (`~/Library/Caches/app.mcp-cli.desktop` on macOS).
+It records `app-start`, `app-quit`, `app-update-stop`, `daemon-start`, uncaught errors, and `daemon-exit`.
+`daemon-exit` holds the daemon's exit status, terminating signal, and the last 4 KiB of its stderr.
+The app keeps only the newest 16 KiB of daemon stderr in memory.
+Compare this file with the daemon's own `lifecycle.log` to see which process stopped first.
+
 ## Building and verification
 
 ```sh

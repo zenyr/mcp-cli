@@ -8,6 +8,12 @@ import { prepareTrayIcons } from "./tray-icon";
 import { cliCommand } from "./command";
 import { awaitDaemonReady, runCliChild } from "../shared/cli-process";
 import { showManagementWindow, syncWindowPresence } from "./window-presence";
+import {
+  createLifecycleLog,
+  daemonExitFields,
+  describeEvent,
+  type LifecycleRecorder,
+} from "./lifecycle-log";
 
 const logins = createLoginController();
 const operations = createDrainController();
@@ -57,6 +63,7 @@ const checkDaemonStatus = async (app: DesktopApp) => {
   }
 };
 let starting = false;
+let record: LifecycleRecorder = async () => {};
 let locale: Locale = resolveLocale(navigator.language);
 let refreshTray = async () => {};
 export const api = {
@@ -89,13 +96,18 @@ export const api = {
           stdout: "pipe",
           stderr: "pipe",
         });
-        await awaitDaemonReady(child, 10_000, {
+        const { exited } = await awaitDaemonReady(child, 10_000, {
           timedOut: translate(locale, "대몬이 {seconds}초 안에 시작하지 않았습니다.", {
             seconds: 10,
           }),
           failed: translate(locale, "대몬을 시작하지 못했습니다."),
           invalid: translate(locale, "대몬 시작 응답을 확인하지 못했습니다."),
         });
+        void record("daemon-start", { daemonPid: child.pid });
+        void exited.then(
+          (exit) => record("daemon-exit", daemonExitFields(child.pid, exit)),
+          (error: unknown) => record("daemon-wait-failed", describeEvent(error)),
+        );
         await checkDaemonStatus(app);
       } finally {
         starting = false;
@@ -150,11 +162,16 @@ export const api = {
     }),
 };
 export const init = async (app: DesktopApp) => {
+  record = createLifecycleLog(app);
+  for (const kind of ["error", "unhandledrejection"])
+    globalThis.addEventListener?.(kind, (event) => void record(kind, describeEvent(event)));
+  await record("app-start", { parent: tjs.ppid });
   const storedLocale = await app.store.get("locale");
   if (typeof storedLocale === "string") locale = resolveLocale(storedLocale);
   const ready = await registerUpdateLifecycle(
     app,
     async () => {
+      await record("app-update-stop");
       await operations.drain(() => logins.cancel());
       const state = await runCli(app, ["daemon", "status", "--json"]).catch(() => null);
       if (state !== null) await runCli(app, ["daemon", "stop", "--json"]);
@@ -202,5 +219,5 @@ export const init = async (app: DesktopApp) => {
 };
 export const onTray = (id: string, app: DesktopApp) => {
   if (id === "show") showManagementWindow(app);
-  if (id === "quit") app.quit();
+  if (id === "quit") void record("app-quit", { reason: "tray" }).then(() => app.quit());
 };

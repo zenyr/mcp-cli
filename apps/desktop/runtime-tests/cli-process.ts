@@ -1,5 +1,11 @@
 import type { CliExit } from "../shared/cli-exit";
-import { awaitDaemonReady, runCliChild, type CliChild } from "../shared/cli-process";
+import {
+  awaitDaemonReady,
+  runCliChild,
+  tailStream,
+  type CliChild,
+  type DaemonChild,
+} from "../shared/cli-process";
 import { equal, type RuntimeCase } from "./contract";
 
 const output = (chunks: string[], close: boolean) =>
@@ -26,6 +32,14 @@ const fakeChild = (
     },
   };
 };
+
+const daemonChild = (
+  chunks: string[],
+  options: { close: boolean; exit: Promise<CliExit>; stderr?: string[] },
+): DaemonChild & { signals: string[] } => ({
+  ...fakeChild(chunks, options),
+  stderr: output(options.stderr ?? [], true),
+});
 
 const failure = (task: Promise<unknown>) =>
   task.then(
@@ -67,7 +81,7 @@ export const cliProcessCases: RuntimeCase[] = [
   {
     name: "Daemon start deadline stops once ready is validated",
     run: async () => {
-      const child = fakeChild(['{"event":"ready","pid":1}\n'], {
+      const child = daemonChild(['{"event":"ready","pid":1}\n'], {
         close: false,
         exit: new Promise<never>(() => {}),
       });
@@ -80,11 +94,45 @@ export const cliProcessCases: RuntimeCase[] = [
   {
     name: "Daemon start rejects an unexpected first event",
     run: async () => {
-      const child = fakeChild(['{"event":"other"}\n'], {
+      const child = daemonChild(['{"event":"other"}\n'], {
         close: false,
         exit: new Promise<never>(() => {}),
       });
       equal(await failure(awaitDaemonReady(child, 10_000, messages)), "Error: invalid");
+    },
+  },
+  {
+    name: "Daemon exit reports its status with the stderr tail after ready",
+    run: async () => {
+      const child = daemonChild(['{"event":"ready","pid":1}\n'], {
+        close: false,
+        exit: Promise.resolve({ exit_status: 0, term_signal: "SIGKILL" }),
+        stderr: ["first\n", "last\n"],
+      });
+      const { exited } = await awaitDaemonReady(child, 10_000, messages);
+      equal(await exited, {
+        status: { exit_status: 0, term_signal: "SIGKILL" },
+        stderr: "first\nlast\n",
+      });
+    },
+  },
+  {
+    name: "Daemon start failure reports stderr from the bounded tail",
+    run: async () => {
+      const child = daemonChild([], {
+        close: true,
+        exit: Promise.resolve({ exit_status: 1, term_signal: null }),
+        stderr: ["boom\n"],
+      });
+      equal(await failure(awaitDaemonReady(child, 10_000, messages)), "Error: boom");
+    },
+  },
+  {
+    name: "The stderr tail keeps only the newest bytes",
+    run: async () => {
+      const tail = tailStream(output(["abcdef", "ghij"], true), 4);
+      await tail.done;
+      equal(tail.text(), "ghij");
     },
   },
 ];

@@ -82,20 +82,45 @@ export const runCliChild = async (
   }
 };
 
+export type DaemonChild = Omit<CliChild, "stderr"> & {
+  stderr: ReadableStream<Uint8Array> | null;
+};
+export type DaemonExit = { status: CliExit; stderr: string };
+
+const stderrTailBytes = 16 * 1024;
+
+// Keeps only the newest stderr text so a long-running daemon cannot grow app memory.
+export const tailStream = (stream: ReadableStream<Uint8Array> | null, limit = stderrTailBytes) => {
+  let text = "";
+  const decoder = new TextDecoder();
+  const done = (async () => {
+    const reader = stream?.getReader();
+    while (reader) {
+      const chunk = await reader.read().catch(() => undefined);
+      if (!chunk || chunk.done) return;
+      text = (text + decoder.decode(chunk.value, { stream: true })).slice(-limit);
+    }
+  })();
+  return { text: () => text, done };
+};
+
 export const awaitDaemonReady = async (
-  child: CliChild,
+  child: DaemonChild,
   timeout: number,
   messages: { timedOut: string; failed: string; invalid: string },
-) => {
-  const errors = child.stderr?.text();
+): Promise<{ exited: Promise<DaemonExit> }> => {
+  const errors = tailStream(child.stderr);
+  const exited = child.wait().then(async (status) => {
+    await errors.done;
+    return { status, stderr: errors.text() };
+  });
   const reader = child.stdout?.getReader();
   const deadline = startDeadline(child, timeout);
   try {
     const chunk = await reader?.read();
     if (!chunk || chunk.done) {
-      await child.wait();
-      const stderr = await errors;
-      throw new Error(deadline.expired() ? messages.timedOut : stderr?.trim() || messages.failed);
+      const { stderr } = await exited;
+      throw new Error(deadline.expired() ? messages.timedOut : stderr.trim() || messages.failed);
     }
     const value: unknown = JSON.parse(new TextDecoder().decode(chunk.value));
     if (
@@ -109,4 +134,5 @@ export const awaitDaemonReady = async (
     deadline.clear();
   }
   await reader?.cancel();
+  return { exited };
 };
