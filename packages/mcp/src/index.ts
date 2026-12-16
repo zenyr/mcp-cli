@@ -8,6 +8,7 @@ import type { CatalogSession, Connection, ResourceContent, ToolSession } from "@
 import { decodeManifest } from "@mcp-cli/core";
 import { authorizedFetch } from "./authorize";
 import { authFailure } from "./oauth";
+import { stdioGroupTransport } from "./stdio-group";
 
 export { login, type LoginOptions, type LoginUi } from "./login";
 export { LoginError, startLoopback } from "./loopback";
@@ -129,18 +130,18 @@ const catalog = (client: Client, timeout: number, callTimeout: number): CatalogS
 };
 
 const openTransport = (config: Connection) => {
-  if (config.type === "stdio")
+  if (config.type === "stdio") {
+    // Both transports add HOME, LOGNAME, PATH, SHELL, TERM and USER beneath this env, even for isolated plugins.
+    const params = { command: config.command, args: config.args, cwd: config.cwd, env: config.env };
     return {
-      transport: new StdioClientTransport({
-        command: config.command,
-        args: config.args,
-        cwd: config.cwd,
-        // The SDK always adds HOME, LOGNAME, PATH, SHELL, TERM and USER beneath this env, even for isolated plugins.
-        env: config.env,
-        stderr: "inherit",
-      }),
+      // Windows has no process groups to isolate, so it keeps the SDK transport.
+      transport:
+        process.platform === "win32"
+          ? new StdioClientTransport({ ...params, stderr: "inherit" })
+          : stdioGroupTransport(params),
       terminate: undefined,
     };
+  }
   const transport = new StreamableHTTPClientTransport(new URL(config.url), {
     requestInit: { headers: config.headers },
     ...(config.authorize && { fetch: authorizedFetch(config.authorize) }),

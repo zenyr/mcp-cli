@@ -85,6 +85,22 @@ test("close stops the stdio server process", () =>
     expect(await waitForExit(pid)).toBe(true);
   }));
 
+test.skipIf(process.platform === "win32")(
+  "killing the stdio server's process group spares the host",
+  () =>
+    withTempDir(async (directory) => {
+      const pidFile = join(directory, "pid");
+      const session = await connect(stdio("tools", pidFile));
+      try {
+        const pid = Number(await readFile(pidFile, "utf8"));
+        process.kill(-pid, "SIGKILL");
+        expect(await waitForExit(pid)).toBe(true);
+      } finally {
+        await session.close();
+      }
+    }),
+);
+
 test(
   "connection timeout closes a silent stdio process",
   () =>
