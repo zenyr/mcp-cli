@@ -69,6 +69,8 @@ export type ToolSession = import("./session").CatalogSession & {
   listTools(): Promise<ToolDefinition[]>;
   callTool: ToolCaller;
   close(): Promise<void>;
+  /** Settles once the connection has ended, including when the server exits on its own. */
+  closed?: Promise<void>;
 };
 /** `refresh` is true once after the server rejects a request with 401. */
 export type AuthorizeRequest = { refresh: boolean };

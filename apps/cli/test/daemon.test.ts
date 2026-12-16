@@ -65,6 +65,22 @@ test("pool shares concurrent opens, isolates keys, and expires idle sessions", a
   expect(pool.status()).toEqual([]);
 });
 
+test("a server that exits on its own is replaced on the next call", async () => {
+  const pool = createPool();
+  const exited = deferred();
+  let opens = 0;
+  const open = async () => {
+    opens += 1;
+    return { ...session(async () => {}), closed: opens === 1 ? exited.promise : undefined };
+  };
+  await pool.use("a", "demo", open, async () => 1);
+  exited.finish();
+  await Bun.sleep(0);
+  expect(await pool.use("a", "demo", open, async () => 2)).toBe(2);
+  expect(opens).toBe(2);
+  await pool.reset(true);
+});
+
 test("CLI leases keep connections alive until release", async () => {
   const closed = deferred();
   const pool = createPool(1);

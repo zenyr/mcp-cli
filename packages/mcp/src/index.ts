@@ -181,6 +181,9 @@ const connectMcp = async (
     await transport.close().catch(() => undefined);
     throw authFailure(error) ?? error;
   }
+  const closed = new Promise<void>((resolve) => {
+    client.onclose = resolve;
+  });
   // A no-op progress handler makes the SDK send a progress token so progress can reset the timeout.
   const callOptions = {
     timeout: callTimeout,
@@ -225,6 +228,7 @@ const connectMcp = async (
       if (terminate) await bounded(terminate(), terminateTimeout);
       await client.close();
     },
+    closed,
   };
 };
 

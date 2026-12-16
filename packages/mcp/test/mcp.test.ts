@@ -95,6 +95,7 @@ test.skipIf(process.platform === "win32")(
         const pid = Number(await readFile(pidFile, "utf8"));
         process.kill(-pid, "SIGKILL");
         expect(await waitForExit(pid)).toBe(true);
+        await session.closed;
       } finally {
         await session.close();
       }

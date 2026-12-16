@@ -98,6 +98,11 @@ export const createPool = (idleMs = 60_000, limit = 32) => {
         lastUsed: Date.now(),
       };
       entries.set(key, entry);
+      const opened = entry;
+      // A server that exited leaves the pool now, so the next call starts a fresh one instead of failing.
+      void opened.session
+        .then((session) => session.closed?.then(() => retire(key, opened)))
+        .catch(() => undefined);
     }
     const current = entry;
     clearTimeout(current.timer);
