@@ -3,6 +3,7 @@ export type { Workspace, WorkspaceRegistry, WorkspaceAction } from "./workspaces
 import { errorBrand, hasErrorBrand } from "./error-brand";
 
 const usageBrand = errorBrand("UsageError");
+const unknownToolBrand = errorBrand("UnknownToolError");
 const repeatedBrand = errorBrand("RepeatedCallError");
 const notGeneratedBrand = errorBrand("NotGeneratedError");
 const callNotStartedBrand = errorBrand("CallNotStartedError");
@@ -210,6 +211,12 @@ export class UsageError extends Error {
   override name = "UsageError";
   readonly [usageBrand] = true;
   static [Symbol.hasInstance] = (value: unknown): boolean => hasErrorBrand(value, usageBrand);
+}
+/** The service's current catalog lacks the called tool. */
+export class UnknownToolError extends UsageError {
+  readonly [unknownToolBrand] = true;
+  static override [Symbol.hasInstance] = (value: unknown): boolean =>
+    hasErrorBrand(value, unknownToolBrand);
 }
 /** Generated code for a service is missing or outdated; the CLI exits with status 1. */
 export class NotGeneratedError extends Error {

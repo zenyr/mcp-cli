@@ -21,6 +21,8 @@ export type ExtensionCommand = {
   kind: "alias" | "workflow";
   tool?: string;
   summary: string;
+  /** Runs and prints its own help, but stays out of command listings. */
+  hidden?: boolean;
   details?: string;
   examples?: string[];
   rules?: string[];

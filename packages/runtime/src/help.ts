@@ -21,13 +21,13 @@ import { typeLabel } from "./schema";
 import { findExtension } from "./extensions";
 import { compactDescription } from "./descriptions";
 
-export const displayCommands = (manifest: Manifest): CommandSpec[] => [
+const listCommands = (manifest: Manifest, includeHidden: boolean): CommandSpec[] => [
   ...manifest.commands,
-  ...(manifest.extensions ?? []).map((command) => ({
-    ...command,
-    name: command.tool ?? command.path.join(" "),
-  })),
+  ...(manifest.extensions ?? [])
+    .filter((command) => includeHidden || !command.hidden)
+    .map((command) => ({ ...command, name: command.tool ?? command.path.join(" ") })),
 ];
+export const displayCommands = (manifest: Manifest): CommandSpec[] => listCommands(manifest, false);
 
 const reservedUsage = (service: string): Map<string | undefined, string> =>
   new Map([
@@ -65,7 +65,7 @@ export const within = (command: CommandSpec, path: string[]): boolean =>
   path.every((part, index) => command.path[index] === part);
 export const childSummary = (manifest: Manifest, path: string[]): string => {
   const key = path.join(" ");
-  const command = displayCommands(manifest).find((command) => command.path.join(" ") === key);
+  const command = listCommands(manifest, true).find((command) => command.path.join(" ") === key);
   if (command) return compactDescription(command.summary ?? command.name);
   const count = displayCommands(manifest).filter((command) => within(command, path)).length;
   return compactDescription(manifest.groups[key] ?? `${count} command${count === 1 ? "" : "s"}`);
@@ -121,7 +121,12 @@ export const help = (
     ]);
     return [text, "", "Tools:", ...table(tools)].join("\n");
   }
-  const scoped = displayCommands(manifest).filter((command) => within(command, path));
+  const visible = displayCommands(manifest).filter((command) => within(command, path));
+  // A fully hidden group still lists its commands when named explicitly.
+  const scoped =
+    visible.length || !path.length
+      ? visible
+      : listCommands(manifest, true).filter((command) => within(command, path));
   if (path.length && !command && !scoped.length && !RESERVED_COMMANDS.includes(path.join(" "))) {
     throw new UsageError(`Unknown command: ${path.join(" ")}`);
   }

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   RepeatedCallError,
   CallNotStartedError,
-  UsageError,
+  UnknownToolError,
   isRecord,
   type Manifest,
   type ServicePlugin,
@@ -41,7 +41,7 @@ export const createExecutor = (
   ): Promise<ToolResult> => {
     const prepare = async () => {
       const command = manifest.commands.find((item) => item.name === name);
-      if (!command) throw new UsageError(`Unknown tool: ${name}`);
+      if (!command) throw new UnknownToolError(`Unknown tool: ${name}`);
       const files = await readLocalFiles(command, input, dependencies.io.readBytes);
       validateUserInput(files.size ? preUploadSchema(command) : command.inputSchema, input);
       await plugin.beforeCall?.(command, input);

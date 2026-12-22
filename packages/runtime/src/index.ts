@@ -147,7 +147,9 @@ const runStaticService = async (
       summary: compactDescription(command.summary ?? command.name),
     }));
     const extensions = (manifest.extensions ?? [])
-      .filter((command) => path.slice(1).every((part, i) => command.path[i] === part))
+      .filter(
+        (command) => !command.hidden && path.slice(1).every((part, i) => command.path[i] === part),
+      )
       .map(({ path, summary, kind, tool }) => ({
         path,
         summary: compactDescription(summary),
