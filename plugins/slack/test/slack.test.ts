@@ -21,7 +21,7 @@ test("Slack sends SLACK_MCP_TOKEN as a bearer API key", async () => {
   });
 });
 
-test("a token with read scopes only still resolves and keeps routed commands for --web", () => {
+test("a token with read scopes only still resolves and keeps routed commands for the Web API", () => {
   const tool = (name: string) => ({ name, inputSchema: { type: "object" } });
   const manifest = applyCustomizations(slack, {
     version: 2,

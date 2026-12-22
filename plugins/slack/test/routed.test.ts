@@ -107,16 +107,16 @@ const cases: Array<[string, string[], string, Record<string, unknown>, string, o
 for (const [path, args, tool, input, method, request] of cases)
   test(`${path} serves both backends with one result shape`, async () => {
     const words = path.split(" ");
-    const byDefault = await run([...words, ...args]);
-    expect(byDefault.calls).toEqual([{ name: tool, input }]);
-    expect((await run([...words, "--mcp", ...args])).calls).toEqual(byDefault.calls);
-    const viaWeb = await run([...words, "--web", ...args]);
+    const viaMcp = await run([...words, "--mcp", ...args]);
+    expect(viaMcp.calls).toEqual([{ name: tool, input }]);
+    const viaWeb = await run([...words, ...args]);
+    expect((await run([...words, "--web", ...args])).calls).toEqual(viaWeb.calls);
     expect(viaWeb.calls).toHaveLength(1);
     expect(viaWeb.calls[0]).toMatchObject({ name: method, input: request });
-    expect(byDefault.data).toMatchObject({ ok: true, via: "mcp", channel: C });
+    expect(viaMcp.data).toMatchObject({ ok: true, via: "mcp", channel: C });
     expect(viaWeb.data).toMatchObject({ ok: true, via: "web", channel: C });
-    expect(byDefault.data).not.toHaveProperty("normalized");
-    for (const [key, value] of Object.entries(byDefault.data)) {
+    expect(viaMcp.data).not.toHaveProperty("normalized");
+    for (const [key, value] of Object.entries(viaMcp.data)) {
       if (key === "via") continue;
       if (key === "items")
         expect(viaWeb.data.items).toMatchObject([{ ts: TS, user: U, text: "hi" }]);
@@ -131,10 +131,10 @@ test("a message URL targets the same message on both backends", async () => {
     ["message send --message hi", "slack_send_message", "thread_ts", "1600000000.000001"],
   ] as const) {
     const args = [...path.split(" "), "--channel-id", reply];
-    expect((await run(args)).calls).toMatchObject([
+    expect((await run([...args, "--mcp"])).calls).toMatchObject([
       { name: tool, input: { channel_id: C, [key]: value } },
     ]);
-    const { input } = (await run([...args, "--web"])).calls[0] ?? { input: {} };
+    const { input } = (await run(args)).calls[0] ?? { input: {} };
     expect(Object.values(input)).toContain(value);
   }
 });
@@ -143,13 +143,13 @@ test("invalid route and option combinations stop before any call", async () => {
   const send = ["message", "send", "--channel-id", C];
   for (const [args, reason] of [
     [[...send, "--message", "hi", "--mcp", "--web"], "only one of --mcp and --web"],
-    [[...send, "--message", "hi", "--dry-run"], "--dry-run requires --web"],
-    [[...send, "--blocks", "[]"], "--blocks requires --web"],
-    [[...send, "--message", "hi", "--web", "--draft-id", "D1"], "--draft-id works with --mcp only"],
+    [[...send, "--message", "hi", "--mcp", "--dry-run"], "--dry-run works with --web only"],
+    [[...send, "--mcp", "--blocks", "[]"], "--blocks works with --web only"],
+    [[...send, "--message", "hi", "--draft-id", "D1"], "--draft-id requires --mcp"],
     [send, "Missing argument: --message"],
-    [[...send, "--web"], "Missing argument: --message"],
+    [[...send, "--mcp"], "Missing argument: --message"],
     [["thread", "read", "--channel-id", C], "Missing argument: --message-ts"],
-    [["channel", "read", "--channel-id", U, "--web"], "does not accept a user ID"],
+    [["channel", "read", "--channel-id", U], "does not accept a user ID"],
     [
       ["reaction", "list", "--channel-id", url, "--message-ts", TS],
       "conflicts with the message URL",
@@ -164,11 +164,11 @@ test("invalid route and option combinations stop before any call", async () => {
   }
 });
 
-test("--web resolves channel names and accepts a payload without other fields", async () => {
-  const named = await run(["channel", "read", "--web", "--channel-id", "#general"]);
+test("the default route resolves channel names and accepts a payload without other fields", async () => {
+  const named = await run(["channel", "read", "--channel-id", "#general"]);
   expect(named.data.channel).toBe(C);
   const payload = JSON.stringify({ channel: C, text: "hi" });
-  const dry = await run(["message", "send", "--web", "--payload", payload, "--dry-run"]);
+  const dry = await run(["message", "send", "--payload", payload, "--dry-run"]);
   expect(dry.calls).toHaveLength(0);
   expect(dry.data).toMatchObject({
     dry_run: true,
@@ -177,10 +177,10 @@ test("--web resolves channel names and accepts a payload without other fields", 
   });
 });
 
-test("a missing MCP tool points to --web, which still works", async () => {
+test("a missing MCP tool points to the default route, which still works", async () => {
   const args = ["channel", "read", "--channel-id", C];
-  await expect(run(args, [])).rejects.toThrow("or use --web");
-  expect((await run([...args, "--web"], [])).code).toBe(0);
+  await expect(run([...args, "--mcp"], [])).rejects.toThrow("or omit --mcp");
+  expect((await run(args, [])).code).toBe(0);
 });
 
 test("the post policy covers MCP sends, schedules and direct tool calls", async () => {
@@ -188,12 +188,12 @@ test("the post policy covers MCP sends, schedules and direct tool calls", async 
   const message = ["--message", "hi"];
   for (const args of [
     ["message", "send", "--channel-id", C, ...message],
-    ["message", "send", "--web", "--channel-id", C, ...message],
+    ["message", "send", "--mcp", "--channel-id", C, ...message],
     ["message", "schedule", "--channel-id", C, ...message, "--post-at", "1900000000"],
     ["call", "slack_send_message", "--channel-id", C, ...message],
   ])
     await expect(run(args)).rejects.toThrow("blocked by the Slack post policy");
-  const direct = ["message", "send", "--channel-id", U, ...message];
+  const direct = ["message", "send", "--mcp", "--channel-id", U, ...message];
   expect((await run(direct)).calls).toHaveLength(1);
   process.env.SLACK_MCP_POST_CHANNEL_DENYLIST = `${C},${D}`;
   await expect(run(direct)).rejects.toThrow("use its channel ID");

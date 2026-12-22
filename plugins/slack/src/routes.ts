@@ -59,7 +59,7 @@ export const routes = {
     fields: { channel_id: channel, ...history },
     examples: [
       "slack channel read --channel-id C0123456789 --limit 20",
-      "slack channel read --web --channel-id C0123456789 --limit 20",
+      "slack channel read --mcp --channel-id C0123456789 --limit 20",
     ],
   },
   "thread read": {
@@ -103,7 +103,7 @@ export const routes = {
     examples: [
       'slack message send --channel-id C0123456789 --message "Deploy finished"',
       'slack message send --channel-id C0123456789 --thread-ts 1234567890.123456 --message "Done"',
-      "slack message send --web --payload @request.json --dry-run",
+      "slack message send --payload @request.json --dry-run",
     ],
   },
   "reaction add": {
@@ -147,8 +147,8 @@ export const routedSchema = (path: RoutedPath): JsonSchema => ({
   type: "object",
   additionalProperties: false,
   properties: {
-    mcp: { type: "boolean", description: "Use the Slack MCP server (default)" },
-    web: { type: "boolean", description: "Use the Slack Web API" },
+    web: { type: "boolean", description: "Use the Slack Web API (default)" },
+    mcp: { type: "boolean", description: "Use the Slack MCP server" },
     ...Object.fromEntries(
       Object.entries(routeSpec(path).fields).map(([key, { type, description, route }]) => [
         key,

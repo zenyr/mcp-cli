@@ -54,9 +54,9 @@ export const quickstart: QuickstartEntry[] = [
 export const skill = [
   "Discover: slack --help -> <noun> --help -> <noun> <verb> --help.",
   "Before unfamiliar ops: --help=full (server instructions/nested schemas); methods [group]: concise tool mappings.",
-  "channel read, thread read, message send, reaction add/list: --mcp (default) or --web picks the backend; no fallback between them.",
+  "channel read, thread read, message send, reaction add/list: --web (default) or --mcp picks the backend; no fallback between them.",
   "Other commands have one backend. With --json, both backends share structuredContent fields.",
-  "Block Kit, --payload, --dry-run: message send --web. --message is standard Markdown with --mcp, Slack mrkdwn with --web.",
+  "--message is Slack mrkdwn by default, standard Markdown with --mcp. Block Kit, --payload, --dry-run: not with --mcp.",
   "Default: user token (xoxp); --xoxb: bot token.",
   "Store keys once: mcp-cli login slack [--xoxb]; overrides: SLACK_MCP_TOKEN/SLACK_MCP_BOT_TOKEN.",
   "",

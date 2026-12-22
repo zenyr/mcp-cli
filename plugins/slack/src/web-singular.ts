@@ -3,11 +3,11 @@ import { specs, type WebSpec } from "./web-specs";
 
 /** Plural paths whose singular form also has an MCP route, so another module defines it. */
 const routed: Record<string, string> = {
-  "messages history": "channel read --web",
-  "messages replies": "thread read --web",
-  "messages post": "message send --web",
-  "reactions add": "reaction add --web",
-  "reactions list": "reaction list --web",
+  "messages history": "channel read",
+  "messages replies": "thread read",
+  "messages post": "message send",
+  "reactions add": "reaction add",
+  "reactions list": "reaction list",
 };
 const nouns: Record<string, string> = {
   channels: "channel",

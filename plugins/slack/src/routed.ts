@@ -17,14 +17,14 @@ const selectRoute = (path: RoutedPath, input: Input): { route: Route; fields: In
   const { mcp, web, ...fields } = input;
   if (mcp === true && web === true) throw new UsageError("Use only one of --mcp and --web");
   if (mcp === false && web === false) throw new UsageError("Select --mcp or --web");
-  const route: Route = web === true || mcp === false ? "web" : "mcp";
+  const route: Route = mcp === true || web === false ? "mcp" : "web";
   for (const key of Object.keys(fields)) {
     const owner = routeSpec(path).fields[key]?.route;
     if (owner && owner !== route)
       throw new UsageError(
         owner === "web"
-          ? `${flag(key)} requires --web`
-          : `${flag(key)} works with --mcp only; remove it or --web`,
+          ? `${flag(key)} works with --web only; remove it or --mcp`
+          : `${flag(key)} requires --mcp`,
       );
   }
   return { route, fields };
@@ -65,7 +65,7 @@ const runMcp = async (
   } catch (error) {
     if (error instanceof CallNotStartedError && error.cause instanceof UnknownToolError)
       throw new UsageError(
-        `The Slack MCP catalog has no ${routeSpec(path).tool}; add its token scope and run mcp-cli generate slack, or use --web`,
+        `The Slack MCP catalog has no ${routeSpec(path).tool}; add its token scope and run mcp-cli generate slack, or omit --mcp`,
         { cause: error },
       );
     throw error;
@@ -79,7 +79,9 @@ const runWeb = async (
 ): Promise<ToolResult> => {
   const id = text(input, "channel_id");
   if (/^[UW][A-Z0-9]{8,}$/.test(id))
-    throw new UsageError("--web does not accept a user ID; use --mcp or the DM channel ID (D...)");
+    throw new UsageError(
+      "The Web API route does not accept a user ID; add --mcp or use the DM channel ID (D...)",
+    );
   const { fields, web } = routeSpec(path);
   const request: Input = Object.fromEntries(
     Object.entries(input).map(([key, value]) => [
@@ -104,10 +106,10 @@ const command = (path: RoutedPath): ExtensionCommand => {
     kind: "workflow",
     summary,
     details: [
-      `--mcp (default): ${tool}. --web: ${method}. A failed call never switches to the other.`,
+      `--web (default): ${method}. --mcp: ${tool}. A failed call never switches to the other.`,
       "With --json, structuredContent has the same fields for both.",
       path === "message send" &&
-        "--message is standard Markdown with --mcp and Slack mrkdwn with --web.",
+        "--message is Slack mrkdwn with --web and standard Markdown with --mcp.",
     ]
       .filter(Boolean)
       .join("\n"),

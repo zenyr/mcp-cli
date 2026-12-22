@@ -2,31 +2,31 @@
 
 Use the official Slack MCP and Slack Web API from one CLI.
 Commands use singular nouns: `channel`, `thread`, `message`, `reaction`, `file`.
-Commands that both backends serve accept `--mcp` (default) or `--web`.
+Commands that both backends serve accept `--web` (default) or `--mcp`.
 The remaining commands have one route and need no flag.
 Web API and MCP routes do not fall back to each other on failure.
 
 ## Choosing a route
 
-| Command       | `--mcp` (default)   | `--web`               |
-| ------------- | ------------------- | --------------------- |
-| channel read  | slack_read_channel  | conversations.history |
-| thread read   | slack_read_thread   | conversations.replies |
-| message send  | slack_send_message  | chat.postMessage      |
-| reaction add  | slack_add_reaction  | reactions.add         |
-| reaction list | slack_get_reactions | reactions.get         |
+| Command       | `--web` (default)     | `--mcp`             |
+| ------------- | --------------------- | ------------------- |
+| channel read  | conversations.history | slack_read_channel  |
+| thread read   | conversations.replies | slack_read_thread   |
+| message send  | chat.postMessage      | slack_send_message  |
+| reaction add  | reactions.add         | slack_add_reaction  |
+| reaction list | reactions.get         | slack_get_reactions |
 
 ```sh
-slack message send --channel-id C0123456789 --message '**Done**'
-slack message send --channel-id C0123456789 --message '*Done*' --web
-slack channel read --input '{"channel_id":"C0123456789","web":true}'
+slack message send --channel-id C0123456789 --message '*Done*'
+slack message send --channel-id C0123456789 --message '**Done**' --mcp
+slack channel read --input '{"channel_id":"C0123456789","mcp":true}'
 ```
 
 - Both routes share `--channel-id`, `--message-ts`, `--thread-ts`, `--message`, and `--emoji`.
-- `--message` is standard Markdown with `--mcp` and Slack mrkdwn with `--web`.
+- `--message` is Slack mrkdwn with `--web` and standard Markdown with `--mcp`.
 - An option that the selected route does not support produces a usage error.
-  For example, `--blocks` requires `--web`, and `--draft-id` requires `--mcp`.
-- Flags cannot be mixed with `--input`; set `"web": true` inside the JSON object.
+  For example, `--blocks` does not work with `--mcp`, and `--draft-id` requires `--mcp`.
+- Flags cannot be mixed with `--input`; set `"mcp": true` inside the JSON object.
 - A message URL works as `--channel-id` on both routes and supplies the message timestamp.
 - A user ID as `--channel-id` targets that DM with `--mcp` only.
 
@@ -115,22 +115,22 @@ Each command supports `--help` and `--json`.
 | users status clear      | users.profile.set                                              | Implemented/passed   | Requires a user token                          |
 | message search          | search.messages                                                | Implemented/passed   | User token and page-number pagination          |
 | message fetch           | conversations.history or conversations.replies                 | Implemented/passed   | Returns only an exact ts match                 |
-| channel read --web      | conversations.history                                          | Implemented/passed   | Preserves cursors and ranges                   |
+| channel read            | conversations.history                                          | Implemented/passed   | Preserves cursors and ranges                   |
 | message context         | conversations.history or conversations.replies                 | Implemented/passed   | 10,000-item cap; reports missing ranges        |
-| message send --web      | chat.postMessage                                               | Implemented/passed   | Posting policies apply                         |
+| message send            | chat.postMessage                                               | Implemented/passed   | Posting policies apply                         |
 | message post-ephemeral  | chat.postEphemeral                                             | Implemented/passed   | Same payload/blocks/dry-run options as send    |
 | message delete          | chat.delete                                                    | Implemented/passed   | No automatic retries                           |
 | message update          | chat.update                                                    | Implemented/passed   | Distinguishes omitted and empty values         |
 | message reply           | chat.postMessage                                               | Implemented/passed   | Posting policies apply                         |
-| thread read --web       | conversations.replies                                          | Implemented/passed   | Preserves cursors and ranges                   |
+| thread read             | conversations.replies                                          | Implemented/passed   | Preserves cursors and ranges                   |
 | message unreads         | users.conversations, conversations.info, conversations.history | Implemented/passed   | No mute filter; see below                      |
 | message mark            | conversations.mark                                             | Implemented/passed   | Requires a user token                          |
 | message pin             | pins.add                                                       | Implemented/passed   | No automatic retries                           |
 | message unpin           | pins.remove                                                    | Implemented/passed   | No automatic retries                           |
 | message pins            | pins.list                                                      | Implemented/passed   | No server cursor; local limit                  |
-| reaction add --web      | reactions.add                                                  | Implemented/passed   | Removes surrounding emoji colons               |
+| reaction add            | reactions.add                                                  | Implemented/passed   | Removes surrounding emoji colons               |
 | reaction remove         | reactions.remove                                               | Implemented/passed   | Removes surrounding emoji colons               |
-| reaction list --web     | reactions.get                                                  | Implemented/passed   | Supports message URLs                          |
+| reaction list           | reactions.get                                                  | Implemented/passed   | Supports message URLs                          |
 | attachment get          | files.info, authenticated HTTPS download                       | Implemented/passed   | Disabled by default; 5 MiB maximum             |
 | usergroups list         | usergroups.list                                                | Implemented/passed   | No server cursor; local limit                  |
 | usergroups get          | usergroups.list, usergroups.users.list                         | Implemented/passed   | ID or handle                                   |
@@ -169,7 +169,7 @@ It prints a tool-result envelope, not the raw Slack response:
 slack channel list --type private --query release --query-targets name,topic --sort popularity --limit 200
 slack channel search release --limit 1000
 slack users get U0123456789 U9876543210
-slack channel read --web --channel-id C0123456789 --limit 50 --cursor '<cursor>'
+slack channel read --channel-id C0123456789 --limit 50 --cursor '<cursor>'
 slack message search deploy --after 1w --timezone Asia/Seoul --page 2
 slack users status set :house: 'Working from home' --expiration today --timezone Asia/Seoul
 ```
@@ -196,14 +196,14 @@ slack users status set :house: 'Working from home' --expiration today --timezone
 ## Reviewing and sending messages
 
 ```sh
-slack message send --web --channel-id C0123456789 --message '**Deployment complete**' --blocks --dry-run --payload-out request.json
-slack message send --web --payload @request.json
+slack message send --channel-id C0123456789 --message '**Deployment complete**' --blocks --dry-run --payload-out request.json
+slack message send --payload @request.json
 slack message update 'https://workspace.slack.com/archives/C0123456789/p1700000000123456' 'Updated content'
 slack message reply 'https://workspace.slack.com/archives/C0123456789/p1700000000123456' 'Confirmed'
 slack message post-ephemeral --dry-run --payload '{"channel":"C0123456789","user":"U0123456789","blocks":[...]}'
 ```
 
-- `message send --web`, `reply`, `update`, and `post-ephemeral` share `--payload`, `--blocks`, `--attachments`, `--dry-run`, and `--payload-out`.
+- `message send`, `reply`, `update`, and `post-ephemeral` share `--payload`, `--blocks`, `--attachments`, `--dry-run`, and `--payload-out`.
 - Payload fields keep the Slack method's own names (`channel`, `ts`, `text`): `chat.postMessage`, `chat.update`, or `chat.postEphemeral`.
 - `post-ephemeral` requires `user`. Its output adds `ephemeral: true` and `persistent_message: false`.
 - `--input` accepts `blocks` and `attachments` as JSON arrays and `payload` as a JSON object.
@@ -221,7 +221,7 @@ slack message post-ephemeral --dry-run --payload '{"channel":"C0123456789","user
 - Blocks that cannot produce fallback text require explicit text.
 - `--dry-run` performs no writes. Resolving channel names may require read requests.
 - `--payload-out` creates new files only. It never overwrites files.
-- Reuse saved payload files with `message send --web --payload @file` or `message update --payload @file`.
+- Reuse saved payload files with `message send --payload @file` or `message update --payload @file`.
 - Updates preserve omitted fields. Empty strings and arrays clear existing content.
 - Timestamps remain strings. URL parsing distinguishes a thread's parent from the target message.
 - `SLACK_MCP_POST_CHANNEL_ALLOWLIST` and `SLACK_MCP_POST_CHANNEL_DENYLIST` accept comma-separated channel IDs.
