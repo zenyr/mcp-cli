@@ -182,6 +182,12 @@ export const postPolicy = (
   const denied = parse("SLACK_MCP_POST_CHANNEL_DENYLIST");
   if ((allowed && !allowed.includes(id)) || denied?.includes(id))
     throw new UsageError("Channel is blocked by the Slack post policy");
+  if (!denied || /^[CGD][A-Z0-9]{8,}$/.test(id)) return;
+  // A user ID hides its DM channel, so only a denylist without DM entries can clear it.
+  if (!/^[UW][A-Z0-9]{8,}$/.test(id) || denied.some((item) => item.startsWith("D")))
+    throw new UsageError(
+      "The Slack post policy cannot check this target; use its channel ID (D... for a DM)",
+    );
 };
 
 export const requireAttachment = (env: Record<string, string | undefined> = process.env): void => {

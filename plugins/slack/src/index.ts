@@ -1,5 +1,6 @@
 import { apiCommands, webTools } from "./web-methods";
 import { webExtensions } from "./web";
+import { routedCommands } from "./routed";
 import { postPolicy, requireAttachment } from "./web-payload";
 import { definePlugin } from "@mcp-cli/core";
 import { commands, groups, quickstart, skill } from "./commands";
@@ -12,11 +13,19 @@ export default definePlugin({
   summary: "Slack channels, threads, messages and reactions",
   commands,
   apiCommands,
-  extensions: webExtensions,
+  extensions: {
+    ...webExtensions,
+    commands: [...webExtensions.commands, ...routedCommands],
+  },
   beforeCall: async (command, input) => {
     if (["web.files.info", "web.download"].includes(command.name)) requireAttachment();
     if (command.name === "web.chat.postMessage" && typeof input.channel === "string")
       postPolicy(input.channel);
+    if (
+      ["slack_send_message", "slack_schedule_message"].includes(command.name) &&
+      typeof input.channel_id === "string"
+    )
+      postPolicy(input.channel_id);
   },
   groups,
   quickstart,

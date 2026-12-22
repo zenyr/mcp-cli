@@ -21,7 +21,7 @@ test("Slack sends SLACK_MCP_TOKEN as a bearer API key", async () => {
   });
 });
 
-test("a token with read scopes only still resolves and prunes write help", () => {
+test("a token with read scopes only still resolves and keeps routed commands for --web", () => {
   const tool = (name: string) => ({ name, inputSchema: { type: "object" } });
   const manifest = applyCustomizations(slack, {
     version: 2,
@@ -32,10 +32,7 @@ test("a token with read scopes only still resolves and prunes write help", () =>
     manifest.commands
       .filter((command) => !command.name.startsWith("web."))
       .map((command) => command.path.join(" ")),
-  ).toEqual(["channel read", "thread read"]);
-  expect(Object.keys(manifest.groups).sort()).toEqual(["channel", "thread"]);
-  expect(manifest.quickstart.map((entry) => entry.command.split(" ")[0])).toEqual([
-    "channel",
-    "thread",
-  ]);
+  ).toEqual(["call slack_read_channel", "call slack_read_thread"]);
+  expect(manifest.extensions?.map((command) => command.path.join(" "))).toContain("message send");
+  expect(manifest.groups).not.toHaveProperty("file");
 });

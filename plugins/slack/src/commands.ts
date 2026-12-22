@@ -1,4 +1,5 @@
 import type { CommandCustomization, QuickstartEntry } from "@mcp-cli/core";
+import { routes } from "./routes";
 
 // Slack lists only the tools its token scopes allow, so every mapping is optional.
 const optional = (
@@ -9,24 +10,9 @@ const optional = (
   );
 
 export const commands = optional({
-  slack_read_channel: {
-    path: ["channel", "read"],
-    summary: "Read channel or DM history, newest first",
-    examples: ["slack channel read --channel-id C0123456789 --limit 20"],
-  },
-  slack_read_thread: {
-    path: ["thread", "read"],
-    summary: "Read a thread's parent message and replies",
-    examples: ["slack thread read --channel-id C0123456789 --message-ts 1234567890.123456"],
-  },
-  slack_send_message: {
-    path: ["message", "send"],
-    summary: "Send a message to a channel, a user or a thread",
-    examples: [
-      'slack message send --channel-id C0123456789 --message "Deploy finished"',
-      'slack message send --channel-id C0123456789 --thread-ts 1234567890.123456 --message "Done"',
-    ],
-  },
+  ...Object.fromEntries(
+    Object.values(routes).map(({ tool, summary }) => [tool, { path: ["call", tool], summary }]),
+  ),
   slack_schedule_message: {
     path: ["message", "schedule"],
     summary: "Schedule a message at a Unix timestamp (2 minutes to 120 days ahead)",
@@ -39,14 +25,6 @@ export const commands = optional({
       "Only one attached draft can exist per channel; attached_draft_exists means edit or delete that draft in Slack.",
     ],
   },
-  slack_add_reaction: {
-    path: ["reaction", "add"],
-    summary: "Add an emoji reaction to a message",
-    examples: [
-      "slack reaction add --channel-id C0123456789 --message-ts 1234567890.123456 --emoji eyes",
-    ],
-  },
-  slack_get_reactions: { path: ["reaction", "list"], summary: "List reactions on a message" },
   slack_read_file: {
     path: ["file", "read"],
     summary: "Read file content, canvas Markdown or report/dashboard source",
@@ -60,9 +38,9 @@ export const commands = optional({
 });
 
 export const groups: Record<string, string> = {
-  channel: "Channel and DM history",
+  channel: "Channel and DM history, listing and membership",
   thread: "Thread replies",
-  message: "Send, schedule and draft messages",
+  message: "Send, edit, delete, schedule, draft and search messages",
   reaction: "Emoji reactions",
   file: "File contents",
 };
@@ -76,12 +54,15 @@ export const quickstart: QuickstartEntry[] = [
 export const skill = [
   "Discover: slack --help -> <noun> --help -> <noun> <verb> --help.",
   "Before unfamiliar ops: --help=full (server instructions/nested schemas); methods [group]: concise tool mappings.",
+  "channel read, thread read, message send, reaction add/list: --mcp (default) or --web picks the backend; no fallback between them.",
+  "Other commands have one backend. With --json, both backends share structuredContent fields.",
+  "Block Kit, --payload, --dry-run: message send --web. --message is standard Markdown with --mcp, Slack mrkdwn with --web.",
   "Default: user token (xoxp); --xoxb: bot token.",
   "Store keys once: mcp-cli login slack [--xoxb]; overrides: SLACK_MCP_TOKEN/SLACK_MCP_BOT_TOKEN.",
   "",
   "IDs:",
-  "Channel IDs: e.g. C0123456789; --channel-id U... (user ID) targets that DM.",
-  "Messages/threads: --message-ts Slack ts string, e.g. 1234567890.123456.",
+  "Channel IDs: e.g. C0123456789; --channel-id U... (user ID) targets that DM with --mcp only.",
+  "Messages/threads: --message-ts Slack ts string, e.g. 1234567890.123456; or a message URL as --channel-id.",
   "",
   "Rules:",
   "User confirmation of channel/text before message send/message schedule.",

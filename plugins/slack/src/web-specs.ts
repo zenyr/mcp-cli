@@ -1,6 +1,8 @@
 import type { JsonSchema } from "@mcp-cli/core";
 export type WebSpec = {
   path: string;
+  /** Plural path whose handler serves this command. */
+  legacy?: string;
   method: string;
   args: string[];
   options: string;

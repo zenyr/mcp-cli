@@ -9,6 +9,7 @@ import { channels, usergroups, users } from "./web-directory";
 import { messages } from "./web-messages";
 import { checkStdin, jsonSource, requireAttachment, validateBlocks } from "./web-payload";
 import { normalizeArgv, positional, splitCommand } from "./web-argv";
+import { allSpecs, legacyInput, replacement } from "./web-singular";
 import { specs, schemaFor, type WebSpec } from "./web-specs";
 
 const batch = async (
@@ -118,11 +119,23 @@ const execute = async (entry: WebSpec, input: Input, context: ExtensionContext):
   if (path.startsWith("auth ")) return call(context, "auth.test");
   throw new UsageError("Unsupported command");
 };
+const superseded = (entry: WebSpec): string | undefined => replacement(entry.path);
+export const executeWeb = async (
+  legacyPath: string,
+  input: Input,
+  context: ExtensionContext,
+): Promise<Input> => {
+  const entry = specs.find((item) => item.path === legacyPath);
+  if (!entry) throw new UsageError(`Unknown Web API command: ${legacyPath}`);
+  return execute(entry, input, context);
+};
 const command = (entry: WebSpec): ExtensionCommand => ({
   path: entry.path.split(" "),
   kind: "workflow",
   summary: `${entry.method} · ${entry.write ? "write" : "read-only"}`,
+  ...(superseded(entry) && { hidden: true }),
   details: [
+    superseded(entry) && `Replaced by: slack ${superseded(entry)}.`,
     entry.details,
     `Route: Web API. Arguments: ${entry.args.join(" ") || "none"}.`,
     entry.options.includes("payload:")
@@ -133,15 +146,16 @@ const command = (entry: WebSpec): ExtensionCommand => ({
     .join("\n"),
   inputSchema: schemaFor(entry),
   run: async (raw, context) => {
-    const input = positional(entry, raw);
+    const named = positional(entry, raw);
+    const input = entry.legacy ? legacyInput(named) : named;
     checkStdin(input);
     if (entry.path === "batch") return batch(input, context);
     try {
-      return { result: output(await execute(entry, input, context)) };
+      return { result: output(await executeWeb(entry.legacy ?? entry.path, input, context)) };
     } catch (error) {
       if (error instanceof SlackFailure) return { result: error.result };
       throw error;
     }
   },
 });
-export const webExtensions = { commands: specs.map(command), normalizeArgv };
+export const webExtensions = { commands: allSpecs.map(command), normalizeArgv };

@@ -409,7 +409,7 @@ test("explicit user and default writes share duplicate protection", async () => 
   }
 });
 
-test("the eight MCP compatibility routes keep exact tool names and payloads", async () => {
+test("every mapped MCP tool stays callable with its exact name and payload", async () => {
   const { commands } = await import("../src/commands");
   const definitions = Object.entries(commands).map(([name]) => ({
     name,

@@ -1,5 +1,6 @@
 import { UsageError } from "@mcp-cli/core";
-import { specs, type WebSpec } from "./web-specs";
+import { allSpecs } from "./web-singular";
+import type { WebSpec } from "./web-specs";
 import type { Input } from "./web-common";
 
 export const splitCommand = (source: string): string[] => {
@@ -35,6 +36,14 @@ export const splitCommand = (source: string): string[] => {
   if (started) words.push(word);
   return words;
 };
+// The runtime parses `message send` itself; only a bare --blocks needs its implied value.
+const impliedBlocks = (argv: string[]): string[] =>
+  argv.flatMap((arg, index) => {
+    const next = argv[index + 1];
+    return arg === "--blocks" && (next === undefined || next === "-w" || next.startsWith("--"))
+      ? [arg, "true"]
+      : [arg];
+  });
 export const normalizeArgv = (argv: string[]): string[] => {
   const globals = new Set([
     "--xoxb",
@@ -55,10 +64,10 @@ export const normalizeArgv = (argv: string[]): string[] => {
       if (words[0] && !words[0].startsWith("-")) global.push(words.shift() ?? "");
     } else break;
   }
-  const entry = [...specs]
+  const entry = [...allSpecs]
     .sort((a, b) => b.path.length - a.path.length)
     .find((item) => item.path.split(" ").every((part, index) => words[index] === part));
-  if (!entry) return argv;
+  if (!entry) return words[0] === "message" && words[1] === "send" ? impliedBlocks(argv) : argv;
   const tail = words.slice(entry.path.split(" ").length);
   const args: string[] = [];
   const flags: string[] = [];
@@ -115,12 +124,9 @@ export const positional = (entry: WebSpec, input: Input): Input => {
   const result = { ...input };
   delete result.args;
   const fields = [...entry.args];
-  if (entry.path === "messages update" && values[0]?.startsWith("https:")) fields.splice(1, 1);
-  if (
-    entry.path.startsWith("reactions ") &&
-    values[0]?.startsWith("https:") &&
-    entry.path !== "reactions list"
-  )
+  const path = entry.legacy ?? entry.path;
+  if (path === "messages update" && values[0]?.startsWith("https:")) fields.splice(1, 1);
+  if (path.startsWith("reactions ") && values[0]?.startsWith("https:") && path !== "reactions list")
     fields.splice(1, 1);
   let index = 0;
   for (const field of fields) {
