@@ -1,9 +1,50 @@
 # Slack CLI
 
 Use the official Slack MCP and Slack Web API from one CLI.
-Existing singular commands call MCP.
-New plural commands call `https://slack.com/api/<method>`.
+Commands use singular nouns: `channel`, `thread`, `message`, `reaction`, `file`.
+Commands that both backends serve accept `--mcp` (default) or `--web`.
+The remaining commands have one route and need no flag.
 Web API and MCP routes do not fall back to each other on failure.
+
+## Choosing a route
+
+| Command       | `--mcp` (default)   | `--web`               |
+| ------------- | ------------------- | --------------------- |
+| channel read  | slack_read_channel  | conversations.history |
+| thread read   | slack_read_thread   | conversations.replies |
+| message send  | slack_send_message  | chat.postMessage      |
+| reaction add  | slack_add_reaction  | reactions.add         |
+| reaction list | slack_get_reactions | reactions.get         |
+
+```sh
+slack message send --channel-id C0123456789 --message '**Done**'
+slack message send --channel-id C0123456789 --message '*Done*' --web
+slack channel read --input '{"channel_id":"C0123456789","web":true}'
+```
+
+- Both routes share `--channel-id`, `--message-ts`, `--thread-ts`, `--message`, and `--emoji`.
+- `--message` is standard Markdown with `--mcp` and Slack mrkdwn with `--web`.
+- An option that the selected route does not support produces a usage error.
+  For example, `--blocks` requires `--web`, and `--draft-id` requires `--mcp`.
+- Flags cannot be mixed with `--input`; set `"web": true` inside the JSON object.
+- A message URL works as `--channel-id` on both routes and supplies the message timestamp.
+- A user ID as `--channel-id` targets that DM with `--mcp` only.
+
+## JSON output
+
+Both routes return the same core fields in `structuredContent` with `--json`:
+
+| Command                   | Fields                                                               |
+| ------------------------- | -------------------------------------------------------------------- |
+| channel read, thread read | ok, via, channel, items (`ts`, `user`, `text`), next_cursor, partial |
+| message send              | ok, via, channel, ts                                                 |
+| reaction add              | ok, via, channel, ts                                                 |
+| reaction list             | ok, via, channel, ts, reactions (`name`, `count`, `users`)           |
+
+- `via` is `mcp` or `web`. Either route may add fields beyond this set.
+- With `--mcp`, `content` keeps the original server text.
+- MCP returns messages as text, so file and thread annotations stay inside an item's `text`.
+- MCP text that the CLI does not recognize returns `normalized: false` with the original in `raw`.
 
 ## Authentication and execution
 
@@ -15,8 +56,8 @@ mcp-cli login slack
 mcp-cli login slack --xoxb
 slack auth check
 slack auth whoami --xoxb
-slack channels list --json
-MCP_CLI_DAEMON=0 slack channels list --json
+slack channel list --json
+MCP_CLI_DAEMON=0 slack channel list --json
 ```
 
 - Default authentication and `--xoxp` use the same user credentials and connection.
@@ -41,55 +82,55 @@ All Web API commands expose named fields in help and input schemas.
 Use flags or structured input without constructing an ordered `args` array:
 
 ```sh
-slack messages replies --channel C0123456789 --ts 1700000000.123456
-slack messages replies --input '{"channel":"C0123456789","ts":"1700000000.123456"}'
-slack messages search --query 'in:general deployment'
+slack message delete --channel-id C0123456789 --message-ts 1700000000.123456
+slack message delete --input '{"channel_id":"C0123456789","message_ts":"1700000000.123456"}'
+slack message search --query 'in:general deployment'
 slack users get --users '["U0123456789","U9876543210"]'
 ```
 
-A message URL can replace the channel and timestamp: `slack messages replies --channel <url>`.
+A message URL can replace the channel and timestamp: `slack message delete --channel-id <url>`.
 Existing positional arguments and `--args` remain supported.
 Positional arguments retain their original slots when mixed with named fields.
 Supplying the same field both ways produces a usage error.
 
-## New commands and fixed call routes
+## Web API commands and fixed call routes
 
 Each command supports `--help` and `--json`.
-`web.test.ts` checks mock HTTP routing for the following 41 commands.
+`web.test.ts` checks mock HTTP routing for the following commands.
 `Implemented/passed` does not indicate verification against live Slack calls.
 
 | Command                 | Web API                                                        | Implementation/tests | Remaining differences and limits               |
 | ----------------------- | -------------------------------------------------------------- | -------------------- | ---------------------------------------------- |
-| channels list           | conversations.list                                             | Implemented/passed   | Filtering and sorting within collected results |
-| channels me             | users.conversations                                            | Implemented/passed   | Token visibility applies                       |
-| channels info           | conversations.info                                             | Implemented/passed   | Name resolution capped at 10,000 items         |
-| channels search         | conversations.list                                             | Implemented/passed   | Filters a list, not server-side search         |
-| channels join           | conversations.join                                             | Implemented/passed   | Name resolution capped at 10,000 items         |
-| channels leave          | conversations.leave                                            | Implemented/passed   | Name resolution capped at 10,000 items         |
+| channel list            | conversations.list                                             | Implemented/passed   | Filtering and sorting within collected results |
+| channel me              | users.conversations                                            | Implemented/passed   | Token visibility applies                       |
+| channel info            | conversations.info                                             | Implemented/passed   | Name resolution capped at 10,000 items         |
+| channel search          | conversations.list                                             | Implemented/passed   | Filters a list, not server-side search         |
+| channel join            | conversations.join                                             | Implemented/passed   | Name resolution capped at 10,000 items         |
+| channel leave           | conversations.leave                                            | Implemented/passed   | Name resolution capped at 10,000 items         |
 | users list              | users.list                                                     | Implemented/passed   | Retrieval limit applies                        |
 | users get               | users.info                                                     | Implemented/passed   | Failures preserved per user                    |
 | users search            | users.info or users.list                                       | Implemented/passed   | List searches use the retrieval limit          |
 | users status get        | users.profile.get                                              | Implemented/passed   | Token visibility applies                       |
 | users status set        | users.profile.set                                              | Implemented/passed   | Requires a user token                          |
 | users status clear      | users.profile.set                                              | Implemented/passed   | Requires a user token                          |
-| messages search         | search.messages                                                | Implemented/passed   | User token and page-number pagination          |
-| messages fetch          | conversations.history or conversations.replies                 | Implemented/passed   | Returns only an exact ts match                 |
-| messages history        | conversations.history                                          | Implemented/passed   | Preserves cursors and ranges                   |
-| messages context        | conversations.history or conversations.replies                 | Implemented/passed   | 10,000-item cap; reports missing ranges        |
-| messages post           | chat.postMessage                                               | Implemented/passed   | Posting policies apply                         |
-| messages post-ephemeral | chat.postEphemeral                                             | Implemented/passed   | Same payload/blocks/dry-run options as post    |
-| messages delete         | chat.delete                                                    | Implemented/passed   | No automatic retries                           |
-| messages update         | chat.update                                                    | Implemented/passed   | Distinguishes omitted and empty values         |
-| messages reply          | chat.postMessage                                               | Implemented/passed   | Posting policies apply                         |
-| messages replies        | conversations.replies                                          | Implemented/passed   | Preserves cursors and ranges                   |
-| messages unreads        | users.conversations, conversations.info, conversations.history | Implemented/passed   | No mute filter; see below                      |
-| messages mark           | conversations.mark                                             | Implemented/passed   | Requires a user token                          |
-| messages pin            | pins.add                                                       | Implemented/passed   | No automatic retries                           |
-| messages unpin          | pins.remove                                                    | Implemented/passed   | No automatic retries                           |
-| messages pins           | pins.list                                                      | Implemented/passed   | No server cursor; local limit                  |
-| reactions add           | reactions.add                                                  | Implemented/passed   | Removes surrounding emoji colons               |
-| reactions remove        | reactions.remove                                               | Implemented/passed   | Removes surrounding emoji colons               |
-| reactions list          | reactions.get                                                  | Implemented/passed   | Supports message URLs                          |
+| message search          | search.messages                                                | Implemented/passed   | User token and page-number pagination          |
+| message fetch           | conversations.history or conversations.replies                 | Implemented/passed   | Returns only an exact ts match                 |
+| channel read --web      | conversations.history                                          | Implemented/passed   | Preserves cursors and ranges                   |
+| message context         | conversations.history or conversations.replies                 | Implemented/passed   | 10,000-item cap; reports missing ranges        |
+| message send --web      | chat.postMessage                                               | Implemented/passed   | Posting policies apply                         |
+| message post-ephemeral  | chat.postEphemeral                                             | Implemented/passed   | Same payload/blocks/dry-run options as send    |
+| message delete          | chat.delete                                                    | Implemented/passed   | No automatic retries                           |
+| message update          | chat.update                                                    | Implemented/passed   | Distinguishes omitted and empty values         |
+| message reply           | chat.postMessage                                               | Implemented/passed   | Posting policies apply                         |
+| thread read --web       | conversations.replies                                          | Implemented/passed   | Preserves cursors and ranges                   |
+| message unreads         | users.conversations, conversations.info, conversations.history | Implemented/passed   | No mute filter; see below                      |
+| message mark            | conversations.mark                                             | Implemented/passed   | Requires a user token                          |
+| message pin             | pins.add                                                       | Implemented/passed   | No automatic retries                           |
+| message unpin           | pins.remove                                                    | Implemented/passed   | No automatic retries                           |
+| message pins            | pins.list                                                      | Implemented/passed   | No server cursor; local limit                  |
+| reaction add --web      | reactions.add                                                  | Implemented/passed   | Removes surrounding emoji colons               |
+| reaction remove         | reactions.remove                                               | Implemented/passed   | Removes surrounding emoji colons               |
+| reaction list --web     | reactions.get                                                  | Implemented/passed   | Supports message URLs                          |
 | attachment get          | files.info, authenticated HTTPS download                       | Implemented/passed   | Disabled by default; 5 MiB maximum             |
 | usergroups list         | usergroups.list                                                | Implemented/passed   | No server cursor; local limit                  |
 | usergroups get          | usergroups.list, usergroups.users.list                         | Implemented/passed   | ID or handle                                   |
@@ -118,16 +159,18 @@ It prints a tool-result envelope, not the raw Slack response:
 - Read the Slack response from `structuredContent`.
 - A dry run returns `{ ok, dry_run: true, method, payload }` with the normalized request.
 - `post-ephemeral` responses also include `ephemeral: true` and `persistent_message: false`.
+- `channels`, `messages`, and `reactions` commands still run as hidden aliases with unchanged inputs and outputs.
+  Prefer the singular commands; the aliases do not appear in help listings.
 - Check `which slack` when a helper expects another implementation. This package installs `slack` as `mcp-cli/bin/slack.ts`.
 
 ## Lists, search, and time
 
 ```sh
-slack channels list --type private --query release --query-targets name,topic --sort popularity --limit 200
-slack channels search release --limit 1000
+slack channel list --type private --query release --query-targets name,topic --sort popularity --limit 200
+slack channel search release --limit 1000
 slack users get U0123456789 U9876543210
-slack messages history C0123456789 --limit 50 --cursor '<cursor>'
-slack messages search deploy --after 1w --timezone Asia/Seoul --page 2
+slack channel read --web --channel-id C0123456789 --limit 50 --cursor '<cursor>'
+slack message search deploy --after 1w --timezone Asia/Seoul --page 2
 slack users status set :house: 'Working from home' --expiration today --timezone Asia/Seoul
 ```
 
@@ -144,7 +187,7 @@ slack users status set :house: 'Working from home' --expiration today --timezone
 - Relative dates use calendar dates in the specified IANA time zone.
 - `today` means the next midnight in that time zone, accounting for DST transitions.
 - Omitting status expiration sets no expiration.
-- `messages unreads` collects messages after `last_read` in joined channels.
+- `message unreads` collects messages after `last_read` in joined channels.
 - `--mentions-only` checks the actual body for `<@current-user-ID>`.
 - The Web API does not reliably expose user mute settings. `--include-muted` produces a usage error.
 - Unread results may include muted channels. Output states this limitation.
@@ -153,15 +196,15 @@ slack users status set :house: 'Working from home' --expiration today --timezone
 ## Reviewing and sending messages
 
 ```sh
-slack messages post C0123456789 '**Deployment complete**' --blocks --dry-run --payload-out request.json
-slack messages post --payload @request.json
-slack messages update 'https://workspace.slack.com/archives/C0123456789/p1700000000123456' 'Updated content'
-slack messages reply 'https://workspace.slack.com/archives/C0123456789/p1700000000123456' 'Confirmed'
-slack messages post-ephemeral --dry-run --payload '{"channel":"C0123456789","user":"U0123456789","blocks":[...]}'
+slack message send --web --channel-id C0123456789 --message '**Deployment complete**' --blocks --dry-run --payload-out request.json
+slack message send --web --payload @request.json
+slack message update 'https://workspace.slack.com/archives/C0123456789/p1700000000123456' 'Updated content'
+slack message reply 'https://workspace.slack.com/archives/C0123456789/p1700000000123456' 'Confirmed'
+slack message post-ephemeral --dry-run --payload '{"channel":"C0123456789","user":"U0123456789","blocks":[...]}'
 ```
 
-- `messages post`, `reply`, `update`, and `post-ephemeral` share `--payload`, `--blocks`, `--attachments`, `--dry-run`, and `--payload-out`.
-- Payload fields follow the Slack method: `chat.postMessage`, `chat.update`, or `chat.postEphemeral`.
+- `message send --web`, `reply`, `update`, and `post-ephemeral` share `--payload`, `--blocks`, `--attachments`, `--dry-run`, and `--payload-out`.
+- Payload fields keep the Slack method's own names (`channel`, `ts`, `text`): `chat.postMessage`, `chat.update`, or `chat.postEphemeral`.
 - `post-ephemeral` requires `user`. Its output adds `ephemeral: true` and `persistent_message: false`.
 - `--input` accepts `blocks` and `attachments` as JSON arrays and `payload` as a JSON object.
 
@@ -178,11 +221,13 @@ slack messages post-ephemeral --dry-run --payload '{"channel":"C0123456789","use
 - Blocks that cannot produce fallback text require explicit text.
 - `--dry-run` performs no writes. Resolving channel names may require read requests.
 - `--payload-out` creates new files only. It never overwrites files.
-- Reuse saved payload files with `messages post --payload @file` or `messages update --payload @file`.
+- Reuse saved payload files with `message send --web --payload @file` or `message update --payload @file`.
 - Updates preserve omitted fields. Empty strings and arrays clear existing content.
 - Timestamps remain strings. URL parsing distinguishes a thread's parent from the target message.
 - `SLACK_MCP_POST_CHANNEL_ALLOWLIST` and `SLACK_MCP_POST_CHANNEL_DENYLIST` accept comma-separated channel IDs.
-- When both policies exist, post and reply require inclusion in the allowlist and absence from the denylist.
+- The policies apply to `message send` on both routes, `message reply`, and `message schedule`.
+- When both policies exist, these commands require inclusion in the allowlist and absence from the denylist.
+- A denylist containing DM channel IDs (`D...`) refuses user-ID targets; use the DM channel ID.
 - The channel policies do not apply to `post-ephemeral`.
 
 ## Attachments and batches
@@ -190,7 +235,7 @@ slack messages post-ephemeral --dry-run --payload '{"channel":"C0123456789","use
 ```sh
 SLACK_MCP_ATTACHMENT_TOOL=true slack attachment get F0123456789 --content
 SLACK_MCP_ATTACHMENT_TOOL=true slack attachment get F0123456789 --save
-slack batch 'channels list --limit 10' 'users list --limit 10' --stop-on-error=false
+slack batch 'channel list --limit 10' 'users list --limit 10' --stop-on-error=false
 ```
 
 - `attachment get` is disabled by default.
@@ -207,27 +252,19 @@ slack batch 'channels list --limit 10' 'users list --limit 10' --stop-on-error=f
 - Each item preserves its result, exit code, and elapsed time. Authentication is inherited or selected per item.
 - Do not retry an entire batch when some items have succeeded.
 
-## Existing MCP compatibility
+## MCP-only commands
 
 | Command          | Exact MCP tool           |
 | ---------------- | ------------------------ |
-| channel read     | slack_read_channel       |
-| thread read      | slack_read_thread        |
-| message send     | slack_send_message       |
 | message schedule | slack_schedule_message   |
 | message draft    | slack_send_message_draft |
-| reaction add     | slack_add_reaction       |
-| reaction list    | slack_get_reactions      |
 | file read        | slack_read_file          |
 
 `call <exact-tool-name>` calls MCP tools from the current generated schema.
 `call web.<method>` calls statically defined Web API methods.
-Singular and plural commands have no automatic aliases or fallback routes.
 MCP connections use `SLACK_MCP_URL` or the default `https://mcp.slack.com/mcp`.
 MCP file-read format and size limits follow the current server tool schema.
 Web API attachment-get output formats and its 5 MiB cap are separate.
-The scheduled-send schemas for `post_at`, `thread_ts`, and `reply_broadcast` are unchanged.
-Draft-tool inputs and results are also unchanged.
 
 ## Permissions and validation scope
 
