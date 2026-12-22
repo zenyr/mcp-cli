@@ -67,7 +67,7 @@ const readable = (value: unknown): string[] => {
       : readable(item),
   );
 };
-const fallback = (blocks: unknown[]): string =>
+export const blockText = (blocks: unknown[]): string =>
   readable(blocks)
     .filter((piece) => piece.trim())
     .join("\n")
@@ -136,7 +136,7 @@ export const prepareMessage = async (
     payload.blocks = await jsonSource(input.blocks, context);
   if (payload.blocks !== undefined) {
     const blocks = validateBlocks(payload.blocks);
-    if (!update && !payload.text) payload.text = fallback(blocks);
+    if (!update && !payload.text) payload.text = blockText(blocks);
   }
   if (typeof input.attachments === "string")
     payload.attachments = await jsonSource(input.attachments, context);

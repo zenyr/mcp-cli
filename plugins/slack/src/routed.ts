@@ -8,10 +8,13 @@ import {
 } from "@mcp-cli/core";
 import { normalizeMcp, normalizeWeb } from "./results";
 import { routedPaths, routedSchema, routeSpec, type Route, type RoutedPath } from "./routes";
+import { summarizeMessages } from "./summary";
 import { executeWeb } from "./web";
 import { channel, messageUrl, output, SlackFailure, text, type Input } from "./web-common";
 
 const flag = (key: string): string => `--${key.replaceAll("_", "-")}`;
+
+const isRead = (path: RoutedPath): boolean => path.endsWith(" read");
 
 const selectRoute = (path: RoutedPath, input: Input): { route: Route; fields: Input } => {
   const { mcp, web, ...fields } = input;
@@ -92,7 +95,11 @@ const runWeb = async (
   try {
     if (id) request.channel = await channel(context, id);
     const data = await executeWeb(web, request, context);
-    return output(normalizeWeb(path, { ...request, name: request.emoji }, data));
+    const normalized = normalizeWeb(path, { ...request, name: request.emoji }, data);
+    const result = output(normalized);
+    return context.json || !isRead(path)
+      ? result
+      : { ...result, content: output(summarizeMessages(normalized)).content };
   } catch (error) {
     if (error instanceof SlackFailure) return error.result;
     throw error;
@@ -108,6 +115,7 @@ const command = (path: RoutedPath): ExtensionCommand => {
     details: [
       `--web (default): ${method}. --mcp: ${tool}. A failed call never switches to the other.`,
       "With --json, structuredContent has the same fields for both.",
+      isRead(path) && "Without --json, --web prints a summary; --json keeps every Slack field.",
       path === "message send" &&
         "--message is Slack mrkdwn with --web and standard Markdown with --mcp.",
     ]
