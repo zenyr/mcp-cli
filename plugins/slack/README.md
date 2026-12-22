@@ -42,8 +42,8 @@ Both routes return the same core fields in `structuredContent` with `--json`:
 | reaction list             | ok, via, channel, ts, reactions (`name`, `count`, `users`)           |
 
 - `via` is `mcp` or `web`. Either route may add fields beyond this set.
-- Without `--json`, `channel read`, `thread read`, and `message search|context|fetch|unreads` print a summary on the Web API route:
-  author, time, text, and short file, attachment, and reaction entries. Use `--json` for every Slack field.
+- `channel read`, `thread read`, and `message search|context|fetch|unreads` print a summary on the Web API route:
+  author, time, text, and short file, attachment, and reaction entries. With `--json`, `content` holds that summary and only `structuredContent` has every Slack field.
 - With `--mcp`, `content` keeps the original server text.
 - MCP returns messages as text, so file and thread annotations stay inside an item's `text`.
 - MCP text that the CLI does not recognize returns `normalized: false` with the original in `raw`.

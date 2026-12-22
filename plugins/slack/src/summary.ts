@@ -91,3 +91,10 @@ const lookups: Record<string, (data: Input) => Input> = {
 };
 /** Terminal summary for a message lookup command; other commands have none. */
 export const lookupSummary = (path: string): ((data: Input) => Input) | undefined => lookups[path];
+
+/** Drops search.messages' own match list, which `items` already carries. */
+export const withoutMatches = (data: Input): Input => {
+  if (!isRecord(data.messages)) return data;
+  const { matches: _matches, ...messages } = data.messages;
+  return { ...data, messages };
+};

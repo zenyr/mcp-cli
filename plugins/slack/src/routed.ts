@@ -97,9 +97,9 @@ const runWeb = async (
     const data = await executeWeb(web, request, context);
     const normalized = normalizeWeb(path, { ...request, name: request.emoji }, data);
     const result = output(normalized);
-    return context.json || !isRead(path)
-      ? result
-      : { ...result, content: output(summarizeMessages(normalized)).content };
+    return isRead(path)
+      ? { ...result, content: output(summarizeMessages(normalized)).content }
+      : result;
   } catch (error) {
     if (error instanceof SlackFailure) return error.result;
     throw error;
@@ -115,7 +115,7 @@ const command = (path: RoutedPath): ExtensionCommand => {
     details: [
       `--web (default): ${method}. --mcp: ${tool}. A failed call never switches to the other.`,
       "With --json, structuredContent has the same fields for both.",
-      isRead(path) && "Without --json, --web prints a summary; --json keeps every Slack field.",
+      isRead(path) && "--web prints a summary; --json adds every Slack field in structuredContent.",
       path === "message send" &&
         "--message is Slack mrkdwn with --web and standard Markdown with --mcp.",
     ]

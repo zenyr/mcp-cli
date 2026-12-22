@@ -28,7 +28,7 @@ const read = async (message: Record<string, unknown>, json = false): Promise<str
   return f.output.join("\n");
 };
 
-test("text output condenses messages while --json keeps raw fields", async () => {
+test("content condenses messages and only structuredContent keeps raw fields", async () => {
   const message = {
     text: "hello",
     client_msg_id: "raw-only",
@@ -45,7 +45,9 @@ test("text output condenses messages while --json keeps raw fields", async () =>
   expect(summary).toContain("eyes 3");
   expect(summary).not.toContain("raw-only");
   expect(summary).not.toContain("rich copy");
-  expect(await read(message, true)).toContain("raw-only");
+  const { content, structuredContent } = JSON.parse(await read(message, true));
+  expect(JSON.stringify(content)).not.toContain("raw-only");
+  expect(structuredContent.items).toMatchObject([message]);
 });
 
 test("text output keeps app content stored outside text", async () => {
@@ -73,7 +75,7 @@ const lookup = async (args: string[], responses: Record<string, unknown>): Promi
 const noisy = { ...base, text: "hello", client_msg_id: "raw-only" };
 const url = `https://test.slack.com/archives/${C}/p1700000000123456`;
 
-test("search text output keeps source and paging, and leaves plural and --json output raw", async () => {
+test("search keeps source and paging, lists each raw match once, and leaves the plural alias raw", async () => {
   const match = {
     ...noisy,
     username: "alice",
@@ -87,7 +89,12 @@ test("search text output keeps source and paging, and leaves plural and --json o
   for (const part of [`general ${C}`, `${base.user} (alice)`, url, "next_page: 2", "partial: true"])
     expect(summary).toContain(part);
   expect(summary).not.toContain("raw-only");
-  expect(await lookup(["message", "search", "hello", "--json"], responses)).toContain("raw-only");
+  const json = await lookup(["message", "search", "hello", "--json"], responses);
+  expect(json.match(/client_msg_id/g)).toHaveLength(1);
+  expect(JSON.parse(json).structuredContent).toMatchObject({
+    items: [match],
+    messages: { paging: { pages: 3 } },
+  });
   expect(await lookup(["messages", "search", "hello"], responses)).toContain("raw-only");
 });
 

@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { isRecord } from "@mcp-cli/core";
 import { runService } from "@mcp-cli/runtime";
 import type { RuntimeDependencies } from "@mcp-cli/runtime";
 import { recordingPorts } from "@mcp-cli/runtime/testing";
@@ -30,7 +31,10 @@ const run = async (args: string[]) => {
     }),
   };
   await runService(slack, { version: 2, service: "slack", tools: [] }, [...args, "--json"], ports);
-  return { calls: recorded.calls, output: recorded.output };
+  const result: unknown = JSON.parse(recorded.output.join("\n"));
+  const data =
+    isRecord(result) && isRecord(result.structuredContent) ? result.structuredContent : {};
+  return { calls: recorded.calls, data };
 };
 
 const pairs: Array<[singular: string[], plural: string[]]> = [
@@ -89,7 +93,9 @@ for (const [singular, plural] of pairs)
   test(`${singular.slice(0, 2).join(" ")} matches ${plural.slice(0, 2).join(" ")}: ${singular.slice(2).join(" ")}`, async () => {
     const actual = await run(singular);
     expect(actual.calls.length).toBeGreaterThan(0);
-    expect(actual).toEqual(await run(plural));
+    const expected = await run(plural);
+    if (isRecord(expected.data.messages)) delete expected.data.messages.matches;
+    expect(actual).toEqual(expected);
   });
 
 test("message unreads limits retrieval to --channel-id", () => {
