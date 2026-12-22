@@ -9,6 +9,7 @@ import { channels, usergroups, users } from "./web-directory";
 import { messages } from "./web-messages";
 import { checkStdin, jsonSource, requireAttachment, validateBlocks } from "./web-payload";
 import { normalizeArgv, positional, splitCommand } from "./web-argv";
+import { lookupSummary } from "./summary";
 import { allSpecs, legacyInput, replacement } from "./web-singular";
 import { specs, schemaFor, type WebSpec } from "./web-specs";
 
@@ -138,6 +139,8 @@ const command = (entry: WebSpec): ExtensionCommand => ({
     superseded(entry) && `Replaced by: slack ${superseded(entry)}.`,
     entry.details,
     `Route: Web API. Arguments: ${entry.args.join(" ") || "none"}.`,
+    lookupSummary(entry.path) &&
+      "Without --json, prints a summary; --json keeps every Slack field.",
     entry.options.includes("payload:")
       ? "--blocks [JSON|true|-] converts Markdown or reads JSON. Blocks-only posts derive fallback text from nested text, title and alt_text; otherwise supply text. --payload JSON|-|@file reads a request. --dry-run validates without a write. --payload-out creates a reusable request file. Omitted update fields stay unchanged; empty arrays/text clear them."
       : "",
@@ -151,7 +154,10 @@ const command = (entry: WebSpec): ExtensionCommand => ({
     checkStdin(input);
     if (entry.path === "batch") return batch(input, context);
     try {
-      return { result: output(await executeWeb(entry.legacy ?? entry.path, input, context)) };
+      const data = await executeWeb(entry.legacy ?? entry.path, input, context);
+      const result = output(data);
+      const summary = context.json ? undefined : lookupSummary(entry.path);
+      return { result: summary ? { ...result, content: output(summary(data)).content } : result };
     } catch (error) {
       if (error instanceof SlackFailure) return { result: error.result };
       throw error;

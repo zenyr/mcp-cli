@@ -23,9 +23,23 @@ const body = (message: Input): { text: string; attached: boolean } => {
     : { text: blockText(records(message.attachments)), attached: true };
 };
 
+const author = (message: Input): string => {
+  const user = text(message, "user");
+  const name = text(message, "username");
+  if (user) return name ? `${user} (${name})` : user;
+  return name || text(object(message.bot_profile), "name") || text(message, "bot_id");
+};
+const channelLabel = ({ channel }: Input): string => {
+  if (typeof channel === "string") return channel;
+  const source = object(channel);
+  return [text(source, "name"), text(source, "id")].filter(Boolean).join(" ");
+};
+
 const summarize = (message: Input): Input => {
   const ts = text(message, "ts");
   const thread = text(message, "thread_ts");
+  const channel = channelLabel(message);
+  const permalink = text(message, "permalink");
   const content = body(message);
   const files = records(message.files).map((file) =>
     [text(file, "id"), text(file, "name") || text(file, "title"), text(file, "mimetype")]
@@ -42,11 +56,9 @@ const summarize = (message: Input): Input => {
   return {
     ts,
     time: time(ts),
-    user:
-      text(message, "user") ||
-      text(message, "username") ||
-      text(object(message.bot_profile), "name") ||
-      text(message, "bot_id"),
+    ...(message.target === true && { target: true }),
+    ...(channel && { channel }),
+    user: author(message),
     ...(isRecord(message.edited) && { edited: true }),
     ...(thread && thread !== ts && { thread_ts: thread }),
     text: content.text,
@@ -54,6 +66,7 @@ const summarize = (message: Input): Input => {
     ...(files.length && { files }),
     ...(attachments.length && { attachments }),
     ...(reactions.length && { reactions }),
+    ...(permalink && { permalink }),
   };
 };
 
@@ -64,3 +77,17 @@ export const summarizeMessages = ({ channel, items, next_cursor, partial }: Inpu
   next_cursor,
   partial,
 });
+
+const summarizeItems = (data: Input): Input => ({
+  ...data,
+  items: records(data.items).map(summarize),
+});
+const lookups: Record<string, (data: Input) => Input> = {
+  "message search": ({ query, page, next_page, partial, items }) =>
+    summarizeItems({ query, page, next_page, partial, items }),
+  "message context": summarizeItems,
+  "message fetch": (data) => ({ ...data, message: summarize(object(data.message)) }),
+  "message unreads": (data) => ({ ...data, items: records(data.items).map(summarizeItems) }),
+};
+/** Terminal summary for a message lookup command; other commands have none. */
+export const lookupSummary = (path: string): ((data: Input) => Input) | undefined => lookups[path];

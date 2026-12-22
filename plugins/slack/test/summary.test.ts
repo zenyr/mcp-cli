@@ -54,3 +54,58 @@ test("text output keeps app content stored outside text", async () => {
   const long = `${"x".repeat(300)} end`;
   expect(await read({ text: "", attachments: [{ blocks: [section(long)] }] })).toContain(long);
 });
+
+const lookup = async (args: string[], responses: Record<string, unknown>): Promise<string> => {
+  const f = recordingPorts();
+  const session = await f.ports.open();
+  await runService(slack, manifest, args, {
+    ...f.ports,
+    open: async () => ({
+      ...session,
+      callTool: async (name) => ({
+        content: [],
+        structuredContent: { ok: true, ...Object(responses[name]) },
+      }),
+    }),
+  });
+  return f.output.join("\n");
+};
+const noisy = { ...base, text: "hello", client_msg_id: "raw-only" };
+const url = `https://test.slack.com/archives/${C}/p1700000000123456`;
+
+test("search text output keeps source and paging, and leaves plural and --json output raw", async () => {
+  const match = {
+    ...noisy,
+    username: "alice",
+    channel: { id: C, name: "general", is_private: "raw-only" },
+    permalink: url,
+  };
+  const responses = {
+    "web.search.messages": { messages: { matches: [match], paging: { page: 1, pages: 3 } } },
+  };
+  const summary = await lookup(["message", "search", "hello"], responses);
+  for (const part of [`general ${C}`, `${base.user} (alice)`, url, "next_page: 2", "partial: true"])
+    expect(summary).toContain(part);
+  expect(summary).not.toContain("raw-only");
+  expect(await lookup(["message", "search", "hello", "--json"], responses)).toContain("raw-only");
+  expect(await lookup(["messages", "search", "hello"], responses)).toContain("raw-only");
+});
+
+test("context, fetch and unreads summaries keep the target and range information", async () => {
+  const later = { ...noisy, ts: "1700000001.000000", text: "later" };
+  const history = { "web.conversations.history": { messages: [noisy, later], has_more: true } };
+  const context = await lookup(["message", "context", url], history);
+  expect(context.match(/\btarget: true/g)).toHaveLength(1);
+  for (const part of ["later", "gap_after_target: true", "truncated_after: true"])
+    expect(context).toContain(part);
+  const fetched = await lookup(["message", "fetch", url], history);
+  expect(fetched).toContain("text: hello");
+  const unread = await lookup(["message", "unreads", "--channel-id", C], {
+    ...history,
+    "web.auth.test": { user_id: base.user },
+    "web.conversations.info": { channel: { id: C, last_read: "1699999999.000000" } },
+  });
+  for (const part of ["text: hello", "last_read", "muted_filter", "partial: true"])
+    expect(unread).toContain(part);
+  for (const output of [context, fetched, unread]) expect(output).not.toContain("raw-only");
+});
