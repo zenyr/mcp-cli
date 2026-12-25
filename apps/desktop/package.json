@@ -29,13 +29,13 @@
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
-    "@txikijs/types": "^26.6.0",
+    "@txikijs/types": "^26.11.0",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
     "effect": "4.0.6",
     "typescript": "^5.9.3",
-    "vite": "^8.3.0"
+    "vite": "^8.4.6"
   }
 }
