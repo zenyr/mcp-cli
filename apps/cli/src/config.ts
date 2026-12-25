@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname } from "node:path";
+import { dirname, isAbsolute } from "node:path";
 import { isRecord, UsageError } from "@mcp-cli/core";
 import { configPath, expandHome, type Env } from "./paths";
 
@@ -23,7 +23,7 @@ const reference = (
   fail: (reason: string) => UsageError,
 ): PluginReference => {
   if (typeof value !== "string" || !value) throw fail(`plugins[${index}] must be a string`);
-  if (value.startsWith("/") || value === "~" || value.startsWith("~/"))
+  if (isAbsolute(value) || value === "~" || value.startsWith("~/"))
     return { kind: "path", value, dir: expandHome(value, home) };
   if (!specifierPattern.test(value))
     throw fail(`plugins[${index}] must be a package name or an absolute or ~ path: ${value}`);

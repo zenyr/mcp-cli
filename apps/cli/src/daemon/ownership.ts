@@ -1,7 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { isAbsolute } from "node:path";
 import { connect } from "node:net";
-import { daemonSocket } from "./endpoint";
+import { daemonSocket, removeDaemonSocket } from "./endpoint";
 
 const hasCode = (error: unknown, code: string) =>
   error instanceof Error && "code" in error && error.code === code;
@@ -33,6 +33,7 @@ const recover = async (directory: string) => {
   if (text === undefined) {
     if (!(await socketIsAbsent(directory)))
       throw new Error("Daemon socket is still active; preserving its state");
+    await removeDaemonSocket(directory);
     return;
   }
   const pid = Number(text);
@@ -48,7 +49,7 @@ const recover = async (directory: string) => {
     throw new Error("Daemon socket is still active; preserving its state");
   if ((await readFile(owner, "utf8")) !== text)
     throw new Error("Daemon owner changed; preserving its state");
-  if (process.platform !== "win32") await rm(daemonSocket(directory), { force: true });
+  await removeDaemonSocket(directory);
   await rm(`${directory}/token`, { force: true });
   await rm(owner);
 };

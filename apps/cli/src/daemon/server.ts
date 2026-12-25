@@ -11,7 +11,7 @@ import { callerConnection } from "../caller-connection";
 import { extensionCacheScope } from "../cache-scope";
 import { discover, findPlugin, loadPlugin } from "../discovery";
 import { defaultContext } from "../paths";
-import { daemonSocket } from "./endpoint";
+import { daemonSocket, removeDaemonSocket, restrictDaemonSocket } from "./endpoint";
 import { prepareOwnership } from "./ownership";
 import { connectionKey } from "./connection-key";
 import { createPool } from "./pool";
@@ -172,7 +172,7 @@ export const startDaemon = async (directory: string, idleMs = 60_000) => {
   });
   const cleanup = async () => {
     await rm(`${directory}/token`, { force: true });
-    if (process.platform !== "win32") await rm(daemonSocket(directory), { force: true });
+    await removeDaemonSocket(directory);
     await rm(ownership, { force: true });
   };
   const stop = (): Promise<void> => {
@@ -192,7 +192,7 @@ export const startDaemon = async (directory: string, idleMs = 60_000) => {
       server.once("error", reject);
       server.listen(daemonSocket(directory), resolve);
     });
-    if (process.platform !== "win32") await chmod(daemonSocket(directory), 0o600);
+    await restrictDaemonSocket(directory);
     await writeFile(`${directory}/token`, token, { mode: 0o600 });
   } catch (error) {
     server.close();

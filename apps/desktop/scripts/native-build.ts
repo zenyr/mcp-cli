@@ -27,7 +27,11 @@ try {
       (!["node_modules", "dist", ".build", ".native-build.lock"].includes(basename(path)) &&
         !basename(path).startsWith(".env")),
   });
-  await symlink(join(desktop, "node_modules"), join(directory, "node_modules"), "dir");
+  await symlink(
+    join(desktop, "node_modules"),
+    join(directory, "node_modules"),
+    process.platform === "win32" ? "junction" : "dir",
+  );
   const name = process.platform === "win32" ? "mcp-cli.exe" : "mcp-cli";
   const binary = join(directory, name);
   await run([process.execPath, join(cli, "scripts/build.ts"), binary]);

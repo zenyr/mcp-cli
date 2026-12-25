@@ -36,13 +36,6 @@ const deferred = () => {
   return { promise, finish };
 };
 
-test("IPC endpoints use Windows named pipes and POSIX sockets", () => {
-  const pipe = daemonSocket("C:\\Users\\test\\daemon", "win32");
-  expect(pipe.startsWith(String.raw`\\.\pipe\mcp-cli-`)).toBe(true);
-  expect(pipe.slice(String.raw`\\.\pipe\mcp-cli-`.length)).toMatch(/^[a-f0-9]{24}$/);
-  expect(daemonSocket("/tmp/daemon", "linux")).toBe("/tmp/daemon/daemon.sock");
-});
-
 test("pool shares concurrent opens, isolates keys, and expires idle sessions", async () => {
   const expired = deferred();
   const pool = createPool(10);

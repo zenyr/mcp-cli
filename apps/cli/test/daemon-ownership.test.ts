@@ -2,10 +2,12 @@ import { expect, test } from "bun:test";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createServer } from "node:net";
 import { prepareOwnership } from "../src/daemon/ownership";
 import { startDaemon } from "../src/daemon/server";
 import { daemonStatus } from "../src/daemon/client";
+import { daemonSocket } from "../src/daemon/endpoint";
 
 // A dead owner needs the PID of a real exited process, so one short-lived child serves every test.
 let exited: Promise<number> | undefined;
@@ -54,24 +56,21 @@ test("recovery preserves a live owner and malformed ownership", async () => {
   });
 });
 
-test.skipIf(process.platform === "win32")(
-  "recovery preserves an active socket despite a dead owner",
-  async () => {
-    await fixture(async (directory, pid) => {
-      await writeFile(join(directory, "owner"), String(pid));
-      const server = createServer((socket) => socket.end());
-      await new Promise<void>((resolve) => server.listen(join(directory, "daemon.sock"), resolve));
-      try {
-        await expect(prepareOwnership(directory)).rejects.toThrow("still active");
-        expect(await readFile(join(directory, "owner"), "utf8")).toBe(String(pid));
-      } finally {
-        await new Promise<void>((resolve, reject) =>
-          server.close((error) => (error ? reject(error) : resolve())),
-        );
-      }
-    });
-  },
-);
+test("recovery preserves an active socket despite a dead owner", async () => {
+  await fixture(async (directory, pid) => {
+    await writeFile(join(directory, "owner"), String(pid));
+    const server = createServer((socket) => socket.end());
+    await new Promise<void>((resolve) => server.listen(daemonSocket(directory), resolve));
+    try {
+      await expect(prepareOwnership(directory)).rejects.toThrow("still active");
+      expect(await readFile(join(directory, "owner"), "utf8")).toBe(String(pid));
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      );
+    }
+  });
+});
 
 test("concurrent claims never both acquire ownership", async () => {
   await fixture(async (directory) => {
@@ -94,7 +93,7 @@ test("restart recovers socket and credentials left by an abruptly terminated dae
         'import { startDaemon } from "./apps/cli/src/daemon/server.ts"; await startDaemon(process.argv[1]); console.log("ready");',
         directory,
       ],
-      { stdout: "pipe", stderr: "pipe", cwd: new URL("../../../", import.meta.url).pathname },
+      { stdout: "pipe", stderr: "pipe", cwd: fileURLToPath(new URL("../../../", import.meta.url)) },
     );
     try {
       const reader = child.stdout.getReader();

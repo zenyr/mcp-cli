@@ -101,8 +101,7 @@ Reset and shutdown wait for in-flight requests.
 New requests during a reset also wait for the reset to finish.
 Authentication changes reset all pooled connections.
 
-IPC uses Unix sockets on macOS and Linux.
-Windows uses named pipes.
+IPC uses a filesystem-backed local socket on macOS, Linux, and Windows.
 Each request uses a daemon-specific bearer token.
 On POSIX, directory permissions are 0700 and token and socket permissions are 0600.
 Set an absolute path with `MCP_CLI_DAEMON_DIR`.
