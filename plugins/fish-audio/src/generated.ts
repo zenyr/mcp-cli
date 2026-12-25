@@ -325,7 +325,7 @@ export const manifest = {
             "type": "string"
           },
           "inputs": {
-            "description": "Input media, each with its role, in order. The capability follows from the roles given, as in the Fish web app (get_media_model lists each capability's required_roles and accepted inputs), e.g. startFrame → i2v, ref → reference, videoRef/audioRef → reference video/audio, sourceVideo + sourceAudio → lip sync, ref + sourceAudio → talking avatar. object_key is the media.object_key of a finished generation result in the same workspace (use it directly, no upload needed) or comes from create_media_upload for a file that is not in Fish yet.",
+            "description": "Input media, each with its role, in order. The capability follows from the roles given, as in the Fish web app (get_media_model lists each capability's required_roles and accepted inputs), e.g. startFrame → i2v, ref → reference, videoRef/audioRef → reference video/audio, sourceVideo + sourceAudio → lip sync, ref + sourceAudio → talking avatar. object_key is the media.object_key of a finished generation result in the same workspace (use it directly, no upload needed) or comes from create_media_upload for a file that is not in Fish yet. For sourceAudio, you can also use the audio_url from your text_to_speech result in the same workspace as object_key, without a download or another upload.",
             "items": {
               "additionalProperties": false,
               "properties": {
@@ -440,7 +440,7 @@ export const manifest = {
             "type": "string"
           },
           "inputs": {
-            "description": "Input media, each with its role, in order. The capability follows from the roles given, as in the Fish web app (get_media_model lists each capability's required_roles and accepted inputs), e.g. startFrame → i2v, ref → reference, videoRef/audioRef → reference video/audio, sourceVideo + sourceAudio → lip sync, ref + sourceAudio → talking avatar. object_key is the media.object_key of a finished generation result in the same workspace (use it directly, no upload needed) or comes from create_media_upload for a file that is not in Fish yet.",
+            "description": "Input media, each with its role, in order. The capability follows from the roles given, as in the Fish web app (get_media_model lists each capability's required_roles and accepted inputs), e.g. startFrame → i2v, ref → reference, videoRef/audioRef → reference video/audio, sourceVideo + sourceAudio → lip sync, ref + sourceAudio → talking avatar. object_key is the media.object_key of a finished generation result in the same workspace (use it directly, no upload needed) or comes from create_media_upload for a file that is not in Fish yet. For sourceAudio, you can also use the audio_url from your text_to_speech result in the same workspace as object_key, without a download or another upload.",
             "items": {
               "additionalProperties": false,
               "properties": {
@@ -499,6 +499,46 @@ export const manifest = {
         "type": "object"
       },
       "name": "estimate_video_generation"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Start making a depth video (grayscale, near is bright) of an uploaded video with Depth Anything V2, plus the times of its hard scene cuts. For motion transfer, call generate_video with model happy-wan, capability reference, the depth video as videoRef and character images as ref in the same workspace. Never draw depth maps with an image or video model. Free: it charges no credits. Pro or Max plan. Returns a task_id at once; poll get_video_depth_extraction for the result (usually 20-60 s). The video must be 3-15 seconds long; a longer one fails with clip_too_long and is never trimmed, so cut it into segments of 15 s or less first and extract each. At most 4 per minute.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "fps": {
+            "description": "Highest output frame rate; the source's own rate is kept below it. Default 24.",
+            "maximum": 24,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "max_side": {
+            "description": "Long side of the depth video in pixels; the aspect ratio is kept. Default 854.",
+            "maximum": 854,
+            "minimum": 256,
+            "type": "integer"
+          },
+          "video_object_key": {
+            "description": "object_key of an mp4, mov or webm video (up to 100MB) from create_media_upload, or a finished generation result's media.object_key, in this workspace.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "workspace_id": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "video_object_key"
+        ],
+        "type": "object"
+      },
+      "name": "extract_video_depth"
     },
     {
       "annotations": {
@@ -588,7 +628,7 @@ export const manifest = {
             "type": "string"
           },
           "inputs": {
-            "description": "Input media, each with its role, in order. The capability follows from the roles given, as in the Fish web app (get_media_model lists each capability's required_roles and accepted inputs), e.g. startFrame → i2v, ref → reference, videoRef/audioRef → reference video/audio, sourceVideo + sourceAudio → lip sync, ref + sourceAudio → talking avatar. object_key is the media.object_key of a finished generation result in the same workspace (use it directly, no upload needed) or comes from create_media_upload for a file that is not in Fish yet.",
+            "description": "Input media, each with its role, in order. The capability follows from the roles given, as in the Fish web app (get_media_model lists each capability's required_roles and accepted inputs), e.g. startFrame → i2v, ref → reference, videoRef/audioRef → reference video/audio, sourceVideo + sourceAudio → lip sync, ref + sourceAudio → talking avatar. object_key is the media.object_key of a finished generation result in the same workspace (use it directly, no upload needed) or comes from create_media_upload for a file that is not in Fish yet. For sourceAudio, you can also use the audio_url from your text_to_speech result in the same workspace as object_key, without a download or another upload.",
             "items": {
               "additionalProperties": false,
               "properties": {
@@ -714,7 +754,7 @@ export const manifest = {
             "type": "string"
           },
           "inputs": {
-            "description": "Input media, each with its role, in order. The capability follows from the roles given, as in the Fish web app (get_media_model lists each capability's required_roles and accepted inputs), e.g. startFrame → i2v, ref → reference, videoRef/audioRef → reference video/audio, sourceVideo + sourceAudio → lip sync, ref + sourceAudio → talking avatar. object_key is the media.object_key of a finished generation result in the same workspace (use it directly, no upload needed) or comes from create_media_upload for a file that is not in Fish yet.",
+            "description": "Input media, each with its role, in order. The capability follows from the roles given, as in the Fish web app (get_media_model lists each capability's required_roles and accepted inputs), e.g. startFrame → i2v, ref → reference, videoRef/audioRef → reference video/audio, sourceVideo + sourceAudio → lip sync, ref + sourceAudio → talking avatar. object_key is the media.object_key of a finished generation result in the same workspace (use it directly, no upload needed) or comes from create_media_upload for a file that is not in Fish yet. For sourceAudio, you can also use the audio_url from your text_to_speech result in the same workspace as object_key, without a download or another upload.",
             "items": {
               "additionalProperties": false,
               "properties": {
@@ -898,6 +938,51 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": true
       },
+      "description": "Get daily UTC API usage and costs in USD for the authorized team across all API keys (grouped by SKU/model or product). Requires an active team owner, admin, or billing member. Bound strictly to the team chosen at OAuth authorization; reconnect to inspect another team.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "description": "Inclusive start UTC date (YYYY-MM-DD). Defaults to 29 days before `to` (30-day window, max 730-day lookback).",
+            "type": "string"
+          },
+          "group_by": {
+            "default": "sku",
+            "description": "Breakdown granularity within each day: `sku` (per model/SKU, default) or `product`.",
+            "enum": [
+              "sku",
+              "product"
+            ],
+            "type": "string"
+          },
+          "include_empty_days": {
+            "default": true,
+            "description": "When true (default), include zero-cost day objects for dates in `[from, to]` with no usage.",
+            "type": "boolean"
+          },
+          "model": {
+            "description": "Optional comma-separated canonical model filter, e.g. `s3-pro,s2-pro`.",
+            "type": "string"
+          },
+          "product": {
+            "description": "Optional comma-separated product filter, e.g. `tts,asr`.",
+            "type": "string"
+          },
+          "to": {
+            "description": "Inclusive end UTC date (YYYY-MM-DD). Defaults to today (UTC). Maximum window is 90 days.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "get_billing_usage"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
       "description": "Get the authenticated user's Fish Audio plan, remaining package credits, and the per-call TTS text budget. Also reports API credit, subscription tier, and contract status. Speech generation costs 1 credit per UTF-8 byte of text. Transcription costs 3000 credits per minute with transcribe-2-pro or pro and 500 credits per minute with model=flash. Top up at https://fish.audio/go-premium/",
       "inputSchema": {
         "additionalProperties": false,
@@ -987,10 +1072,16 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Check a text_to_speech generation by its task_id. status is running, succeeded or failed; while running, wait poll_after_seconds before checking again. A succeeded one has audio_url, a permanent link. A failed one was refunded.",
+      "description": "Check a text_to_speech generation by its task_id. status is running, succeeded or failed; while running, wait poll_after_seconds before checking again. A succeeded one has audio_url, a permanent link. A failed one was refunded. For speech generated with timestamps=true, read segments here without regenerating or spending credits.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "segment_offset": {
+            "default": 0,
+            "description": "Pass next_segment_offset to read the next page of word timings for this task. Stop when it is null.",
+            "minimum": 0,
+            "type": "integer"
+          },
           "task_id": {
             "description": "A task_id from text_to_speech or list_speech_history",
             "type": "string"
@@ -1002,6 +1093,33 @@ export const manifest = {
         "type": "object"
       },
       "name": "get_speech"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Read a paged file transcript or the latest shared live transcript on this connection, without running inference again. Follow next_page until null.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "page": {
+            "default": 0,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "result_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_transcription"
     },
     {
       "annotations": {
@@ -1021,6 +1139,29 @@ export const manifest = {
         "type": "object"
       },
       "name": "get_upload_url"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Get the status of an extract_video_depth task: processing, succeeded or failed. When succeeded it returns depth_video (object_key, a signed url valid for one hour, width, height, fps, duration_ms), the source size and duration, and cuts_ms. Tasks are kept for 24 hours. Free.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "task_id": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_video_depth_extraction"
     },
     {
       "annotations": {
@@ -1323,6 +1464,36 @@ export const manifest = {
     {
       "annotations": {
         "destructiveHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Start a live microphone transcription. Only the signed-in human may open the link and start sharing. API credit applies while connected (up to five minutes). Poll get_transcription. Stop with action=stop and the same result_id.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "start",
+              "stop"
+            ],
+            "type": "string"
+          },
+          "result_id": {
+            "description": "Required only to stop.",
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "name": "realtime_transcription"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": false
@@ -1528,6 +1699,12 @@ export const manifest = {
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "author_id": {
+            "description": "Filter a public keyword search by an author.id from a voice result. Requires query. Omit with self or recent.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
           "language": {
             "description": "Language code filter, e.g. en, ja, zh, ko",
             "type": "string"
@@ -1568,6 +1745,34 @@ export const manifest = {
               "trending"
             ],
             "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pvc",
+                  "licensed",
+                  "voice_design",
+                  "normal"
+                ],
+                "type": "string"
+              },
+              {
+                "items": {
+                  "enum": [
+                    "pvc",
+                    "licensed",
+                    "voice_design",
+                    "normal"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 4,
+                "minItems": 1,
+                "type": "array"
+              }
+            ],
+            "description": "Match any public voice source. Ignored with self=true. Cannot be used with recent=true."
           }
         },
         "type": "object"
@@ -1580,7 +1785,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Transcribe speech audio to text. Provide a public https URL to the audio file (max 20MB) — for local files get one from get_upload_url first. transcribe-2-pro and pro (default) cost 50 package credits per second and accept an optional language hint and word timestamps. model=flash costs 500 credits per minute. It is cheaper and takes no language hint. The text marks speaker turns with <|speaker:N|>, the tags text_to_speech takes for a dialogue.",
+      "description": "Transcribe speech audio to text. Provide a public https URL to the audio file (max 20MB) — for local files get one from get_upload_url first. transcribe-2-pro and pro (default) cost 50 package credits per second and accept an optional language hint and word timestamps. model=flash costs 500 credits per minute. It is cheaper and takes no language hint. Advanced options require Pro. keyterms, verbatim and text_format select transcribe-2-pro. Set paginate=true for long results, then follow next_page with get_transcription. The text marks speaker turns with <|speaker:N|>, the tags text_to_speech takes for a dialogue.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1588,9 +1793,38 @@ export const manifest = {
             "description": "Public https URL of the audio to transcribe",
             "type": "string"
           },
+          "diarize": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "const": "auto"
+              }
+            ],
+            "description": "Separate speakers. Request timestamps for speaker_turns."
+          },
+          "keyterms": {
+            "description": "Names or phrases, each up to 50 characters and 8 words.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 128,
+            "type": "array"
+          },
           "language": {
             "description": "Optional language hint for transcribe-2-pro or pro, e.g. en, ja, zh",
             "type": "string"
+          },
+          "max_speakers": {
+            "maximum": 4294967295,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "min_speakers": {
+            "maximum": 4294967295,
+            "minimum": 1,
+            "type": "integer"
           },
           "model": {
             "default": "pro",
@@ -1602,9 +1836,34 @@ export const manifest = {
             ],
             "type": "string"
           },
+          "num_speakers": {
+            "description": "Exact count hint instead of min/max. Requires diarization.",
+            "maximum": 4294967295,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "paginate": {
+            "description": "Cache large results for 15 minutes. Read more pages without a second charge.",
+            "type": "boolean"
+          },
+          "tag_audio_events": {
+            "description": "Include vocal and emotion cues.",
+            "type": "boolean"
+          },
+          "text_format": {
+            "enum": [
+              "written",
+              "spoken"
+            ],
+            "type": "string"
+          },
           "timestamps": {
             "default": false,
             "description": "For transcribe-2-pro or pro, also return segments [{text, start, end}] in seconds, verbatim (fillers, false starts and retakes kept), for cutting audio or video by its words",
+            "type": "boolean"
+          },
+          "verbatim": {
+            "description": "Keep filler words and repetitions.",
             "type": "boolean"
           }
         },
@@ -2082,6 +2341,14 @@ export const manifest = {
           "auto_tags": {
             "default": true,
             "type": "boolean"
+          },
+          "confirm_regeneration": {
+            "description": "Only after the user explicitly agrees to regenerate this step. Required for generation_unknown and unversioned (legacy) failures.",
+            "type": "boolean"
+          },
+          "failure_id": {
+            "description": "Use the latest studio_project import failure_id.",
+            "type": "string"
           },
           "name": {
             "description": "Project name (first 30 characters are used)",
@@ -2699,7 +2966,7 @@ export const manifest = {
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Generate speech audio from text with one Fish Audio voice, or a multi-speaker dialogue with several, and return a permanent audio URL. Costs 1 package credit per UTF-8 byte of text (audio and speaker tags included; a professional voice cloned by another team costs double). Uses API credit if package credits are insufficient. Fish refunds a failed call. For identical calls (same text, voices and model) within 5 minutes, the second call is free. Other repeats cost credits. Set dry_run=true for a free cost quote, including PVC surcharges, without generating audio or spending credits. Omit it or set false to generate. Long texts take minutes: after about 45 seconds the call returns status=running with task_id, already charged; collect the audio with get_speech. If a call times out or disconnects before it returns, do not call it again: find it with list_speech_history.",
+      "description": "Generate speech audio from text with one Fish Audio voice, or a multi-speaker dialogue with several, and return a permanent audio URL. Set timestamps=true for word timings in seconds on that audio. Costs 1 package credit per UTF-8 byte of text (audio and speaker tags included; a professional voice cloned by another team costs double). Uses API credit if package credits are insufficient. Fish refunds a failed call. For identical calls (same text, voices and model) within 5 minutes, the second call is free. Other repeats cost credits. Set dry_run=true for a free cost quote, including PVC surcharges, without generating audio or spending credits. Omit it or set false to generate. Long texts take minutes: after about 45 seconds the call returns status=running with task_id, already charged; collect the audio with get_speech. If a call times out or disconnects before it returns, do not call it again: find it with list_speech_history.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2738,7 +3005,7 @@ export const manifest = {
           },
           "speed": {
             "default": 1,
-            "description": "Speaking rate: 1.0 is the model's own pace, a higher value is faster. The pitch does not change.",
+            "description": "Speaking rate: 1.0 is the model's own pace, a higher value is faster. The pitch does not change. Custom speed requires a paid plan or API credit balance.",
             "maximum": 2,
             "minimum": 0.5,
             "type": "number"
@@ -2746,6 +3013,11 @@ export const manifest = {
           "text": {
             "description": "The text to speak. Audio tags in square brackets control emotion and delivery. These tags are reliable: [excited], [whispering], [angry], [sad], [laughing], [chuckling], [sighing], [emphasis], [soft], [pause], [long pause]. Other short descriptions usually work, but the model can speak a tag that it does not know. For a dialogue, pass several voices in voice_id and start each turn with <|speaker:N|>, N being the voice's index in voice_id from 0, e.g. <|speaker:0|>Hi!<|speaker:1|>Hello!<|speaker:0|>How are you? Keep each call under ~2000 characters for reliable latency; per-call plan limits: 500 UTF-8 bytes (free), 15000 (lite/plus), 30000 (other paid).",
             "type": "string"
+          },
+          "timestamps": {
+            "default": false,
+            "description": "Include word-level segments (text, start, end in seconds) for captions. Follow next_segment_offset with get_speech. Timings can be partial or unavailable.",
+            "type": "boolean"
           },
           "voice_id": {
             "anyOf": [
@@ -2762,6 +3034,13 @@ export const manifest = {
               }
             ],
             "description": "Voice id from search_voices, or a list of distinct voice ids (at most 32) for a multi-speaker dialogue; omit to use a curated default voice for `language`"
+          },
+          "volume": {
+            "default": 0,
+            "description": "Volume adjustment in dB: 0.0 is unchanged, positive is louder, negative is quieter. Custom volume requires a paid plan or API credit balance.",
+            "maximum": 20,
+            "minimum": -20,
+            "type": "number"
           }
         },
         "required": [
@@ -3036,7 +3315,7 @@ export interface EstimateImageEditInput {
  */
 input_object_key?: string
 /**
- * Input media, each with its role, in order. The capability follows from the roles given, as in the Fish web app (get_media_model lists each capability's required_roles and accepted inputs), e.g. startFrame → i2v, ref → reference, videoRef/audioRef → reference video/audio, sourceVideo + sourceAudio → lip sync, ref + sourceAudio → talking avatar. object_key is the media.object_key of a finished generation result in the same workspace (use it directly, no upload needed) or comes from create_media_upload for a file that is not in Fish yet.
+ * Input media, each with its role, in order. The capability follows from the roles given, as in the Fish web app (get_media_model lists each capability's required_roles and accepted inputs), e.g. startFrame → i2v, ref → reference, videoRef/audioRef → reference video/audio, sourceVideo + sourceAudio → lip sync, ref + sourceAudio → talking avatar. object_key is the media.object_key of a finished generation result in the same workspace (use it directly, no upload needed) or comes from create_media_upload for a file that is not in Fish yet. For sourceAudio, you can also use the audio_url from your text_to_speech result in the same workspace as object_key, without a download or another upload.
  */
 inputs?: {
 object_key: string
@@ -3069,7 +3348,7 @@ export interface EstimateVideoGenerationInput {
  */
 input_object_key?: string
 /**
- * Input media, each with its role, in order. The capability follows from the roles given, as in the Fish web app (get_media_model lists each capability's required_roles and accepted inputs), e.g. startFrame → i2v, ref → reference, videoRef/audioRef → reference video/audio, sourceVideo + sourceAudio → lip sync, ref + sourceAudio → talking avatar. object_key is the media.object_key of a finished generation result in the same workspace (use it directly, no upload needed) or comes from create_media_upload for a file that is not in Fish yet.
+ * Input media, each with its role, in order. The capability follows from the roles given, as in the Fish web app (get_media_model lists each capability's required_roles and accepted inputs), e.g. startFrame → i2v, ref → reference, videoRef/audioRef → reference video/audio, sourceVideo + sourceAudio → lip sync, ref + sourceAudio → talking avatar. object_key is the media.object_key of a finished generation result in the same workspace (use it directly, no upload needed) or comes from create_media_upload for a file that is not in Fish yet. For sourceAudio, you can also use the audio_url from your text_to_speech result in the same workspace as object_key, without a download or another upload.
  */
 inputs?: {
 object_key: string
@@ -3088,6 +3367,22 @@ parameters?: {
  */
 prompt?: string
 workspace_id: string
+}
+
+export interface ExtractVideoDepthInput {
+/**
+ * Highest output frame rate; the source's own rate is kept below it. Default 24.
+ */
+fps?: number
+/**
+ * Long side of the depth video in pixels; the aspect ratio is kept. Default 854.
+ */
+max_side?: number
+/**
+ * object_key of an mp4, mov or webm video (up to 100MB) from create_media_upload, or a finished generation result's media.object_key, in this workspace.
+ */
+video_object_key: string
+workspace_id?: string
 }
 
 export interface GenerateImageInput {
@@ -3117,7 +3412,7 @@ idempotency_key: string
  */
 input_object_key?: string
 /**
- * Input media, each with its role, in order. The capability follows from the roles given, as in the Fish web app (get_media_model lists each capability's required_roles and accepted inputs), e.g. startFrame → i2v, ref → reference, videoRef/audioRef → reference video/audio, sourceVideo + sourceAudio → lip sync, ref + sourceAudio → talking avatar. object_key is the media.object_key of a finished generation result in the same workspace (use it directly, no upload needed) or comes from create_media_upload for a file that is not in Fish yet.
+ * Input media, each with its role, in order. The capability follows from the roles given, as in the Fish web app (get_media_model lists each capability's required_roles and accepted inputs), e.g. startFrame → i2v, ref → reference, videoRef/audioRef → reference video/audio, sourceVideo + sourceAudio → lip sync, ref + sourceAudio → talking avatar. object_key is the media.object_key of a finished generation result in the same workspace (use it directly, no upload needed) or comes from create_media_upload for a file that is not in Fish yet. For sourceAudio, you can also use the audio_url from your text_to_speech result in the same workspace as object_key, without a download or another upload.
  */
 inputs?: {
 object_key: string
@@ -3158,7 +3453,7 @@ idempotency_key: string
  */
 input_object_key?: string
 /**
- * Input media, each with its role, in order. The capability follows from the roles given, as in the Fish web app (get_media_model lists each capability's required_roles and accepted inputs), e.g. startFrame → i2v, ref → reference, videoRef/audioRef → reference video/audio, sourceVideo + sourceAudio → lip sync, ref + sourceAudio → talking avatar. object_key is the media.object_key of a finished generation result in the same workspace (use it directly, no upload needed) or comes from create_media_upload for a file that is not in Fish yet.
+ * Input media, each with its role, in order. The capability follows from the roles given, as in the Fish web app (get_media_model lists each capability's required_roles and accepted inputs), e.g. startFrame → i2v, ref → reference, videoRef/audioRef → reference video/audio, sourceVideo + sourceAudio → lip sync, ref + sourceAudio → talking avatar. object_key is the media.object_key of a finished generation result in the same workspace (use it directly, no upload needed) or comes from create_media_upload for a file that is not in Fish yet. For sourceAudio, you can also use the audio_url from your text_to_speech result in the same workspace as object_key, without a download or another upload.
  */
 inputs?: {
 object_key: string
@@ -3204,6 +3499,33 @@ export interface GetAudioTaskInput {
 task_id: string
 }
 
+export interface GetBillingUsageInput {
+/**
+ * Inclusive start UTC date (YYYY-MM-DD). Defaults to 29 days before `to` (30-day window, max 730-day lookback).
+ */
+from?: string
+/**
+ * Breakdown granularity within each day: `sku` (per model/SKU, default) or `product`.
+ */
+group_by?: ("sku" | "product")
+/**
+ * When true (default), include zero-cost day objects for dates in `[from, to]` with no usage.
+ */
+include_empty_days?: boolean
+/**
+ * Optional comma-separated canonical model filter, e.g. `s3-pro,s2-pro`.
+ */
+model?: string
+/**
+ * Optional comma-separated product filter, e.g. `tts,asr`.
+ */
+product?: string
+/**
+ * Inclusive end UTC date (YYYY-MM-DD). Defaults to today (UTC). Maximum window is 90 days.
+ */
+to?: string
+}
+
 export interface GetCreditBalanceInput {
 
 }
@@ -3229,9 +3551,18 @@ model_id: string
 
 export interface GetSpeechInput {
 /**
+ * Pass next_segment_offset to read the next page of word timings for this task. Stop when it is null.
+ */
+segment_offset?: number
+/**
  * A task_id from text_to_speech or list_speech_history
  */
 task_id: string
+}
+
+export interface GetTranscriptionInput {
+page?: number
+result_id: string
 }
 
 export interface GetUploadUrlInput {
@@ -3239,6 +3570,10 @@ export interface GetUploadUrlInput {
  * Original file name; its extension is kept on the stored object
  */
 filename?: string
+}
+
+export interface GetVideoDepthExtractionInput {
+task_id: string
 }
 
 export interface GetVoiceInput {
@@ -3294,6 +3629,14 @@ cursor?: string
 limit?: number
 }
 
+export interface RealtimeTranscriptionInput {
+action: ("start" | "stop")
+/**
+ * Required only to stop.
+ */
+result_id?: string
+}
+
 export interface SaveAssetInput {
 collection_id?: (string | null)
 file_name?: (string | null)
@@ -3344,6 +3687,10 @@ query?: string
 
 export interface SearchVoicesInput {
 /**
+ * Filter a public keyword search by an author.id from a voice result. Requires query. Omit with self or recent.
+ */
+author_id?: string
+/**
  * Language code filter, e.g. en, ja, zh, ko
  */
 language?: string
@@ -3365,6 +3712,10 @@ recent?: boolean
  */
 self?: boolean
 sort_by?: ("score" | "task_count" | "created_at" | "trending")
+/**
+ * Match any public voice source. Ignored with self=true. Cannot be used with recent=true.
+ */
+source?: (("pvc" | "licensed" | "voice_design" | "normal") | [("pvc" | "licensed" | "voice_design" | "normal")]|[("pvc" | "licensed" | "voice_design" | "normal"), ("pvc" | "licensed" | "voice_design" | "normal")]|[("pvc" | "licensed" | "voice_design" | "normal"), ("pvc" | "licensed" | "voice_design" | "normal"), ("pvc" | "licensed" | "voice_design" | "normal")]|[("pvc" | "licensed" | "voice_design" | "normal"), ("pvc" | "licensed" | "voice_design" | "normal"), ("pvc" | "licensed" | "voice_design" | "normal"), ("pvc" | "licensed" | "voice_design" | "normal")])
 }
 
 export interface SpeechToTextInput {
@@ -3373,17 +3724,46 @@ export interface SpeechToTextInput {
  */
 audio_url: string
 /**
+ * Separate speakers. Request timestamps for speaker_turns.
+ */
+diarize?: (boolean | "auto")
+/**
+ * Names or phrases, each up to 50 characters and 8 words.
+ * 
+ * @maxItems 128
+ */
+keyterms?: string[]
+/**
  * Optional language hint for transcribe-2-pro or pro, e.g. en, ja, zh
  */
 language?: string
+max_speakers?: number
+min_speakers?: number
 /**
  * Choose transcribe-2-pro for Fish Audio Transcribe 2 on recordings, pro for the configured default, or flash for lower-cost transcription.
  */
 model?: ("pro" | "flash" | "transcribe-2-pro")
 /**
+ * Exact count hint instead of min/max. Requires diarization.
+ */
+num_speakers?: number
+/**
+ * Cache large results for 15 minutes. Read more pages without a second charge.
+ */
+paginate?: boolean
+/**
+ * Include vocal and emotion cues.
+ */
+tag_audio_events?: boolean
+text_format?: ("written" | "spoken")
+/**
  * For transcribe-2-pro or pro, also return segments [{text, start, end}] in seconds, verbatim (fillers, false starts and retakes kept), for cutting audio or video by its words
  */
 timestamps?: boolean
+/**
+ * Keep filler words and repetitions.
+ */
+verbatim?: boolean
 }
 
 export interface StudioAdoptTakeInput {
@@ -3526,6 +3906,14 @@ topic?: ("quickstart" | "editing" | "tags" | "billing" | "errors" | "workflows" 
 
 export interface StudioImportDocumentInput {
 auto_tags?: boolean
+/**
+ * Only after the user explicitly agrees to regenerate this step. Required for generation_unknown and unversioned (legacy) failures.
+ */
+confirm_regeneration?: boolean
+/**
+ * Use the latest studio_project import failure_id.
+ */
+failure_id?: string
 /**
  * Project name (first 30 characters are used)
  */
@@ -3754,7 +4142,7 @@ normalize?: boolean
  */
 sample_rate?: (32000 | 44100)
 /**
- * Speaking rate: 1.0 is the model's own pace, a higher value is faster. The pitch does not change.
+ * Speaking rate: 1.0 is the model's own pace, a higher value is faster. The pitch does not change. Custom speed requires a paid plan or API credit balance.
  */
 speed?: number
 /**
@@ -3762,9 +4150,17 @@ speed?: number
  */
 text: string
 /**
+ * Include word-level segments (text, start, end in seconds) for captions. Follow next_segment_offset with get_speech. Timings can be partial or unavailable.
+ */
+timestamps?: boolean
+/**
  * Voice id from search_voices, or a list of distinct voice ids (at most 32) for a multi-speaker dialogue; omit to use a curated default voice for `language`
  */
 voice_id?: (string | [string, ...(string)[]])
+/**
+ * Volume adjustment in dB: 0.0 is unchanged, positive is louder, negative is quieter. Custom volume requires a paid plan or API credit balance.
+ */
+volume?: number
 }
 
 export interface UpdateAssetInput {

@@ -7,6 +7,7 @@ const paths: Record<string, string> = {
   "albums-list": "album list",
   "albums-list-clips": "album list-clips",
   "audio-analysis": "audio analysis",
+  "audio-costs": "audio costs",
   "audio-covers-create": "audio cover create",
   "audio-create": "audio create",
   "audio-download": "audio download",
